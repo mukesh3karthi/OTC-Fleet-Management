@@ -30,20 +30,44 @@ const materialOf = (order, vehicle) => {
 // Resolve the vehicle's own linked requirement and approved quotation.
 const linkedRecord = (records, id, field) => {
   const key = str(id).trim();
-  return key ? arr(records).find((record) =>
-    [record[field], record._id].some((value) => str(value).trim() === key)
-  ) : undefined;
+  return key
+    ? arr(records).find((record) =>
+        [record[field], record._id].some((value) => str(value).trim() === key),
+      )
+    : undefined;
 };
-const firstText = (...values) => values.map((value) =>
-  typeof value === "string" ? value.trim() : ""
-).find((value) => value && value !== "—" && value !== "-") || "—";
+const firstText = (...values) =>
+  values
+    .map((value) => (typeof value === "string" ? value.trim() : ""))
+    .find((value) => value && value !== "—" && value !== "-") || "—";
 const vehicleDetailsOf = (order, vehicle) => {
-  const confirmation = linkedRecord(order.vehicleConfirmations, vehicle.confirmationId, "confirmationId");
-  const requirement = linkedRecord(order.vehicleRequirements, vehicle.requirementId || confirmation?.requirementId, "requirementId");
-  const quotation = linkedRecord(order.trafficQuotations, vehicle.quotationId || confirmation?.quotationId, "quotationId");
+  const confirmation = linkedRecord(
+    order.vehicleConfirmations,
+    vehicle.confirmationId,
+    "confirmationId",
+  );
+  const requirement = linkedRecord(
+    order.vehicleRequirements,
+    vehicle.requirementId || confirmation?.requirementId,
+    "requirementId",
+  );
+  const quotation = linkedRecord(
+    order.trafficQuotations,
+    vehicle.quotationId || confirmation?.quotationId,
+    "quotationId",
+  );
   return {
-    vehicleType: firstText(vehicle.vehicleType, vehicle.type, requirement?.vehicleType, quotation?.vehicleType),
-    transporter: firstText(quotation?.transporter, vehicle.transporter, vehicle.lsp),
+    vehicleType: firstText(
+      vehicle.vehicleType,
+      vehicle.type,
+      requirement?.vehicleType,
+      quotation?.vehicleType,
+    ),
+    transporter: firstText(
+      quotation?.transporter,
+      vehicle.transporter,
+      vehicle.lsp,
+    ),
   };
 };
 const materialKey = (value) => value.trim().toLowerCase();
@@ -90,13 +114,65 @@ function groupsFor(order) {
     });
   return [...groups.values()];
 }
+const movementStatus = (v) =>
+  str(arr(v.dailyTracking).at(-1)?.status || v.status || "Idle").trim() ||
+  "Idle";
+const isDelivered = (v) => movementStatus(v).toLowerCase() === "delivered";
+function viewGroupsFor(order, batches, viewBy) {
+  if (viewBy === "batch") return batches;
+  const vehicles = batches.flatMap((g) => g.vehicles);
+  if (viewBy === "currentMovement") {
+    return [{ key: "current", label: "Current Movement", vehicles }];
+  }
+  const requests = arr(order.projectVehicleAllocationRequests);
+  const records = arr(order.projectSetRequests);
+  const used = new Set();
+  const groups = records.map((record, i) => {
+    const ids = new Set(arr(record.requestIds).map(str).filter(Boolean));
+    const linked = requests.filter((r) => ids.has(str(r.requestId)));
+    const confirmations = new Set(
+      linked.map((r) => str(r.confirmationId)).filter(Boolean),
+    );
+    const matched = vehicles.filter(
+      (v) => !used.has(v) && confirmations.has(str(v.confirmationId)),
+    );
+    matched.forEach((v) => used.add(v));
+    const qty = Number(record.setQty) || 0;
+    const required = Number(record.requestedQuantity) || ids.size;
+    const delivered = new Set(
+      matched.filter(isDelivered).map((v) => str(v.confirmationId)),
+    ).size;
+    const complete = required > 0 && delivered >= required ? qty : 0;
+    const batch = batches.find((g) => g.key === str(record.batchId));
+    return {
+      key: `set-${i}`,
+      label: `${batch?.label || "Batch"} · ${record.materialType || "Material"} · ${qty > 0 ? `${qty} Sets` : "Individual Movement"}`,
+      vehicles: matched,
+      setSummary:
+        qty > 0 ? `${complete} / ${qty} sets completed` : "Individual movement",
+    };
+  });
+  const unmatched = vehicles.filter((v) => !used.has(v));
+  if (unmatched.length)
+    groups.push({
+      key: "set-unknown",
+      label: "Set information unavailable",
+      vehicles: unmatched,
+    });
+  return groups;
+}
+
 export default function ProjectMovement() {
   const { id } = useParams();
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [material, setMaterial] = useState("");
-  useEffect(() => setMaterial(""), [id]);
+  const [viewBy, setViewBy] = useState("currentMovement");
+  useEffect(() => {
+    setMaterial("");
+    setViewBy("currentMovement");
+  }, [id]);
   useEffect(() => {
     const controller = new AbortController();
     setOrder(null);
@@ -142,8 +218,9 @@ export default function ProjectMovement() {
         }),
     ).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1]));
+  const viewGroups = order ? viewGroupsFor(order, groups, viewBy) : [];
   const visibleGroups = material
-    ? groups
+    ? viewGroups
         .map((g) => ({
           ...g,
           vehicles: g.vehicles.filter(
@@ -151,7 +228,7 @@ export default function ProjectMovement() {
           ),
         }))
         .filter((g) => g.vehicles.length)
-    : groups;
+    : viewGroups;
   const visibleCount = visibleGroups.reduce((n, g) => n + g.vehicles.length, 0);
   return (
     <main className="pm-page">
@@ -201,9 +278,21 @@ export default function ProjectMovement() {
         <>
           <section className="pm-filter">
             <div className="pm-filter-field">
-              <label htmlFor="pm-material">
-                <Filter size={15} /> Material Type
+              <label htmlFor="pm-view">
+                <Filter size={15} /> View By
               </label>
+              <select
+                id="pm-view"
+                value={viewBy}
+                onChange={(e) => setViewBy(e.target.value)}
+              >
+                <option value="batch">Batch</option>
+                <option value="set">Set</option>
+                <option value="currentMovement">Current Movement</option>
+              </select>
+            </div>
+            <div className="pm-filter-field">
+              <label htmlFor="pm-material">Material Type</label>
               <select
                 id="pm-material"
                 value={material}
@@ -245,7 +334,10 @@ export default function ProjectMovement() {
               <summary>
                 <ChevronDown size={16} />
                 {g.label}
-                <span>{g.vehicles.length} allocated vehicles</span>
+                <span>
+                  {g.setSummary ? `${g.setSummary} · ` : ""}
+                  {g.vehicles.length} allocated vehicles
+                </span>
               </summary>
               <div className="pm-scroll">
                 <table>
@@ -279,11 +371,7 @@ export default function ProjectMovement() {
                           <td>{materialOf(order, v)}</td>
                           <td>{details.transporter}</td>
                           <td>{v.driver?.name || "—"}</td>
-                          <td>
-                            {arr(v.dailyTracking).at(-1)?.status ||
-                              v.status ||
-                              "Idle"}
-                          </td>
+                          <td>{movementStatus(v)}</td>
                           <td>
                             {allocationId ? (
                               <Link
@@ -306,9 +394,7 @@ export default function ProjectMovement() {
                     })}
                     {!g.vehicles.length && (
                       <tr>
-                        <td colSpan={8}>
-                          No allocated vehicles in this batch.
-                        </td>
+                        <td colSpan={8}>No allocated vehicles in this view.</td>
                       </tr>
                     )}
                   </tbody>

@@ -3105,9 +3105,6 @@
   letter-spacing: 0.08em;
 }
 .kam-crane-document-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
 }
 .kam-crane-document-actions > strong {
@@ -6157,74 +6154,46 @@
   }
 }
 .kam-payment-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 12px 0;
 }
 .kam-payment-summary > div {
-  display: flex;
-  flex-direction: column;
   gap: 7px;
   padding: 12px 14px;
-  background: #f5f9fb;
-  border: 1px solid #dce8ed;
   border-radius: 10px;
 }
 .kam-payment-summary span {
   font-size: 11px;
-  font-weight: 600;
-  color: #567080;
 }
 .kam-payment-summary strong {
   font-size: 19px;
-  font-weight: 700;
-  color: #143e53;
-}
-.kam-payment-summary > div:nth-child(2) strong {
-  color: #087f71;
-}
-.kam-payment-summary > div:nth-child(3) strong {
-  color: #b77218;
 }
 .kam-payment-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 10px;
   margin: 12px 0;
-  flex-wrap: wrap;
 }
 .kam-payment-toolbar > span {
   font-size: 11px;
   color: #64748b;
 }
 .kam-payment-pill {
-  border-radius: 20px;
   padding: 6px 10px;
-  background: #e5f4f2;
   color: #087f71 !important;
-  font-weight: 700;
 }
 .kam-payment-entry {
   padding: 12px;
-  border: 1px solid #cce3e7;
-  background: #f8fcfd;
   border-radius: 10px;
   margin-bottom: 12px;
 }
 .kam-payment-entry button {
-  align-self: end;
   min-height: 36px;
 }
 .kam-payment-history {
-  overflow-x: auto;
   margin-top: 14px;
 }
 .kam-payment-history h4 {
   margin: 0 0 10px;
   font-size: 13px;
-  color: #18485b;
 }
 .kam-payment-history .kam-history-table {
   width: 100%;
@@ -6772,10 +6741,9 @@
   cursor: not-allowed;
 }
 .kam-step-page-invoice-payment .kam-payment-entry {
-  grid-template-columns: minmax(150px, 0.9fr) minmax(150px, 0.9fr) minmax(
-      220px,
-      1.5fr
-    ) auto;
+  grid-template-columns:
+    minmax(150px, 0.9fr) minmax(150px, 0.9fr) minmax(220px, 1.5fr)
+    auto;
   gap: 14px;
   padding: 16px;
   border-color: #b9d8de;
@@ -8228,7 +8196,6 @@
   border: 1px solid #e5ecee;
 }
 .kam-project-allocation-entry-wrap {
-  overflow-x: auto;
   border: 1px solid #dfe8eb;
   border-radius: 10px;
   background: #fff;
@@ -9246,31 +9213,181 @@
 }
 
 /* Dedicated route loading screen — isolated from existing lifecycle styles. */
-.kam-route-loader { width:100%; min-width:0; box-sizing:border-box; overflow:hidden; border:1px solid #dce6e9; border-radius:12px; background:#f3f7f8; color:#12394b; }
-.kam-route-loader-header { display:flex; align-items:center; gap:14px; padding:14px 18px; background:linear-gradient(110deg,#0a2f43,#0d4350 58%,#0b766f); color:white; }
-.kam-route-loader-header button { font:inherit; font-size:12px; color:white; background:#ffffff12; border:1px solid #ffffff40; border-radius:8px; padding:10px 14px; cursor:pointer; }
-.kam-route-loader-header div { display:grid; gap:4px; }
-.kam-route-loader-header small { color:#8ee1d8; font-size:9px; font-weight:800; letter-spacing:.12em; }
-.kam-route-loader-header strong { font-size:14px; }
-.kam-route-loader-steps { display:flex; gap:16px; padding:18px; overflow:hidden; background:white; border-bottom:1px solid #dce6e9; }
-.kam-route-loader-steps > div { display:flex; align-items:center; gap:8px; flex:1; min-width:90px; }
-.kam-route-loader-steps i,.kam-route-loader-steps span,.kam-route-loader-grid i,.kam-route-loader-grid span { display:block; background:linear-gradient(90deg,#e6edef 25%,#f5f9fa 50%,#e6edef 75%); background-size:200% 100%; animation:kam-route-shimmer 2s linear infinite; border-radius:6px; }
-.kam-route-loader-steps i { width:28px; height:28px; border-radius:50%; flex-shrink:0; }
-.kam-route-loader-steps span { height:9px; flex:1; }
-.kam-route-loader-body { padding:16px; display:grid; gap:14px; }
-.kam-route-loader-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; padding:18px; background:white; border:1px solid #dce6e9; border-radius:10px; }
-.kam-route-loader-grid i { width:60%; height:9px; margin-bottom:10px; }
-.kam-route-loader-grid span { height:40px; }
-.kam-route-loader-message { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:200px; padding:24px; text-align:center; background:white; border:1px solid #dce6e9; border-radius:10px; }
-.kam-route-loader-message strong { font-size:15px; }
-.kam-route-loader-message p { margin:0; font-size:12px; color:#607b88; overflow-wrap:anywhere; }
-.kam-route-loader-spinner { width:34px; height:34px; box-sizing:border-box; border:3px solid #dcefeb; border-top-color:#0d9488; border-radius:50%; animation:kam-route-spin .9s linear infinite; }
-.kam-route-loader-warning { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:#fff0e2; color:#a65b13; font-weight:800; }
-.kam-route-loader-message button { font:inherit; font-size:12px; padding:9px 20px; border:0; border-radius:8px; background:#0b8178; color:white; cursor:pointer; }
-@keyframes kam-route-spin { to { transform:rotate(360deg); } }
-@keyframes kam-route-shimmer { from { background-position:200% 0; } to { background-position:-200% 0; } }
-@media(max-width:700px) { .kam-route-loader-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .kam-route-loader-header { flex-wrap:wrap; } }
-@media(prefers-reduced-motion:reduce) { .kam-route-loader * { animation:none!important; } }
+.kam-route-loader {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #dce6e9;
+  border-radius: 12px;
+  background: #f3f7f8;
+  color: #12394b;
+}
+.kam-route-loader-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  background: linear-gradient(110deg, #0a2f43, #0d4350 58%, #0b766f);
+  color: white;
+}
+.kam-route-loader-header button {
+  font: inherit;
+  font-size: 12px;
+  color: white;
+  background: #ffffff12;
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.kam-route-loader-header div {
+  display: grid;
+  gap: 4px;
+}
+.kam-route-loader-header small {
+  color: #8ee1d8;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.kam-route-loader-header strong {
+  font-size: 14px;
+}
+.kam-route-loader-steps {
+  display: flex;
+  gap: 16px;
+  padding: 18px;
+  overflow: hidden;
+  background: white;
+  border-bottom: 1px solid #dce6e9;
+}
+.kam-route-loader-steps > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 90px;
+}
+.kam-route-loader-steps i,
+.kam-route-loader-steps span,
+.kam-route-loader-grid i,
+.kam-route-loader-grid span {
+  display: block;
+  background: linear-gradient(90deg, #e6edef 25%, #f5f9fa 50%, #e6edef 75%);
+  background-size: 200% 100%;
+  animation: kam-route-shimmer 2s linear infinite;
+  border-radius: 6px;
+}
+.kam-route-loader-steps i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.kam-route-loader-steps span {
+  height: 9px;
+  flex: 1;
+}
+.kam-route-loader-body {
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+.kam-route-loader-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 18px;
+  background: white;
+  border: 1px solid #dce6e9;
+  border-radius: 10px;
+}
+.kam-route-loader-grid i {
+  width: 60%;
+  height: 9px;
+  margin-bottom: 10px;
+}
+.kam-route-loader-grid span {
+  height: 40px;
+}
+.kam-route-loader-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 200px;
+  padding: 24px;
+  text-align: center;
+  background: white;
+  border: 1px solid #dce6e9;
+  border-radius: 10px;
+}
+.kam-route-loader-message strong {
+  font-size: 15px;
+}
+.kam-route-loader-message p {
+  margin: 0;
+  font-size: 12px;
+  color: #607b88;
+  overflow-wrap: anywhere;
+}
+.kam-route-loader-spinner {
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 3px solid #dcefeb;
+  border-top-color: #0d9488;
+  border-radius: 50%;
+  animation: kam-route-spin 0.9s linear infinite;
+}
+.kam-route-loader-warning {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff0e2;
+  color: #a65b13;
+  font-weight: 800;
+}
+.kam-route-loader-message button {
+  font: inherit;
+  font-size: 12px;
+  padding: 9px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #0b8178;
+  color: white;
+  cursor: pointer;
+}
+@keyframes kam-route-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes kam-route-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (max-width: 700px) {
+  .kam-route-loader-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kam-route-loader-header {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kam-route-loader * {
+    animation: none !important;
+  }
+}
 
 /* Full-page layout: keep every stage and action label readable. */
 .kam-workflow-page > .kam-top-lifecycle {
@@ -9337,9 +9454,15 @@
   flex-shrink: 0;
 }
 @media (max-width: 1100px) {
-  .kam-workflow-page .kam-top-lifecycle-track { min-width: max-content; }
-  .kam-workflow-page .kam-top-step { flex: 0 0 auto; }
-  .kam-workflow-page .kam-top-step-text { white-space: nowrap; }
+  .kam-workflow-page .kam-top-lifecycle-track {
+    min-width: max-content;
+  }
+  .kam-workflow-page .kam-top-step {
+    flex: 0 0 auto;
+  }
+  .kam-workflow-page .kam-top-step-text {
+    white-space: nowrap;
+  }
 }
 
 /* Full-page footer: keep stage and actions on one horizontal row. */
@@ -9367,4 +9490,465 @@
 .kam-workflow-page .kam-footer-action-buttons > button,
 .kam-workflow-page .kam-footer-action-buttons > button > span {
   white-space: nowrap;
+}
+
+/* Project Movement: material and optional set quantity columns */
+.kam-project-allocation-entry-table {
+  min-width: 1280px;
+}
+.kam-project-allocation-entry-table td.kam-project-material-cell {
+  min-width: 105px;
+}
+.kam-project-allocation-entry-table td.kam-project-vehicle-cell {
+  min-width: 150px;
+}
+.kam-project-allocation-entry-table .kam-project-vehicle-cell strong {
+  display: block;
+  color: #173b4b;
+  font-size: 12px;
+}
+.kam-project-allocation-entry-table .kam-project-vehicle-cell small {
+  display: block;
+  margin-top: 3px;
+  color: #82949c;
+  font-size: 10px;
+}
+
+/* Project Movement batch entry: fit all nine columns on desktop. */
+.kam-step-page-project-allocation .kam-project-allocation-page {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.kam-project-allocation-entry-wrap {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+}
+.kam-project-allocation-entry-wrap .kam-project-allocation-entry-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.kam-project-allocation-entry-wrap .kam-project-allocation-entry-table th,
+.kam-project-allocation-entry-wrap .kam-project-allocation-entry-table td {
+  padding: 10px 7px;
+  min-width: 0;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kam-project-allocation-entry-table th:nth-child(1) {
+  width: 10%;
+}
+.kam-project-allocation-entry-table th:nth-child(2) {
+  width: 16%;
+}
+.kam-project-allocation-entry-table th:nth-child(3) {
+  width: 10%;
+}
+.kam-project-allocation-entry-table th:nth-child(4) {
+  width: 10%;
+}
+.kam-project-allocation-entry-table th:nth-child(5) {
+  width: 12%;
+}
+.kam-project-allocation-entry-table th:nth-child(6) {
+  width: 9%;
+}
+.kam-project-allocation-entry-table th:nth-child(7) {
+  width: 10%;
+}
+.kam-project-allocation-entry-table th:nth-child(8) {
+  width: 11%;
+}
+.kam-project-allocation-entry-table th:nth-child(9) {
+  width: 12%;
+}
+.kam-project-allocation-entry-wrap
+  .kam-project-allocation-entry-table
+  input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 90px;
+  padding: 0 6px;
+  box-sizing: border-box;
+}
+.kam-project-allocation-entry-table .kam-placement-action {
+  min-width: 0;
+  align-items: flex-start;
+}
+.kam-project-allocation-entry-table .kam-placement-action button {
+  width: 100%;
+  max-width: 112px;
+  min-width: 0;
+  padding: 7px 5px;
+  box-sizing: border-box;
+  white-space: normal;
+  line-height: 1.3;
+}
+@media (max-width: 1100px) {
+  .kam-project-allocation-entry-wrap .kam-project-allocation-entry-table {
+    min-width: 980px;
+  }
+}
+
+/* Material Type: align heading and values with a comfortable left inset. */
+.kam-project-allocation-entry-wrap
+  .kam-project-allocation-entry-table
+  th:first-child,
+.kam-project-allocation-entry-wrap
+  .kam-project-allocation-entry-table
+  td:first-child {
+  padding-left: 20px;
+}
+
+/* Vehicle placement: requested sets and bulk fill only. */
+.kam-placement-summary {
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+}
+.kam-placement-set-count {
+  color: #087e76;
+}
+.kam-placement-bulk {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1px solid #c9e1e2;
+  border-radius: 8px;
+  background: #fff;
+  color: #244b5b;
+}
+.kam-placement-bulk > strong {
+  font-size: 14px;
+}
+.kam-placement-bulk p {
+  margin: 4px 0 12px;
+  color: #53717f;
+  font-size: 12px;
+}
+.kam-placement-bulk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.kam-placement-bulk-grid label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.kam-placement-bulk-grid input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #cddde3;
+  border-radius: 6px;
+  background: #fff;
+  color: #244b5b;
+  font: inherit;
+}
+.kam-placement-bulk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.kam-placement-bulk-actions label,
+.kam-placement-select-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.kam-placement-bulk-actions input[type="checkbox"],
+.kam-placement-table .kam-placement-select-row input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #087e76;
+  cursor: pointer;
+}
+.kam-placement-bulk-actions button {
+  border: 1px solid #087e76;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: #087e76;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kam-placement-bulk-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (max-width: 760px) {
+  .kam-placement-summary,
+  .kam-placement-bulk-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Compact Vehicle Placement Details only. */
+.kam-placement-overlay {
+  padding: 8px;
+}
+.kam-placement-dialog {
+  max-height: 94vh;
+  max-height: 94dvh;
+}
+.kam-placement-dialog .kam-placement-header {
+  min-height: 50px;
+  padding: 6px 14px;
+}
+.kam-placement-dialog .kam-placement-header h3 {
+  font-size: 16px;
+  margin-top: 2px;
+}
+.kam-placement-dialog .kam-placement-footer {
+  min-height: 44px;
+  padding: 6px 14px;
+}
+.kam-placement-dialog .kam-placement-header button,
+.kam-placement-dialog .kam-placement-footer button {
+  padding: 5px 10px;
+}
+.kam-placement-dialog .kam-placement-body {
+  padding: 8px 12px;
+}
+.kam-placement-dialog .kam-placement-summary {
+  padding: 6px 12px;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.kam-placement-dialog .kam-placement-summary small {
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+.kam-placement-dialog .kam-placement-summary strong {
+  font-size: 13px;
+}
+.kam-placement-dialog .kam-placement-bulk {
+  padding: 7px 12px;
+  margin-bottom: 7px;
+}
+.kam-placement-dialog .kam-placement-bulk > strong {
+  font-size: 13px;
+}
+.kam-placement-dialog .kam-placement-bulk p {
+  margin: 2px 0 5px;
+  font-size: 11px;
+}
+.kam-placement-dialog .kam-placement-bulk-grid {
+  gap: 8px;
+}
+.kam-placement-dialog .kam-placement-bulk-grid label {
+  gap: 2px;
+  font-size: 11px;
+}
+.kam-placement-dialog .kam-placement-bulk-grid input,
+.kam-placement-dialog .kam-placement-table input:not([type="checkbox"]) {
+  height: 26px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.kam-placement-dialog .kam-placement-bulk-actions {
+  margin-top: 5px;
+  gap: 6px;
+  font-size: 12px;
+}
+.kam-placement-dialog .kam-placement-bulk-actions button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.kam-placement-dialog .kam-placement-table th {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.kam-placement-dialog .kam-placement-table td {
+  height: 35px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.kam-placement-dialog .kam-placement-progress {
+  margin-top: 5px;
+  font-size: 11px;
+}
+
+/* Order Placed: Project Movement batch tables only */
+.kam-placed-batches {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  min-width: 0;
+}
+.kam-placed-batch {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d5e4e8;
+  border-radius: 10px;
+  background: #fff;
+}
+.kam-placed-batch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  background: #edf7f6;
+  border-bottom: 1px solid #d5e4e8;
+  color: #087e76;
+}
+.kam-placed-batch-head strong {
+  font-size: 13px;
+}
+.kam-placed-batch-head small {
+  display: block;
+  margin-top: 3px;
+  color: #607b88;
+  font-size: 10px;
+}
+.kam-placed-batch-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kam-placed-batch-counts span {
+  padding: 4px 8px;
+  border: 1px solid #d5e4e8;
+  border-radius: 6px;
+  background: #fff;
+  color: #526f7e;
+  font-size: 11px;
+  font-weight: 700;
+}
+.kam-placed-batch-counts .is-approved {
+  color: #087e76;
+  border-color: #b8dfd5;
+}
+.kam-placed-batch-counts .is-pending {
+  color: #9a6000;
+  border-color: #efcf94;
+  background: #fff8e9;
+}
+.kam-placed-batches .kam-placed-batch-scroll {
+  max-height: clamp(220px, 42vh, 420px);
+  overflow: auto;
+}
+.kam-placed-batches .kam-place-order-table {
+  width: 100%;
+  min-width: 720px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.kam-placed-batches .kam-place-order-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 34px;
+  background: #f4f8f9;
+  padding: 6px 9px;
+  white-space: normal;
+}
+.kam-placed-batches .kam-place-order-table td {
+  padding: 6px 9px;
+  height: 38px;
+  overflow-wrap: anywhere;
+  background: #fff;
+}
+.kam-placed-batches .kam-place-order-table th:nth-child(1) {
+  width: 6%;
+}
+.kam-placed-batches .kam-place-order-table th:nth-child(2) {
+  width: 17%;
+}
+.kam-placed-batches .kam-place-order-table th:nth-child(3) {
+  width: 17%;
+}
+.kam-placed-batches .kam-place-order-table th:nth-child(4) {
+  width: 7%;
+}
+.kam-placed-batches .kam-place-order-table th:nth-child(5) {
+  width: 19%;
+}
+.kam-placed-batches .kam-place-order-table th:nth-child(6) {
+  width: 16%;
+}
+.kam-placed-batches .kam-place-order-table th:nth-child(7) {
+  width: 18%;
+}
+@media (max-width: 700px) {
+  .kam-placed-batches {
+    padding: 8px;
+    gap: 10px;
+  }
+  .kam-placed-batch-head {
+    align-items: flex-start;
+  }
+}
+
+/* Project Movement: batch-wise lifecycle tracking only */
+.kam-tracking-batches .kam-tracking-batch-label {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #12394b;
+  background: #fff;
+  border-bottom: 1px solid #dce6e9;
+}
+.kam-tracking-batches .kam-client-vehicle-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.kam-tracking-batches .kam-client-vehicle-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f4f8f9;
+  padding: 6px 9px;
+  white-space: normal;
+}
+.kam-tracking-batches .kam-client-vehicle-table td {
+  padding: 6px 9px;
+  height: 38px;
+  overflow-wrap: anywhere;
+}
+
+/* Project batch / set hierarchy */
+.kam-project-set-row > td {
+  background: #edf5f6 !important;
+  border-left: 3px solid #0b8b82;
+  padding: 9px 12px !important;
+  color: #12394b !important;
+}
+.kam-project-set-row > td > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kam-project-set-row > td > span {
+  float: right;
+}
+.kam-project-set-row strong {
+  color: #087e76;
+}
+.kam-placement-table select {
+  width: 100%;
+  min-width: 90px;
+  padding: 7px;
+  border: 1px solid #cbdde3;
+  border-radius: 7px;
+  background: white;
+  color: #12394b;
 }

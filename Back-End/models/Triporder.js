@@ -84,6 +84,18 @@ const vehicleRequirementSchema = new Schema(
       default: 1,
     },
 
+    setQty: {
+      type: Number,
+      default: null,
+      min: 1,
+      validate: {
+        validator: function (value) {
+          return value == null || (Number.isSafeInteger(value) && value <= this.quantity);
+        },
+        message: "Set Qty must be a whole number between 1 and NOS.",
+      },
+    },
+
     weight: {
       type: Number,
 
@@ -1758,6 +1770,20 @@ const projectVehicleAllocationRequestSchema = new Schema(
   { _id: true },
 );
 
+// One set quantity per submitted material requirement, not per vehicle.
+const projectSetRequestSchema = new Schema(
+  {
+    batchId: { type: String, required: true, trim: true },
+    requirementId: { type: String, required: true, trim: true },
+    materialType: { type: String, trim: true, default: "" },
+    requestedQuantity: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
+    setQty: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
+    requestIds: { type: [String], default: [] },
+    requestedAt: { type: Date, default: Date.now },
+  },
+  { _id: true },
+);
+
 const tripOrderSchema = new Schema(
   {
     createdBy: {
@@ -2116,6 +2142,8 @@ const tripOrderSchema = new Schema(
 
       default: [],
     },
+
+    projectSetRequests: { type: [projectSetRequestSchema], default: [] },
 
     projectVehicleAllocationRequests: {
       type: [projectVehicleAllocationRequestSchema],

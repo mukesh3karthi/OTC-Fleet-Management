@@ -4542,7 +4542,8 @@
   gap: 8px;
   padding: 10px 12px;
 
-  background: #c9e7e4;}
+  background: #c9e7e4;
+}
 .tv-card-top > span:first-child {
   font-size: 10px;
   font-weight: 800;
@@ -4568,7 +4569,8 @@
   align-items: center;
   padding: 10px 12px;
 
-  background: #eef8f4;}
+  background: #eef8f4;
+}
 .tv-card-main > div {
   min-width: 0;
 }
@@ -4858,7 +4860,8 @@
   align-items: center;
   gap: 16px;
 
-  background: #eef8f4;}
+  background: #eef8f4;
+}
 .hx-columns {
   padding: 10px 14px;
   border-bottom: 1px solid #e3ecef;
@@ -5090,7 +5093,8 @@
   padding: 11px 14px;
 
   background: #c9e7e4;
-  border-bottom: 1px solid #afd4d1;}
+  border-bottom: 1px solid #afd4d1;
+}
 .tv-current-requirement .traffic-vehicle-index {
   width: 30px;
   height: 30px;
@@ -5119,10 +5123,9 @@
 }
 .traffic-transport-row {
   display: grid;
-  grid-template-columns: minmax(90px, 0.7fr) minmax(160px, 1.4fr) minmax(
-      125px,
-      1fr
-    ) minmax(110px, 1fr) auto auto;
+  grid-template-columns:
+    minmax(90px, 0.7fr) minmax(160px, 1.4fr) minmax(125px, 1fr)
+    minmax(110px, 1fr) auto auto;
   align-items: center;
   gap: 16px;
   padding: 12px 14px;
@@ -5252,29 +5255,56 @@
   box-sizing: border-box;
 }
 .traffic-quotation-table th:nth-child(1),
-.traffic-quotation-table td:nth-child(1) { width: 5%; text-align: center; }
+.traffic-quotation-table td:nth-child(1) {
+  width: 5%;
+  text-align: center;
+}
 .traffic-quotation-table th:nth-child(2),
-.traffic-quotation-table td:nth-child(2) { width: 23%; }
+.traffic-quotation-table td:nth-child(2) {
+  width: 23%;
+}
 .traffic-quotation-table th:nth-child(3),
-.traffic-quotation-table td:nth-child(3) { width: 18%; }
+.traffic-quotation-table td:nth-child(3) {
+  width: 18%;
+}
 .traffic-quotation-table th:nth-child(4),
-.traffic-quotation-table td:nth-child(4) { width: 18%; }
+.traffic-quotation-table td:nth-child(4) {
+  width: 18%;
+}
 .traffic-quotation-table th:nth-child(5),
-.traffic-quotation-table td:nth-child(5) { width: 20%; }
+.traffic-quotation-table td:nth-child(5) {
+  width: 20%;
+}
 .traffic-quotation-table th:nth-child(6),
-.traffic-quotation-table td:nth-child(6) { width: 10%; text-align: center; }
+.traffic-quotation-table td:nth-child(6) {
+  width: 10%;
+  text-align: center;
+}
 .traffic-quotation-table th:nth-child(7),
-.traffic-quotation-table td:nth-child(7) { width: 6%; text-align: center; }
+.traffic-quotation-table td:nth-child(7) {
+  width: 6%;
+  text-align: center;
+}
 .traffic-quotation-table.is-approved th:nth-child(2),
-.traffic-quotation-table.is-approved td:nth-child(2) { width: 26%; }
+.traffic-quotation-table.is-approved td:nth-child(2) {
+  width: 26%;
+}
 .traffic-quotation-table.is-approved th:nth-child(3),
-.traffic-quotation-table.is-approved td:nth-child(3) { width: 20%; }
+.traffic-quotation-table.is-approved td:nth-child(3) {
+  width: 20%;
+}
 .traffic-quotation-table.is-approved th:nth-child(4),
-.traffic-quotation-table.is-approved td:nth-child(4) { width: 20%; }
+.traffic-quotation-table.is-approved td:nth-child(4) {
+  width: 20%;
+}
 .traffic-quotation-table.is-approved th:nth-child(5),
-.traffic-quotation-table.is-approved td:nth-child(5) { width: 17%; }
+.traffic-quotation-table.is-approved td:nth-child(5) {
+  width: 17%;
+}
 .traffic-quotation-table.is-approved th:nth-child(6),
-.traffic-quotation-table.is-approved td:nth-child(6) { width: 12%; }
+.traffic-quotation-table.is-approved td:nth-child(6) {
+  width: 12%;
+}
 .traffic-quotation-material {
   color: #426a76;
   font-size: 11px;
@@ -5284,10 +5314,18 @@
   white-space: nowrap;
 }
 @media (max-width: 800px) {
-  .traffic-vehicle-card-header { flex-wrap: wrap; }
-  .traffic-vehicle-header-actions { flex-wrap: wrap; justify-content: flex-start; }
+  .traffic-vehicle-card-header {
+    flex-wrap: wrap;
+  }
+  .traffic-vehicle-header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
   .traffic-quotation-table th,
-  .traffic-quotation-table td { font-size: 10px; padding: 6px 4px; }
+  .traffic-quotation-table td {
+    font-size: 10px;
+    padding: 6px 4px;
+  }
 }
 
 /* Compact vertical rhythm for orders with many vehicle requirements. */
@@ -5333,18 +5371,78 @@
 }
 
 /* PROJECT MOVEMENT - PARTIAL VEHICLE ALLOCATION REQUESTS */
-.traffic-project-allocation-section{margin:16px 0 22px;padding:16px;border:1px solid #dce7eb;border-radius:12px;background:#fff}
-.traffic-project-allocation-heading span{font-size:10px;font-weight:800;letter-spacing:.08em;color:#078982}
-.traffic-project-allocation-heading h3{margin:4px 0;color:#173b4b;font-size:17px}
-.traffic-project-allocation-heading p{margin:0 0 14px;color:#667b85;font-size:12px}
-.traffic-project-allocation-table-wrap{width:100%;overflow-x:auto;border:1px solid #e4ebee;border-radius:9px}
-.traffic-project-allocation-table{width:100%;min-width:900px;border-collapse:collapse;font-size:12px}
-.traffic-project-allocation-table th{padding:10px;text-align:left;background:#f4f7f8;color:#526873;font-size:10px;text-transform:uppercase}
-.traffic-project-allocation-table td{padding:10px;border-top:1px solid #edf1f3;color:#294653;vertical-align:middle}
-.traffic-project-allocation-table input{width:100%;min-width:100px;padding:8px;border:1px solid #d5e0e5;border-radius:6px;font:inherit}
-.traffic-project-allocation-table button{padding:8px 11px;border:0;border-radius:7px;background:#078982;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
-.traffic-project-allocation-table button:disabled{opacity:.55;cursor:not-allowed}
-
+.traffic-project-allocation-section {
+  margin: 16px 0 22px;
+  padding: 16px;
+  border: 1px solid #dce7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+.traffic-project-allocation-heading span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #078982;
+}
+.traffic-project-allocation-heading h3 {
+  margin: 4px 0;
+  color: #173b4b;
+  font-size: 17px;
+}
+.traffic-project-allocation-heading p {
+  margin: 0 0 14px;
+  color: #667b85;
+  font-size: 12px;
+}
+.traffic-project-allocation-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e4ebee;
+  border-radius: 9px;
+}
+.traffic-project-allocation-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.traffic-project-allocation-table th {
+  padding: 10px;
+  text-align: left;
+  background: #f4f7f8;
+  color: #526873;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.traffic-project-allocation-table td {
+  padding: 10px;
+  border-top: 1px solid #edf1f3;
+  color: #294653;
+  vertical-align: middle;
+}
+.traffic-project-allocation-table input {
+  width: 100%;
+  min-width: 100px;
+  padding: 8px;
+  border: 1px solid #d5e0e5;
+  border-radius: 6px;
+  font: inherit;
+}
+.traffic-project-allocation-table button {
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: #078982;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.traffic-project-allocation-table button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 /* =========================================================
    PROJECT MOVEMENT - MULTI VENDOR QUOTATIONS
@@ -5379,7 +5477,10 @@
 }
 .traffic-project-vendor-fields {
   display: grid;
-  grid-template-columns: minmax(115px, 1fr) minmax(105px, .75fr) minmax(130px, 1fr);
+  grid-template-columns: minmax(115px, 1fr) minmax(105px, 0.75fr) minmax(
+      130px,
+      1fr
+    );
   gap: 7px;
 }
 .traffic-project-allocation-table .traffic-project-vendor-fields input {
@@ -5451,7 +5552,6 @@
   }
 }
 
-
 /* PROJECT MOVEMENT — compact table views for large vehicle counts */
 .traffic-project-transport-section {
   margin: 8px 0 12px;
@@ -5516,7 +5616,7 @@
   text-align: left;
   font-size: 9px;
   font-weight: 800;
-  letter-spacing: .035em;
+  letter-spacing: 0.035em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -5623,7 +5723,9 @@
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
-  transition: background .18s ease, border-color .18s ease;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
 }
 .project-transport-empty-state > button:hover {
   border-color: #b8d8d0;
@@ -5636,39 +5738,158 @@
   }
 }
 
-
 /* PROJECT MOVEMENT — refined compact quotation editor */
-.traffic-project-allocation-section{margin:2px 0 10px!important;padding:10px 12px!important;border-radius:10px}
-.traffic-project-allocation-heading h3{margin:2px 0 3px;font-size:16px}
-.traffic-project-allocation-heading p{margin:0 0 9px;font-size:11px}
-.traffic-project-allocation-table{min-width:980px}
-.traffic-project-allocation-table th{padding:8px 9px;background:#f2f6f7}
-.traffic-project-allocation-table td{padding:8px 9px}
-.traffic-project-vendor-editor{gap:6px}
-.traffic-project-vendor-entry{padding:7px}
-.traffic-project-vendor-entry-heading{margin-bottom:5px}
-.traffic-project-vendor-fields{grid-template-columns:minmax(120px,1.05fr) minmax(105px,.7fr) minmax(125px,1fr);gap:6px}
-.traffic-project-vendor-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:7px}
-.traffic-project-allocation-table .traffic-project-vendor-actions button{min-height:31px;padding:6px 10px;border-radius:7px;font-size:10px}
-.traffic-project-allocation-table .traffic-project-vendor-save{background:#087f78;color:#fff}
-.traffic-project-allocation-table .traffic-project-vendor-save:disabled{opacity:.45}
-.project-request-status{display:inline-flex;align-items:center;padding:5px 8px;border-radius:20px;background:#f1f5f6;color:#657983;font-size:10px;font-weight:750;white-space:nowrap}
-.project-request-status.pending-management{background:#fff7e8;color:#98651c}
-.project-request-status.approved{background:#eaf7ef;color:#18794e}
-.project-request-status.rejected{background:#fff0ef;color:#b33e36}
+.traffic-project-allocation-section {
+  margin: 2px 0 10px !important;
+  padding: 10px 12px !important;
+  border-radius: 10px;
+}
+.traffic-project-allocation-heading h3 {
+  margin: 2px 0 3px;
+  font-size: 16px;
+}
+.traffic-project-allocation-heading p {
+  margin: 0 0 9px;
+  font-size: 11px;
+}
+.traffic-project-allocation-table {
+  min-width: 980px;
+}
+.traffic-project-allocation-table th {
+  padding: 8px 9px;
+  background: #f2f6f7;
+}
+.traffic-project-allocation-table td {
+  padding: 8px 9px;
+}
+.traffic-project-vendor-editor {
+  gap: 6px;
+}
+.traffic-project-vendor-entry {
+  padding: 7px;
+}
+.traffic-project-vendor-entry-heading {
+  margin-bottom: 5px;
+}
+.traffic-project-vendor-fields {
+  grid-template-columns: minmax(120px, 1.05fr) minmax(105px, 0.7fr) minmax(
+      125px,
+      1fr
+    );
+  gap: 6px;
+}
+.traffic-project-vendor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.traffic-project-allocation-table .traffic-project-vendor-actions button {
+  min-height: 31px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+.traffic-project-allocation-table .traffic-project-vendor-save {
+  background: #087f78;
+  color: #fff;
+}
+.traffic-project-allocation-table .traffic-project-vendor-save:disabled {
+  opacity: 0.45;
+}
+.project-request-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 20px;
+  background: #f1f5f6;
+  color: #657983;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.project-request-status.pending-management {
+  background: #fff7e8;
+  color: #98651c;
+}
+.project-request-status.approved {
+  background: #eaf7ef;
+  color: #18794e;
+}
+.project-request-status.rejected {
+  background: #fff0ef;
+  color: #b33e36;
+}
 
 /* Distinct visual identity for Current Transport and Change History. */
-.traffic-project-transport-section.is-current{border-color:#cfe7e2;background:linear-gradient(180deg,#f7fcfb 0,#fff 110px)}
-.traffic-project-transport-section.is-current .traffic-project-transport-heading h3{color:#08776f}
-.traffic-project-transport-section.is-current .traffic-project-transport-table th{background:#eaf7f4;color:#276d67;border-bottom-color:#d1e9e3}
-.traffic-project-transport-section.is-current .traffic-project-transport-heading>strong{background:#eaf7f1;border-color:#cce7d9;color:#18794e}
-.traffic-project-transport-section.is-history{border-color:#dce2f0;background:linear-gradient(180deg,#f8f9fe 0,#fff 110px)}
-.traffic-project-transport-section.is-history .traffic-project-transport-heading h3{color:#465b91}
-.traffic-project-transport-section.is-history .traffic-project-transport-table th{background:#eef1fa;color:#52618b;border-bottom-color:#dce2f0}
-.traffic-project-transport-section.is-history .traffic-project-transport-heading>strong{background:#f0f2fb;border-color:#dce2f0;color:#52618b}
-.traffic-project-transport-section.is-history .traffic-project-transport-table tbody tr:hover td{background:#f6f7fc}
-.traffic-project-transport-section.is-history .project-transport-amount{color:#52618b}
-@media(max-width:760px){.traffic-project-allocation-section{padding:8px!important}.traffic-project-vendor-fields{grid-template-columns:1fr}.traffic-project-vendor-actions{justify-content:flex-start}}
+.traffic-project-transport-section.is-current {
+  border-color: #cfe7e2;
+  background: linear-gradient(180deg, #f7fcfb 0, #fff 110px);
+}
+.traffic-project-transport-section.is-current
+  .traffic-project-transport-heading
+  h3 {
+  color: #08776f;
+}
+.traffic-project-transport-section.is-current
+  .traffic-project-transport-table
+  th {
+  background: #eaf7f4;
+  color: #276d67;
+  border-bottom-color: #d1e9e3;
+}
+.traffic-project-transport-section.is-current
+  .traffic-project-transport-heading
+  > strong {
+  background: #eaf7f1;
+  border-color: #cce7d9;
+  color: #18794e;
+}
+.traffic-project-transport-section.is-history {
+  border-color: #dce2f0;
+  background: linear-gradient(180deg, #f8f9fe 0, #fff 110px);
+}
+.traffic-project-transport-section.is-history
+  .traffic-project-transport-heading
+  h3 {
+  color: #465b91;
+}
+.traffic-project-transport-section.is-history
+  .traffic-project-transport-table
+  th {
+  background: #eef1fa;
+  color: #52618b;
+  border-bottom-color: #dce2f0;
+}
+.traffic-project-transport-section.is-history
+  .traffic-project-transport-heading
+  > strong {
+  background: #f0f2fb;
+  border-color: #dce2f0;
+  color: #52618b;
+}
+.traffic-project-transport-section.is-history
+  .traffic-project-transport-table
+  tbody
+  tr:hover
+  td {
+  background: #f6f7fc;
+}
+.traffic-project-transport-section.is-history .project-transport-amount {
+  color: #52618b;
+}
+@media (max-width: 760px) {
+  .traffic-project-allocation-section {
+    padding: 8px !important;
+  }
+  .traffic-project-vendor-fields {
+    grid-template-columns: 1fr;
+  }
+  .traffic-project-vendor-actions {
+    justify-content: flex-start;
+  }
+}
 
 /* Project Movement quotations — compact vehicle-wise grouped table */
 .traffic-project-quotation-exact {
@@ -5685,7 +5906,7 @@
   color: #168b83;
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
 }
 .traffic-project-quotation-exact .traffic-project-allocation-heading h3 {
   margin: 2px 0 3px;
@@ -5722,13 +5943,28 @@
   font-weight: 750;
   white-space: nowrap;
 }
-.traffic-project-quotation-table th:nth-child(1) { width: 7%; text-align: center; }
-.traffic-project-quotation-table th:nth-child(2) { width: 16%; }
-.traffic-project-quotation-table th:nth-child(3) { width: 12%; }
-.traffic-project-quotation-table th:nth-child(4) { width: 23%; }
-.traffic-project-quotation-table th:nth-child(5) { width: 12%; }
-.traffic-project-quotation-table th:nth-child(6) { width: 18%; }
-.traffic-project-quotation-table th:nth-child(7) { width: 12%; }
+.traffic-project-quotation-table th:nth-child(1) {
+  width: 7%;
+  text-align: center;
+}
+.traffic-project-quotation-table th:nth-child(2) {
+  width: 16%;
+}
+.traffic-project-quotation-table th:nth-child(3) {
+  width: 12%;
+}
+.traffic-project-quotation-table th:nth-child(4) {
+  width: 23%;
+}
+.traffic-project-quotation-table th:nth-child(5) {
+  width: 12%;
+}
+.traffic-project-quotation-table th:nth-child(6) {
+  width: 18%;
+}
+.traffic-project-quotation-table th:nth-child(7) {
+  width: 12%;
+}
 .traffic-project-quotation-table td {
   padding: 7px 10px !important;
   border-top: 1px solid #e8eef0;
@@ -5778,7 +6014,9 @@
   color: #293f49;
   font-size: 11px;
 }
-.traffic-project-vendor-stack-row:last-child { border-bottom: 0; }
+.traffic-project-vendor-stack-row:last-child {
+  border-bottom: 0;
+}
 .traffic-project-vendor-stack-row > strong {
   font-size: 11px;
   font-weight: 600;
@@ -5801,7 +6039,7 @@
 .traffic-project-vendor-stack-row input:focus {
   border-color: #8bcfc8 !important;
   background: #fbfffe;
-  box-shadow: 0 0 0 2px rgba(17, 153, 142, .08);
+  box-shadow: 0 0 0 2px rgba(17, 153, 142, 0.08);
 }
 .traffic-project-amount-stack-cell .traffic-project-vendor-stack-row > strong {
   color: #263f4a;
@@ -5814,7 +6052,9 @@
   align-items: center;
   gap: 5px;
 }
-.traffic-project-remark-control input { flex: 1; }
+.traffic-project-remark-control input {
+  flex: 1;
+}
 .traffic-project-quotation-table .traffic-project-row-remove {
   display: inline-flex;
   width: 25px;
@@ -5829,14 +6069,17 @@
   color: #e23c3c !important;
   cursor: pointer;
 }
-.traffic-project-quotation-table .traffic-project-row-remove:hover:not(:disabled) {
+.traffic-project-quotation-table
+  .traffic-project-row-remove:hover:not(:disabled) {
   background: #fff0ef !important;
 }
 .traffic-project-quotation-table .traffic-project-row-remove:disabled {
-  opacity: .35;
+  opacity: 0.35;
   cursor: not-allowed;
 }
-.traffic-project-vendor-action-cell { min-width: 125px; }
+.traffic-project-vendor-action-cell {
+  min-width: 125px;
+}
 .traffic-project-row-actions {
   display: flex;
   flex-direction: column;
@@ -5868,28 +6111,52 @@
   color: #fff !important;
   font-size: 10px !important;
 }
-.traffic-project-quotation-table .traffic-project-row-save:disabled { opacity: .4; }
+.traffic-project-quotation-table .traffic-project-row-save:disabled {
+  opacity: 0.4;
+}
 .traffic-project-quotation-table .traffic-project-empty-row {
   padding: 24px !important;
   color: #71838a;
   text-align: center;
 }
 @media (max-width: 760px) {
-  .traffic-project-quotation-exact { padding: 8px !important; }
-  .traffic-project-quotation-table { min-width: 960px !important; }
+  .traffic-project-quotation-exact {
+    padding: 8px !important;
+  }
+  .traffic-project-quotation-table {
+    min-width: 960px !important;
+  }
 }
 
-
 /* Project Movement quotations: Allocated By + Material columns; no vehicle number. */
-.traffic-project-quotation-table { min-width: 1120px !important; }
-.traffic-project-quotation-table th:nth-child(1) { width: 7%; text-align: center; }
-.traffic-project-quotation-table th:nth-child(2) { width: 19%; }
-.traffic-project-quotation-table th:nth-child(3) { width: 14%; }
-.traffic-project-quotation-table th:nth-child(4) { width: 11%; }
-.traffic-project-quotation-table th:nth-child(5) { width: 21%; }
-.traffic-project-quotation-table th:nth-child(6) { width: 11%; }
-.traffic-project-quotation-table th:nth-child(7) { width: 12%; }
-.traffic-project-quotation-table th:nth-child(8) { width: 13%; }
+.traffic-project-quotation-table {
+  min-width: 1120px !important;
+}
+.traffic-project-quotation-table th:nth-child(1) {
+  width: 7%;
+  text-align: center;
+}
+.traffic-project-quotation-table th:nth-child(2) {
+  width: 19%;
+}
+.traffic-project-quotation-table th:nth-child(3) {
+  width: 14%;
+}
+.traffic-project-quotation-table th:nth-child(4) {
+  width: 11%;
+}
+.traffic-project-quotation-table th:nth-child(5) {
+  width: 21%;
+}
+.traffic-project-quotation-table th:nth-child(6) {
+  width: 11%;
+}
+.traffic-project-quotation-table th:nth-child(7) {
+  width: 12%;
+}
+.traffic-project-quotation-table th:nth-child(8) {
+  width: 13%;
+}
 .traffic-project-allocated-by-cell,
 .traffic-project-material-cell {
   color: #314b55;
@@ -5899,43 +6166,90 @@
 }
 
 /* Project Movement quotations: one Allocated By value per vendor + one shared save action. */
-.traffic-project-quotation-table { min-width: 1260px !important; }
-.traffic-project-quotation-table th:nth-child(1) { width: 6%; }
-.traffic-project-quotation-table th:nth-child(2) { width: 17%; }
-.traffic-project-quotation-table th:nth-child(3) { width: 10%; }
-.traffic-project-quotation-table th:nth-child(4) { width: 18%; }
-.traffic-project-quotation-table th:nth-child(5) { width: 15%; }
-.traffic-project-quotation-table th:nth-child(6) { width: 11%; }
-.traffic-project-quotation-table th:nth-child(7) { width: 14%; }
-.traffic-project-quotation-table th:nth-child(8) { width: 9%; }
-.traffic-project-allocated-by-stack-cell { min-width: 150px; }
+.traffic-project-quotation-table {
+  min-width: 1260px !important;
+}
+.traffic-project-quotation-table th:nth-child(1) {
+  width: 6%;
+}
+.traffic-project-quotation-table th:nth-child(2) {
+  width: 17%;
+}
+.traffic-project-quotation-table th:nth-child(3) {
+  width: 10%;
+}
+.traffic-project-quotation-table th:nth-child(4) {
+  width: 18%;
+}
+.traffic-project-quotation-table th:nth-child(5) {
+  width: 15%;
+}
+.traffic-project-quotation-table th:nth-child(6) {
+  width: 11%;
+}
+.traffic-project-quotation-table th:nth-child(7) {
+  width: 14%;
+}
+.traffic-project-quotation-table th:nth-child(8) {
+  width: 9%;
+}
+.traffic-project-allocated-by-stack-cell {
+  min-width: 150px;
+}
 .traffic-project-allocated-by-stack-cell input {
-  width: 100%; min-width: 0; height: 34px; padding: 0 9px;
-  border: 1px solid #d8e3e8; border-radius: 7px; background: #fff;
-  color: #294653; font: inherit; font-size: 11px; outline: none;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid #d8e3e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #294653;
+  font: inherit;
+  font-size: 11px;
+  outline: none;
 }
 .traffic-project-allocated-by-stack-cell input:focus {
-  border-color: #36a69b; box-shadow: 0 0 0 3px rgba(15,139,130,.09);
+  border-color: #36a69b;
+  box-shadow: 0 0 0 3px rgba(15, 139, 130, 0.09);
 }
 .traffic-project-common-save-wrap {
-  display: flex; justify-content: center; align-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   padding: 14px 8px 3px;
 }
 .traffic-project-common-save {
-  min-width: 230px; min-height: 42px; padding: 0 22px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-  border: 1px solid #078b82; border-radius: 9px;
-  background: linear-gradient(135deg,#0b9b91,#087e79);
-  color: #fff; font-size: 12px; font-weight: 800;
-  box-shadow: 0 5px 13px rgba(8,139,130,.18); cursor: pointer;
+  min-width: 230px;
+  min-height: 42px;
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #078b82;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0b9b91, #087e79);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 5px 13px rgba(8, 139, 130, 0.18);
+  cursor: pointer;
 }
 .traffic-project-common-save:hover:not(:disabled) {
-  background: linear-gradient(135deg,#087f78,#066d68);
+  background: linear-gradient(135deg, #087f78, #066d68);
   transform: translateY(-1px);
 }
-.traffic-project-common-save:disabled { opacity: .55; cursor: not-allowed; }
-.traffic-project-row-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
-
+.traffic-project-common-save:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.traffic-project-row-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
 
 /* Common material is displayed once per vehicle row; vendor allocation remains vendor-wise. */
 .traffic-project-quotation-table .traffic-project-material-cell {
@@ -5978,7 +6292,6 @@
   }
 }
 
-
 /* Project Movement quotation groups: editable requests first. */
 .traffic-project-quotation-exact .traffic-project-group-heading td {
   padding: 10px 14px !important;
@@ -5987,256 +6300,925 @@
   color: #345967;
 }
 .traffic-project-quotation-exact .traffic-project-group-heading.is-entry td {
-  background: #fff0c9; color: #805600;
+  background: #fff0c9;
+  color: #805600;
 }
 .traffic-project-quotation-exact .traffic-project-group-heading.is-approved td {
-  background: #dff3e9; color: #17694c;
+  background: #dff3e9;
+  color: #17694c;
 }
 .traffic-project-quotation-exact .traffic-project-vehicle-row.is-entry td {
   background: #fff9e9;
   border-bottom-color: #eadfc3;
 }
-.traffic-project-quotation-exact .traffic-project-vehicle-row.is-entry:hover td {
+.traffic-project-quotation-exact
+  .traffic-project-vehicle-row.is-entry:hover
+  td {
   background: #fff5dc;
 }
-.traffic-project-quotation-exact .traffic-project-vehicle-row.is-entry .traffic-project-vendor-stack {
+.traffic-project-quotation-exact
+  .traffic-project-vehicle-row.is-entry
+  .traffic-project-vendor-stack {
   border-color: #e5d4a6;
 }
-.traffic-project-quotation-exact .traffic-project-vendor-stack-row.is-approved-vendor {
-  background: #e5f5ee; color: #17694c;
-}
-.traffic-project-quotation-exact .traffic-project-vendor-stack-row.is-approved-vendor > strong {
+.traffic-project-quotation-exact
+  .traffic-project-vendor-stack-row.is-approved-vendor {
+  background: #e5f5ee;
   color: #17694c;
 }
-.traffic-project-quotation-exact .traffic-project-vendor-stack-row.is-unselected-vendor {
+.traffic-project-quotation-exact
+  .traffic-project-vendor-stack-row.is-approved-vendor
+  > strong {
+  color: #17694c;
+}
+.traffic-project-quotation-exact
+  .traffic-project-vendor-stack-row.is-unselected-vendor {
   background: #f4f7f8;
 }
 
 /* Project Movement only: compact viewport layout. */
-.traffic-project-compact-overlay { padding: 8px; box-sizing: border-box; }
-.traffic-project-compact-modal { width: 100%; max-width: none; height: calc(100vh - 16px); max-height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; }
-.traffic-project-compact-modal > .traffic-modal-header { flex: 0 0 auto; min-height: 0; padding: 8px 14px; gap: 12px; }
-.traffic-project-compact-modal .traffic-modal-heading { flex: 1 1 300px; }
-.traffic-project-compact-modal .traffic-modal-heading > span { min-height: 16px; margin: 0 0 3px; padding: 0 6px; font-size: 9px; }
-.traffic-project-compact-modal .traffic-modal-title-row { gap: 6px; flex-wrap: wrap; }
-.traffic-project-compact-modal .traffic-modal-header h2 { font-size: 17px; }
-.traffic-project-compact-modal .traffic-modal-movement { min-height: 18px; margin: 0; padding: 0 6px; font-size: 9px; }
-.traffic-project-header-meta { display: grid; grid-template-columns: 1fr 1.4fr 1fr; flex: 1 1 420px; gap: 10px; min-width: 0; z-index: 2; }
-.traffic-project-header-meta > div { min-width: 0; border-left: 1px solid #ffffff30; padding-left: 12px; }
-.traffic-project-header-meta small { display: block; color: #b6e3e1; font-size: 10px; text-transform: uppercase; margin-bottom: 3px; }
-.traffic-project-header-meta strong { display: block; color: white; font-size: 13px; overflow-wrap: anywhere; }
-.traffic-project-compact-modal .traffic-modal-close { width: 30px; height: 30px; flex-basis: 30px; }
-.traffic-project-compact-modal > .tv-navigation { padding: 4px 8px; gap: 6px; }
-.traffic-project-compact-modal .tv-navigation > [role="tablist"] { padding: 2px; gap: 2px; }
-.traffic-project-compact-modal .tv-navigation button { padding: 6px 10px; gap: 5px; }
-.traffic-project-compact-modal > .traffic-modal-body { flex: 1 1 0; min-height: 0; padding: 5px 7px; overflow-y: auto; }
+.traffic-project-compact-overlay {
+  padding: 8px;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal {
+  width: 100%;
+  max-width: none;
+  height: calc(100vh - 16px);
+  max-height: calc(100vh - 16px);
+  height: calc(100dvh - 16px);
+  max-height: calc(100dvh - 16px);
+  border-radius: 12px;
+}
+.traffic-project-compact-modal > .traffic-modal-header {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 8px 14px;
+  gap: 12px;
+}
+.traffic-project-compact-modal .traffic-modal-heading {
+  flex: 1 1 300px;
+}
+.traffic-project-compact-modal .traffic-modal-heading > span {
+  min-height: 16px;
+  margin: 0 0 3px;
+  padding: 0 6px;
+  font-size: 9px;
+}
+.traffic-project-compact-modal .traffic-modal-title-row {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.traffic-project-compact-modal .traffic-modal-header h2 {
+  font-size: 17px;
+}
+.traffic-project-compact-modal .traffic-modal-movement {
+  min-height: 18px;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 9px;
+}
+.traffic-project-header-meta {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  flex: 1 1 420px;
+  gap: 10px;
+  min-width: 0;
+  z-index: 2;
+}
+.traffic-project-header-meta > div {
+  min-width: 0;
+  border-left: 1px solid #ffffff30;
+  padding-left: 12px;
+}
+.traffic-project-header-meta small {
+  display: block;
+  color: #b6e3e1;
+  font-size: 10px;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.traffic-project-header-meta strong {
+  display: block;
+  color: white;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.traffic-project-compact-modal .traffic-modal-close {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+}
+.traffic-project-compact-modal > .tv-navigation {
+  padding: 4px 8px;
+  gap: 6px;
+}
+.traffic-project-compact-modal .tv-navigation > [role="tablist"] {
+  padding: 2px;
+  gap: 2px;
+}
+.traffic-project-compact-modal .tv-navigation button {
+  padding: 6px 10px;
+  gap: 5px;
+}
+.traffic-project-compact-modal > .traffic-modal-body {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 5px 7px;
+  overflow-y: auto;
+}
 .traffic-project-compact-modal .traffic-project-quotation-exact,
-.traffic-project-compact-modal .traffic-project-transport-section { margin: 0 !important; padding: 5px !important; }
+.traffic-project-compact-modal .traffic-project-transport-section {
+  margin: 0 !important;
+  padding: 5px !important;
+}
 .traffic-project-compact-modal .traffic-project-allocation-heading,
-.traffic-project-compact-modal .traffic-project-transport-heading { margin: 0 0 5px; padding: 0; }
-.traffic-project-compact-modal .traffic-project-allocation-heading h3 { font-size: 14px; margin: 0 0 2px; }
-.traffic-project-compact-modal .traffic-project-allocation-heading p { font-size: 10px; }
-.traffic-project-compact-modal .traffic-project-quotation-table { min-width: 1000px !important; }
+.traffic-project-compact-modal .traffic-project-transport-heading {
+  margin: 0 0 5px;
+  padding: 0;
+}
+.traffic-project-compact-modal .traffic-project-allocation-heading h3 {
+  font-size: 14px;
+  margin: 0 0 2px;
+}
+.traffic-project-compact-modal .traffic-project-allocation-heading p {
+  font-size: 10px;
+}
+.traffic-project-compact-modal .traffic-project-quotation-table {
+  min-width: 1000px !important;
+}
 .traffic-project-compact-modal .traffic-project-quotation-table th,
-.traffic-project-compact-modal .traffic-project-transport-table th { height: auto; padding: 7px 6px !important; }
+.traffic-project-compact-modal .traffic-project-transport-table th {
+  height: auto;
+  padding: 7px 6px !important;
+}
 .traffic-project-compact-modal .traffic-project-quotation-table td,
-.traffic-project-compact-modal .traffic-project-transport-table td { height: auto; padding: 3px 6px !important; }
-.traffic-project-compact-modal .traffic-project-quotation-exact .traffic-project-group-heading td { padding: 5px 8px !important; }
-.traffic-project-compact-modal .traffic-project-vendor-stack-row { min-height: 28px; padding: 2px 5px; box-sizing: border-box; }
-.traffic-project-compact-modal .traffic-project-vendor-stack-row input { height: 26px; box-sizing: border-box; }
-.traffic-project-compact-modal .traffic-project-sno-cell > span { width: 25px; height: 25px; }
-.traffic-project-compact-modal .traffic-project-material-value { min-height: 24px; padding: 2px 6px; }
-.traffic-project-compact-modal .traffic-project-quotation-table .traffic-project-row-add { min-height: 28px; padding: 3px 6px !important; }
-.traffic-project-compact-modal .traffic-project-row-actions { gap: 3px; }
-.traffic-project-fixed-footer { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 12px; background: linear-gradient(135deg,#0b3447,#0d8f87); color: white; }
-.traffic-project-fixed-footer small { margin-right: auto; font-size: 11px; }
-.traffic-project-fixed-footer .traffic-project-common-save { min-width: 0; min-height: 32px; padding: 0 12px; box-shadow: none; background: white; color: #08776f; }
-.traffic-project-fixed-footer .traffic-project-common-save:hover:not(:disabled) { background: #e3f5f2; color: #08776f; transform: none; }
-.traffic-project-footer-close { min-height: 32px; padding: 0 12px; border: 1px solid #ffffff66; border-radius: 7px; background: #ffffff15; color: white; cursor: pointer; }
-.traffic-project-footer-close:disabled { opacity: .55; cursor: not-allowed; }
+.traffic-project-compact-modal .traffic-project-transport-table td {
+  height: auto;
+  padding: 3px 6px !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-quotation-exact
+  .traffic-project-group-heading
+  td {
+  padding: 5px 8px !important;
+}
+.traffic-project-compact-modal .traffic-project-vendor-stack-row {
+  min-height: 28px;
+  padding: 2px 5px;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal .traffic-project-vendor-stack-row input {
+  height: 26px;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal .traffic-project-sno-cell > span {
+  width: 25px;
+  height: 25px;
+}
+.traffic-project-compact-modal .traffic-project-material-value {
+  min-height: 24px;
+  padding: 2px 6px;
+}
+.traffic-project-compact-modal
+  .traffic-project-quotation-table
+  .traffic-project-row-add {
+  min-height: 28px;
+  padding: 3px 6px !important;
+}
+.traffic-project-compact-modal .traffic-project-row-actions {
+  gap: 3px;
+}
+.traffic-project-fixed-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 6px 12px;
+  background: linear-gradient(135deg, #0b3447, #0d8f87);
+  color: white;
+}
+.traffic-project-fixed-footer small {
+  margin-right: auto;
+  font-size: 11px;
+}
+.traffic-project-fixed-footer .traffic-project-common-save {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 12px;
+  box-shadow: none;
+  background: white;
+  color: #08776f;
+}
+.traffic-project-fixed-footer
+  .traffic-project-common-save:hover:not(:disabled) {
+  background: #e3f5f2;
+  color: #08776f;
+  transform: none;
+}
+.traffic-project-footer-close {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #ffffff66;
+  border-radius: 7px;
+  background: #ffffff15;
+  color: white;
+  cursor: pointer;
+}
+.traffic-project-footer-close:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 @media (max-width: 760px) {
-  .traffic-project-compact-modal > .traffic-modal-header { flex-wrap: wrap; gap: 6px; }
-  .traffic-project-compact-modal .traffic-modal-heading { flex: 1 1 75%; }
-  .traffic-project-header-meta { order: 3; flex: 1 1 100%; }
-  .traffic-project-compact-modal .tv-navigation { overflow-x: auto; }
-  .traffic-project-compact-modal .tv-navigation > span { display: none; }
-  .traffic-project-fixed-footer { flex-wrap: wrap; }
+  .traffic-project-compact-modal > .traffic-modal-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .traffic-project-compact-modal .traffic-modal-heading {
+    flex: 1 1 75%;
+  }
+  .traffic-project-header-meta {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  .traffic-project-compact-modal .tv-navigation {
+    overflow-x: auto;
+  }
+  .traffic-project-compact-modal .tv-navigation > span {
+    display: none;
+  }
+  .traffic-project-fixed-footer {
+    flex-wrap: wrap;
+  }
 }
 
 /* Project quotation batch accordion — moderate spacing */
-.traffic-project-compact-modal > .traffic-modal-body:has(.traffic-project-batch-list) { padding: 9px 12px; }
-.traffic-project-compact-modal .traffic-project-quotation-exact { padding: 10px !important; }
-.traffic-project-compact-modal .traffic-project-allocation-heading { margin-bottom: 9px; }
-.traffic-project-batch-list { display: grid; gap: 9px; }
-.traffic-project-batch { border: 1px solid #d2e4e7; border-radius: 9px; overflow: hidden; background: #fff; }
-.traffic-project-batch-toggle { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; background: #edf6f6; color: #173c4e; text-align: left; font: inherit; font-size: 12px; cursor: pointer; }
-.traffic-project-batch-toggle:hover { background: #e0f1ef; }
-.traffic-project-batch-toggle:focus-visible { outline: 2px solid #08776f; outline-offset: -2px; }
-.traffic-project-batch-name { flex: 1; display: grid; gap: 3px; }
-.traffic-project-batch-name small { color: #668697; }
-.traffic-project-batch-toggle .is-pending { color: #956500; font-weight: 700; }
-.traffic-project-batch .traffic-project-allocation-table-wrap { margin: 7px !important; width: auto !important; }
-.traffic-project-compact-modal .traffic-project-quotation-table td { padding: 5px 8px !important; }
-.traffic-project-compact-modal .traffic-project-quotation-table th { padding: 9px 8px !important; }
-.traffic-project-compact-modal .traffic-project-vendor-stack-row { min-height: 31px; }
-@media(max-width:760px) { .traffic-project-batch-toggle { flex-wrap: wrap; gap: 8px; } }
+.traffic-project-compact-modal
+  > .traffic-modal-body:has(.traffic-project-batch-list) {
+  padding: 9px 12px;
+}
+.traffic-project-compact-modal .traffic-project-quotation-exact {
+  padding: 10px !important;
+}
+.traffic-project-compact-modal .traffic-project-allocation-heading {
+  margin-bottom: 9px;
+}
+.traffic-project-batch-list {
+  display: grid;
+  gap: 9px;
+}
+.traffic-project-batch {
+  border: 1px solid #d2e4e7;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #fff;
+}
+.traffic-project-batch-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: #edf6f6;
+  color: #173c4e;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.traffic-project-batch-toggle:hover {
+  background: #e0f1ef;
+}
+.traffic-project-batch-toggle:focus-visible {
+  outline: 2px solid #08776f;
+  outline-offset: -2px;
+}
+.traffic-project-batch-name {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.traffic-project-batch-name small {
+  color: #668697;
+}
+.traffic-project-batch-toggle .is-pending {
+  color: #956500;
+  font-weight: 700;
+}
+.traffic-project-batch .traffic-project-allocation-table-wrap {
+  margin: 7px !important;
+  width: auto !important;
+}
+.traffic-project-compact-modal .traffic-project-quotation-table td {
+  padding: 5px 8px !important;
+}
+.traffic-project-compact-modal .traffic-project-quotation-table th {
+  padding: 9px 8px !important;
+}
+.traffic-project-compact-modal .traffic-project-vendor-stack-row {
+  min-height: 31px;
+}
+@media (max-width: 760px) {
+  .traffic-project-batch-toggle {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
 
 /* Project request dates */
-.traffic-project-batch .traffic-project-required-date { white-space: nowrap; font-size: 12px; }
-.traffic-project-batch-name small { line-height: 1.4; }
+.traffic-project-batch .traffic-project-required-date {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.traffic-project-batch-name small {
+  line-height: 1.4;
+}
 
 /* Project batch placement dates: keep each vehicle date readable. */
-.traffic-project-batch .traffic-project-required-date { min-width: 105px; font-weight: 600; color: #245967; }
-
+.traffic-project-batch .traffic-project-required-date {
+  min-width: 105px;
+  font-weight: 600;
+  color: #245967;
+}
 
 /* Project batch quotations only: nine-column layout and aligned controls. */
 .traffic-project-compact-modal .traffic-project-batch-list {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
-.traffic-project-compact-modal .traffic-project-batch { min-width: 0; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-allocation-table-wrap {
+.traffic-project-compact-modal .traffic-project-batch {
+  min-width: 0;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-allocation-table-wrap {
   margin: 8px !important;
   width: auto !important;
   min-width: 0;
   overflow-x: auto;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table {
-  width: 100%; min-width: 1280px !important; table-layout: fixed;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table {
+  width: 100%;
+  min-width: 1280px !important;
+  table-layout: fixed;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th,
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table td {
-  box-sizing: border-box; padding: 6px 8px !important;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th,
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  td {
+  box-sizing: border-box;
+  padding: 6px 8px !important;
   position: static;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(1) { width: 4%; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(2) { width: 14%; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(3) { width: 9%; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(4) { width: 10%; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(5) { width: 15%; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(6) { width: 12%; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(7) { width: 11%; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(8) { width: 15%; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(9) { width: 10%; }
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(1) {
+  width: 4%;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(2) {
+  width: 14%;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(3) {
+  width: 9%;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(4) {
+  width: 10%;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(5) {
+  width: 15%;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(6) {
+  width: 12%;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(7) {
+  width: 11%;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(8) {
+  width: 15%;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(9) {
+  width: 10%;
+}
 
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th {
-  padding: 10px 8px !important; white-space: normal;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th {
+  padding: 10px 8px !important;
+  white-space: normal;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table td {
-  min-width: 0; overflow-wrap: anywhere;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  td {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-required-date {
-  min-width: 0; white-space: nowrap;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-required-date {
+  min-width: 0;
+  white-space: nowrap;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-vendor-stack {
-  min-width: 0; width: 100%; box-sizing: border-box;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-vendor-stack {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-vendor-stack-row {
-  min-width: 0; height: 38px; padding: 3px 5px; box-sizing: border-box;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-vendor-stack-row {
+  min-width: 0;
+  height: 38px;
+  padding: 3px 5px;
+  box-sizing: border-box;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-vendor-stack-row input {
-  width: 100%; min-width: 0 !important; height: 30px; box-sizing: border-box;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-vendor-stack-row
+  input {
+  width: 100%;
+  min-width: 0 !important;
+  height: 30px;
+  box-sizing: border-box;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-remark-control {
-  min-width: 0; gap: 4px;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-remark-control {
+  min-width: 0;
+  gap: 4px;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-remark-control input {
-  flex: 1 1 0; width: 0; min-width: 0 !important;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-remark-control
+  input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0 !important;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-row-remove {
-  flex: 0 0 22px; width: 22px; min-width: 22px;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-row-remove {
+  flex: 0 0 22px;
+  width: 22px;
+  min-width: 22px;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-row-actions {
-  align-items: stretch; min-width: 0;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-row-actions {
+  align-items: stretch;
+  min-width: 0;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table .traffic-project-row-add {
-  width: 100%; min-width: 0; min-height: 32px; box-sizing: border-box;
-  white-space: nowrap; gap: 4px; padding: 4px 5px !important;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  .traffic-project-row-add {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  gap: 4px;
+  padding: 4px 5px !important;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-row-add svg { flex-shrink: 0; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-group-heading td {
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-row-add
+  svg {
+  flex-shrink: 0;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-group-heading
+  td {
   padding: 7px 10px !important;
 }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-vendor-stack-row > strong,
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-vendor-stack-row > span {
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-vendor-stack-row
+  > strong,
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-vendor-stack-row
+  > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Project Movement: header, navigation and footer typography only. */
-.traffic-project-compact-modal > .traffic-modal-header { min-height: 56px; box-sizing: border-box; padding: 8px 14px; }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-modal-heading > span { font-size: 10px; font-weight: 600; line-height: 1.2; }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-modal-title-row h2 { font-size: 16px; font-weight: 700; line-height: 1.2; }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-modal-title-row .traffic-modal-movement { font-size: 10px; font-weight: 600; line-height: 1.2; }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-project-header-meta small { font-size: 11px; font-weight: 500; line-height: 1.2; }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-project-header-meta strong { font-size: 12px; font-weight: 600; line-height: 1.3; }
-.traffic-project-compact-modal > .tv-navigation { min-height: 38px; box-sizing: border-box; padding: 4px 10px; }
-.traffic-project-compact-modal > .tv-navigation > [role="tablist"] > button { font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; min-height: 28px; box-sizing: border-box; padding: 5px 10px; gap: 6px; }
-.traffic-project-compact-modal > .tv-navigation > span { font-size: 12px; font-weight: 500; }
-.traffic-project-compact-modal > .traffic-project-fixed-footer { min-height: 42px; box-sizing: border-box; padding: 5px 12px; }
-.traffic-project-compact-modal > .traffic-project-fixed-footer > small { font-size: 12px; font-weight: 500; line-height: 1.3; }
-.traffic-project-compact-modal > .traffic-project-fixed-footer > .traffic-project-footer-close,
-.traffic-project-compact-modal > .traffic-project-fixed-footer > .traffic-project-common-save { font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; height: 30px; min-height: 30px; box-sizing: border-box; padding: 0 12px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.traffic-project-compact-modal > .traffic-modal-header {
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+}
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-modal-heading
+  > span {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-modal-title-row
+  h2 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-modal-title-row
+  .traffic-modal-movement {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-project-header-meta
+  small {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-project-header-meta
+  strong {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.traffic-project-compact-modal > .tv-navigation {
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 4px 10px;
+}
+.traffic-project-compact-modal > .tv-navigation > [role="tablist"] > button {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  min-height: 28px;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  gap: 6px;
+}
+.traffic-project-compact-modal > .tv-navigation > span {
+  font-size: 12px;
+  font-weight: 500;
+}
+.traffic-project-compact-modal > .traffic-project-fixed-footer {
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 5px 12px;
+}
+.traffic-project-compact-modal > .traffic-project-fixed-footer > small {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.traffic-project-compact-modal
+  > .traffic-project-fixed-footer
+  > .traffic-project-footer-close,
+.traffic-project-compact-modal
+  > .traffic-project-fixed-footer
+  > .traffic-project-common-save {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  height: 30px;
+  min-height: 30px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
 
 /* Project quotation rejection history only */
-.traffic-project-quotation-exact .traffic-project-group-heading.is-rejected td { background: #fde8e7; color: #a52b25; }
-.traffic-project-quotation-exact .traffic-project-vehicle-row.is-rejected .traffic-project-vendor-stack { background: #fff3f2; border-color: #efd3d0; }
-.traffic-project-quotation-exact .traffic-project-vehicle-row.is-rejected .traffic-project-vendor-stack-row { background: #fff3f2; color: #a52b25; }
+.traffic-project-quotation-exact .traffic-project-group-heading.is-rejected td {
+  background: #fde8e7;
+  color: #a52b25;
+}
+.traffic-project-quotation-exact
+  .traffic-project-vehicle-row.is-rejected
+  .traffic-project-vendor-stack {
+  background: #fff3f2;
+  border-color: #efd3d0;
+}
+.traffic-project-quotation-exact
+  .traffic-project-vehicle-row.is-rejected
+  .traffic-project-vendor-stack-row {
+  background: #fff3f2;
+  color: #a52b25;
+}
 
 /* Current Transport only — batch-wise layout and comfortable spacing */
-.traffic-project-compact-modal > .traffic-modal-body:has(.traffic-project-transport-section.is-current) { padding: 12px; }
-.traffic-project-compact-modal .traffic-project-transport-section.is-current { padding: 12px !important; border-radius: 12px; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-heading { margin-bottom: 12px; gap: 16px; flex-wrap: wrap; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-heading h3 { font-size: 16px; line-height: 1.4; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-heading p { font-size: 12px; line-height: 1.5; margin-top: 4px; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-heading > strong { font-size: 11px; padding: 5px 9px; }
-.traffic-current-batches { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.traffic-current-batch { min-width: 0; border: 1px solid #cfe7e2; border-radius: 10px; background: #fff; overflow: hidden; }
-.traffic-current-batch-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 9px 12px; background: #f0f8f6; }
-.traffic-current-batch-heading h4 { margin: 0; font-size: 14px; color: #08776f; }
-.traffic-current-batch-heading p { margin: 5px 0 0; font-size: 11px; color: #668697; }
-.traffic-current-batch-heading > span { font-size: 11px; font-weight: 600; color: #18794e; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-table-wrap { width: auto; max-height: none; margin: 8px; overflow-x: auto; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-table { min-width: 760px; table-layout: fixed; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-table th { height: 34px; padding: 7px 12px !important; font-size: 11px; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-table td { height: 40px; padding: 7px 12px !important; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-table th:first-child { width: 8%; }
-.traffic-project-compact-modal .is-current .project-transport-approved { font-size: 11px; padding: 4px 8px; }
-@media (max-width: 760px) {
-  .traffic-project-compact-modal > .traffic-modal-body:has(.traffic-project-transport-section.is-current) { padding: 10px; }
-  .traffic-project-compact-modal .traffic-project-transport-section.is-current { padding: 12px !important; }
+.traffic-project-compact-modal
+  > .traffic-modal-body:has(.traffic-project-transport-section.is-current) {
+  padding: 12px;
 }
-
+.traffic-project-compact-modal .traffic-project-transport-section.is-current {
+  padding: 12px !important;
+  border-radius: 12px;
+}
+.traffic-project-compact-modal .is-current .traffic-project-transport-heading {
+  margin-bottom: 12px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-project-transport-heading
+  h3 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-project-transport-heading
+  p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-project-transport-heading
+  > strong {
+  font-size: 11px;
+  padding: 5px 9px;
+}
+.traffic-current-batches {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.traffic-current-batch {
+  min-width: 0;
+  border: 1px solid #cfe7e2;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.traffic-current-batch-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 9px 12px;
+  background: #f0f8f6;
+}
+.traffic-current-batch-heading h4 {
+  margin: 0;
+  font-size: 14px;
+  color: #08776f;
+}
+.traffic-current-batch-heading p {
+  margin: 5px 0 0;
+  font-size: 11px;
+  color: #668697;
+}
+.traffic-current-batch-heading > span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #18794e;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-project-transport-table-wrap {
+  width: auto;
+  max-height: none;
+  margin: 8px;
+  overflow-x: auto;
+}
+.traffic-project-compact-modal .is-current .traffic-project-transport-table {
+  min-width: 760px;
+  table-layout: fixed;
+}
+.traffic-project-compact-modal .is-current .traffic-project-transport-table th {
+  height: 34px;
+  padding: 7px 12px !important;
+  font-size: 11px;
+}
+.traffic-project-compact-modal .is-current .traffic-project-transport-table td {
+  height: 40px;
+  padding: 7px 12px !important;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-project-transport-table
+  th:first-child {
+  width: 8%;
+}
+.traffic-project-compact-modal .is-current .project-transport-approved {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+@media (max-width: 760px) {
+  .traffic-project-compact-modal
+    > .traffic-modal-body:has(.traffic-project-transport-section.is-current) {
+    padding: 10px;
+  }
+  .traffic-project-compact-modal .traffic-project-transport-section.is-current {
+    padding: 12px !important;
+  }
+}
 
 /* Current Transport only: grouped vehicle type table (Sample 2). */
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:first-child { width: 25%; }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:nth-child(2) { width: 30%; }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:nth-child(3) { width: 25%; }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:nth-child(4) { width: 20%; }
-.traffic-project-compact-modal .is-current .traffic-project-transport-table tbody tr.traffic-current-type-heading td {
-  height: 34px; padding: 6px 12px !important; background: #eaf5f3;
-  color: #08776f; border-top: 1px solid #cfe7e2; border-bottom: 1px solid #cfe7e2;
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:first-child {
+  width: 25%;
 }
-.traffic-current-type-label { display: flex; align-items: center; gap: 8px; }
-.traffic-current-type-label strong { color: #08776f; font-size: 13px; font-weight: 700; }
-.traffic-current-type-label span { margin-left: auto; color: #08776f; font-size: 11px; font-weight: 600; }
-.traffic-current-type-label svg { flex-shrink: 0; }
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:nth-child(2) {
+  width: 30%;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:nth-child(3) {
+  width: 25%;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:nth-child(4) {
+  width: 20%;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-project-transport-table
+  tbody
+  tr.traffic-current-type-heading
+  td {
+  height: 34px;
+  padding: 6px 12px !important;
+  background: #eaf5f3;
+  color: #08776f;
+  border-top: 1px solid #cfe7e2;
+  border-bottom: 1px solid #cfe7e2;
+}
+.traffic-current-type-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.traffic-current-type-label strong {
+  color: #08776f;
+  font-size: 13px;
+  font-weight: 700;
+}
+.traffic-current-type-label span {
+  margin-left: auto;
+  color: #08776f;
+  font-size: 11px;
+  font-weight: 600;
+}
+.traffic-current-type-label svg {
+  flex-shrink: 0;
+}
 
 /* Project Current Transport: material and replacement action */
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table { min-width: 900px; }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:nth-child(1) { width: 15%; }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:nth-child(2) { width: 17%; }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:nth-child(3) { width: 17%; }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:nth-child(4) { width: 17%; }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:nth-child(5) { width: 16%; }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table th:nth-child(6) { width: 18%; }
-.traffic-project-change-btn { display:inline-flex; align-items:center; gap:5px; padding:6px 9px; border:1px solid #b9dcd4; border-radius:6px; background:#fff; color:#08776f; font:inherit; font-size:11px; cursor:pointer; white-space:nowrap; }
-.traffic-project-change-btn:disabled { opacity:.5; cursor:not-allowed; }
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table {
+  min-width: 900px;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:nth-child(1) {
+  width: 15%;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:nth-child(2) {
+  width: 17%;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:nth-child(3) {
+  width: 17%;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:nth-child(4) {
+  width: 17%;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:nth-child(5) {
+  width: 16%;
+}
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  th:nth-child(6) {
+  width: 18%;
+}
+.traffic-project-change-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid #b9dcd4;
+  border-radius: 6px;
+  background: #fff;
+  color: #08776f;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.traffic-project-change-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 /* Project Movement / Current Transport: white data rows and soft orange group headings. */
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table tbody tr:not(.traffic-current-type-heading) td {
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  tbody
+  tr:not(.traffic-current-type-heading)
+  td {
   background: #ffffff;
 }
-.traffic-project-compact-modal .is-current .traffic-current-batch .traffic-project-transport-table tbody tr.traffic-current-type-heading td {
+.traffic-project-compact-modal
+  .is-current
+  .traffic-current-batch
+  .traffic-project-transport-table
+  tbody
+  tr.traffic-current-type-heading
+  td {
   background: #fff1df;
   color: #975710;
   border-top-color: #f0d7b5;
@@ -6250,21 +7232,87 @@
 }
 
 /* Append to traffic.css: Project Movement quotation route columns only. */
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table { min-width: 1450px !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-allocation-table-wrap { overflow-x: auto; }
-.traffic-project-quotation-table .traffic-project-route-cell { white-space: normal; overflow-wrap: anywhere; min-width: 100px; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(1) { width: 4% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(2) { width: 12% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(3) { width: 8% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(4) { width: 8% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(5) { width: 8% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(6) { width: 9% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(7) { width: 13% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(8) { width: 10% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(9) { width: 9% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(10) { width: 11% !important; }
-.traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th:nth-child(11) { width: 8% !important; }
-
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table {
+  min-width: 1450px !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-allocation-table-wrap {
+  overflow-x: auto;
+}
+.traffic-project-quotation-table .traffic-project-route-cell {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 100px;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(1) {
+  width: 4% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(2) {
+  width: 12% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(3) {
+  width: 8% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(4) {
+  width: 8% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(5) {
+  width: 8% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(6) {
+  width: 9% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(7) {
+  width: 13% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(8) {
+  width: 10% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(9) {
+  width: 9% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(10) {
+  width: 11% !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(11) {
+  width: 8% !important;
+}
 
 /* Project Movement only: match Line Movement header and tab dimensions.
    Existing content placement, colours, layout and footer are preserved. */
@@ -6272,7 +7320,10 @@
   min-height: 84px;
   padding: 13px 20px;
 }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-modal-heading > span {
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-modal-heading
+  > span {
   min-height: 21px;
   margin-bottom: 6px;
   padding: 0 9px;
@@ -6280,24 +7331,55 @@
   font-weight: 800;
   line-height: normal;
 }
-.traffic-project-compact-modal .traffic-modal-title-row { gap: 8px; }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-modal-title-row h2 {
+.traffic-project-compact-modal .traffic-modal-title-row {
+  gap: 8px;
+}
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-modal-title-row
+  h2 {
   font-size: 19px;
   font-weight: 800;
   line-height: 1.15;
 }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-modal-title-row .traffic-modal-movement {
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-modal-title-row
+  .traffic-modal-movement {
   min-height: 21px;
   padding: 0 9px;
   font-size: 9px;
   font-weight: 850;
   line-height: normal;
 }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-project-header-meta small { font-size: 9px; font-weight: 800; }
-.traffic-project-compact-modal > .traffic-modal-header .traffic-project-header-meta strong { font-size: 11px; font-weight: 800; }
-.traffic-project-compact-modal .traffic-modal-close { width: 32px; height: 32px; flex-basis: 32px; }
-.traffic-project-compact-modal > .tv-navigation { min-height: 0; padding: 6px 12px; gap: 8px; }
-.traffic-project-compact-modal .tv-navigation > [role="tablist"] { padding: 4px; gap: 5px; }
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-project-header-meta
+  small {
+  font-size: 9px;
+  font-weight: 800;
+}
+.traffic-project-compact-modal
+  > .traffic-modal-header
+  .traffic-project-header-meta
+  strong {
+  font-size: 11px;
+  font-weight: 800;
+}
+.traffic-project-compact-modal .traffic-modal-close {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+}
+.traffic-project-compact-modal > .tv-navigation {
+  min-height: 0;
+  padding: 6px 12px;
+  gap: 8px;
+}
+.traffic-project-compact-modal .tv-navigation > [role="tablist"] {
+  padding: 4px;
+  gap: 5px;
+}
 .traffic-project-compact-modal > .tv-navigation > [role="tablist"] > button {
   min-height: 0;
   padding: 8px 13px;
@@ -6306,8 +7388,293 @@
   font-weight: 700;
   line-height: normal;
 }
-.traffic-project-compact-modal > .tv-navigation > span { font-size: 10px; font-weight: 500; }
+.traffic-project-compact-modal > .tv-navigation > span {
+  font-size: 10px;
+  font-weight: 500;
+}
 @media (max-width: 720px) {
-  .traffic-project-compact-modal > .traffic-modal-header { padding: 12px 14px; }
-  .traffic-project-compact-modal > .tv-navigation > [role="tablist"] > button { padding: 8px 10px; }
+  .traffic-project-compact-modal > .traffic-modal-header {
+    padding: 12px 14px;
+  }
+  .traffic-project-compact-modal > .tv-navigation > [role="tablist"] > button {
+    padding: 8px 10px;
+  }
+}
+
+/* Consistent bottom border for project vehicle rows */
+tr:has(> td.traffic-project-material-cell) > td {
+  border-bottom: 1px solid #d9cda9 !important;
+}
+
+/* Append to traffic.css: project quotation table only */
+@media (min-width: 1400px) {
+  .traffic-project-allocation-table-wrap .traffic-project-quotation-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+  }
+  .traffic-project-quotation-table th,
+  .traffic-project-quotation-table td {
+    min-width: 0 !important;
+    width: auto !important;
+    padding: 8px 6px !important;
+    overflow-wrap: anywhere;
+    white-space: normal !important;
+  }
+  .traffic-project-quotation-table th:nth-child(1) {
+    width: 4% !important;
+  }
+  .traffic-project-quotation-table th:nth-child(2) {
+    width: 11% !important;
+  }
+  .traffic-project-quotation-table th:nth-child(3) {
+    width: 8% !important;
+  }
+  .traffic-project-quotation-table th:nth-child(11) {
+    width: 12% !important;
+  }
+  .traffic-project-quotation-table input,
+  .traffic-project-quotation-table .traffic-project-vendor-stack,
+  .traffic-project-quotation-table .traffic-project-vendor-stack-row,
+  .traffic-project-quotation-table .traffic-project-remark-control {
+    min-width: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .traffic-project-quotation-table input {
+    width: 100% !important;
+    padding-inline: 8px;
+  }
+  .traffic-project-quotation-table .traffic-project-row-add,
+  .traffic-project-quotation-table .project-request-status {
+    min-width: 0 !important;
+    max-width: 100%;
+    white-space: normal !important;
+  }
+}
+
+/* Project quotation desktop fit */
+@media (min-width: 1400px) {
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-allocation-table-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(1) {
+    width: 4% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(2) {
+    width: 10% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(3) {
+    width: 7% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(4) {
+    width: 8% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(5) {
+    width: 8% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(6) {
+    width: 9% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(7) {
+    width: 13% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(8) {
+    width: 10% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(9) {
+    width: 9% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(10) {
+    width: 11% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    th:nth-child(11) {
+    width: 11% !important;
+    box-sizing: border-box;
+  }
+  .traffic-project-compact-modal
+    .traffic-project-batch
+    .traffic-project-quotation-table
+    td {
+    box-sizing: border-box;
+    min-width: 0 !important;
+    padding-inline: 5px !important;
+  }
+  .traffic-project-quotation-table .traffic-project-row-add,
+  .traffic-project-quotation-table .project-request-status {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding-inline: 5px;
+  }
+  .traffic-project-quotation-table .traffic-project-remark-control input {
+    flex: 1 1 0;
+    min-width: 0 !important;
+  }
+  .traffic-project-quotation-table .traffic-project-vendor-stack-row > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* Material-wise saved sets: project quotation table only. */
+.traffic-project-quotation-exact
+  .traffic-project-quotation-table
+  td.traffic-project-set-cell {
+  background: #e7f4f1 !important;
+  color: #08776f;
+  text-align: center;
+  vertical-align: middle;
+  border: 1px solid #c9e2df;
+  padding: 5px !important;
+}
+.traffic-project-set-label {
+  font-weight: 800;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table {
+  min-width: 1180px !important;
+  table-layout: fixed !important;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(1) {
+  width: 4% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(2) {
+  width: 9% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(3) {
+  width: 6% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(4) {
+  width: 5% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(5) {
+  width: 8% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(6) {
+  width: 8% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(7) {
+  width: 9% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(8) {
+  width: 12% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(9) {
+  width: 10% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(10) {
+  width: 9% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(11) {
+  width: 10% !important;
+  box-sizing: border-box;
+}
+.traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th:nth-child(12) {
+  width: 10% !important;
+  box-sizing: border-box;
 }

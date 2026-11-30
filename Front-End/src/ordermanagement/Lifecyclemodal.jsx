@@ -547,6 +547,250 @@ const getLifecycleProjectRequired = (order) =>
 const getLifecycleProjectConfirmed = (order) =>
   getLifecycleProjectRows(order).length;
 
+// Set membership is explicit; never infer it from vehicle order or quantity.
+const projectSetLabel = (item) => {
+  const n = Number(item?.setNumber);
+  if (Number.isSafeInteger(n) && n > 0) return `Set ${String(n).padStart(2, "0")}`;
+  return item?.setId ? `Set ${item.setId}` : "Individual / set not assigned";
+};
+const projectSetGroups = (items, source = item => item.request) => {
+  const groups = new Map();
+  items.forEach(item => {
+    const label = projectSetLabel(source(item));
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(item);
+  });
+  return [...groups];
+};
+const ProjectSetRow = ({ label, count, columns }) => <tr className="kam-project-set-row"><td colSpan={columns}><div><strong>{label}</strong><span>{count} Vehicles</span></div></td></tr>;
+
+const ProjectPlacedTransport = ({ order }) => {
+  const batches = new Map();
+  getLifecycleProjectRows(order, true).forEach((row) => {
+    const id = row.request.batchId || row.request.requestBatchId;
+    const key = id ? `batch:${id}` : "legacy";
+    if (!batches.has(key)) batches.set(key, { key, id, date: row.request.requestedAt, rows: [] });
+    batches.get(key).rows.push(row);
+  });
+  let number = 0;
+  const groups = [...batches.values()]
+    .sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0))
+    .map((batch) => ({ ...batch, label: batch.id ? `Batch ${String(++number).padStart(2, "0")}` : "Unassigned / legacy requests" }));
+  if (!groups.some((batch) => batch.rows.some((row) => row.approved))) {
+    return <div className="kam-lifecycle-empty">No approved transporter details are available.</div>;
+  }
+  return <div className="kam-placed-batches">
+    {groups.map((batch) => {
+      const approved = batch.rows.filter((row) => row.approved);
+      if (!approved.length) return null;
+      return <section className="kam-placed-batch" key={batch.key}>
+        <div className="kam-placed-batch-head">
+          <div><strong>{batch.label}</strong><small>Requested on: {formatDate(batch.date)}</small></div>
+          <div className="kam-placed-batch-counts">
+            <span>{batch.rows.length} Requested</span>
+            <span className="is-approved">{approved.length} Approved</span>
+            <span className={batch.rows.length > approved.length ? "is-pending" : ""}>{batch.rows.length - approved.length} Pending</span>
+          </div>
+        </div>
+        <div className="kam-place-order-table-wrap kam-placed-batch-scroll" tabIndex={0} role="region" aria-label={`${batch.label} approved transporters`}>
+          <table className="kam-place-order-table">
+            <thead><tr>{["#", "Vehicle Type", "Configuration", "Qty", "Transporter", "Confirmed Amount", "Confirmed By"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <tbody>{projectSetGroups(approved).map(([label, items]) => <React.Fragment key={label}><ProjectSetRow label={label} count={items.length} columns={7}/>{items.map((row, index) => <tr key={row.key}>
+              <td><span className="kam-client-row-no">{index + 1}</span></td>
+              <td><strong>{row.requirement.vehicleType || row.request.vehicleType || "—"}</strong></td>
+              <td>{row.requirement.configuration || row.request.configuration || "—"}</td>
+              <td><strong>{formatNumber(row.quotation?.quantity ?? row.quotation?.vehicleQuantity ?? 1)}</strong></td>
+              <td><strong>{row.quotation?.transporter || row.vendor?.vendorName || row.request.vendorName || "—"}</strong></td>
+              <td>{formatAmount(row.quotation?.amount ?? row.vendor?.vendorAmount ?? row.request.vendorAmount)}</td>
+              <td>{row.confirmation?.confirmedBy || row.vendor?.managementConfirmedBy || "—"}</td>
+            </tr>)}</React.Fragment>)}</tbody>
+          </table>
+        </div>
+      </section>;
+    })}
+  </div>;
+};
+
+const ProjectTrackingBatches = ({ order, approvedRows, allocations }) => {
+  const groups = new Map();
+  const requests = getLifecycleProjectRows(order, true);
+  const keyFor = (row) => { const id = row.request.batchId || row.request.requestBatchId; return id ? `batch:${id}` : "legacy"; };
+  const ensure = (key, date) => { if (!groups.has(key)) groups.set(key, { key, date, approved: [], allocations: [] }); return groups.get(key); };
+  requests.forEach(row => ensure(keyFor(row), row.request.requestedAt));
+  const str = value => String(value ?? "").trim();
+  const links = (item, row) => (str(item.confirmation?.confirmationId || item.confirmationId) && str(item.confirmation?.confirmationId || item.confirmationId) === str(row.request.confirmationId || row.confirmation?.confirmationId)) || (str(item.quotation?.quotationId || item.quotationId) && str(item.quotation?.quotationId || item.quotationId) === str(row.quotation?.quotationId || row.request.selectedVendorQuotationId));
+  const approved = requests.filter(row => row.approved);
+  const allocationSet = item => {
+    if (item.setNumber || item.setId) return item;
+    const matches = approved.filter(row => links(item, row));
+    return matches.length === 1 ? matches[0].request : {};
+  };
+  const resolve = item => { const matches = approved.filter(row => links(item, row)); const keys = [...new Set(matches.map(keyFor))]; if (keys.length === 1) return keys[0]; if (keys.length > 1) return "legacy"; const req = str(item.requirementId || item.vehicleRequirementId); const candidates = approved.filter(row => req && str(row.request.requirementId) === req); const fallback = [...new Set(candidates.map(keyFor))]; return fallback.length === 1 ? fallback[0] : "legacy"; };
+  approvedRows.forEach(item => ensure(resolve(item)).approved.push(item));
+  allocations.forEach(item => ensure(resolve(item)).allocations.push(item));
+  let number = 0;
+  const batches = [...groups.values()].sort((a,b) => (Date.parse(a.date)||0)-(Date.parse(b.date)||0)).map(batch => ({...batch, label: batch.key === "legacy" ? "Unassigned / legacy vehicles" : `Batch ${String(++number).padStart(2,"0")}`}));
+  return <section className="kam-client-vehicle-section"><SectionHeading title="Batch-wise Tracking" description="Allocated vehicles and pending requirements by batch." count={allocations.length}/><div className="kam-placed-batches kam-tracking-batches">{batches.filter(batch => batch.approved.length || batch.allocations.length).map(batch => {
+    const required = batch.approved.reduce((sum,item)=>sum+item.approvedQuantity,0);
+    const pending = Math.max(0,required-batch.allocations.length);
+    const requirements = new Map();
+    batch.approved.forEach(item => { const id = str(item.requirementId); requirements.set(id,(requirements.get(id)||0)+item.approvedQuantity); });
+    return <section className="kam-placed-batch" key={batch.key}><div className="kam-placed-batch-head"><div><strong>{batch.label}</strong><small>Requested on: {formatDate(batch.date)}</small></div><div className="kam-placed-batch-counts"><span>{required} Approved</span><span className="is-approved">{batch.allocations.length} Allocated</span><span className={pending ? "is-pending" : ""}>{pending} Pending</span></div></div>
+    <div className="kam-tracking-batch-label">Allocated Vehicles</div>{batch.allocations.length ? <div className="kam-client-vehicle-table-wrap kam-placed-batch-scroll" tabIndex={0} role="region" aria-label={`${batch.label} allocated vehicles`}><table className="kam-client-vehicle-table"><thead>
+                          <tr>
+                            <th>#</th>
+                            <th>Vehicle Number</th>
+                            <th>Requirement</th>
+                            <th>Transporter</th>
+                            <th>Driver</th>
+                            <th>Current Location</th>
+                            <th>Day</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>{projectSetGroups(batch.allocations, allocationSet).map(([label, items]) => <React.Fragment key={label}><ProjectSetRow label={label} count={items.length} columns={8}/>{items.map((allocation, index) => {
+                            const requirement = getRequirement(
+                              order,
+                              allocation.requirementId,
+                            );
+                            const confirmation =
+                              safeArray(order.vehicleConfirmations).find(
+                                (item) =>
+                                  item.confirmationId ===
+                                  allocation.confirmationId,
+                              ) ||
+                              getApprovedConfirmation(
+                                order,
+                                allocation.requirementId,
+                              );
+                            const quotation = getQuotation(
+                              order,
+                              allocation.quotationId ||
+                                confirmation?.quotationId,
+                            );
+                            const latest = getLatestTracking(allocation);
+                            const unloadingCompleted =
+                              String(allocation?.unloading?.status || "")
+                                .trim()
+                                .toLowerCase() === "completed";
+                            const vehicleStatus = unloadingCompleted
+                              ? "Reached"
+                              : latest?.status ||
+                                allocation?.latestTracking?.status ||
+                                allocation?.status ||
+                                "Idle";
+                            return (
+                              <tr key={allocation.allocationId || index}>
+                                <td>
+                                  <span className="kam-client-row-no">
+                                    {index + 1}
+                                  </span>
+                                </td>
+                                <td>
+                                  <div className="kam-simple-vehicle-number">
+                                    <strong>
+                                      {allocation.vehicleNumber || "—"}
+                                    </strong>
+                                    {safeArray(allocation.replacementHistory)
+                                      .length > 0 &&
+                                      (() => {
+                                        const history = safeArray(
+                                          allocation.replacementHistory,
+                                        );
+                                        const vehicleChain = [
+                                          history[0]?.oldVehicleNumber,
+                                          ...history.map(
+                                            (item) => item?.newVehicleNumber,
+                                          ),
+                                        ].filter(Boolean);
+                                        const uniqueVehicleChain =
+                                          vehicleChain.filter(
+                                            (vehicleNumber, index, array) =>
+                                              index === 0 ||
+                                              vehicleNumber !==
+                                                array[index - 1],
+                                          );
+                                        return (
+                                          <div
+                                            className="kam-simple-replacement-chain"
+                                            title={uniqueVehicleChain.join(
+                                              " → ",
+                                            )}
+                                          >
+                                            {uniqueVehicleChain.map(
+                                              (vehicleNumber, index) => (
+                                                <React.Fragment
+                                                  key={`${allocation.allocationId || allocation._id}-replacement-${vehicleNumber}-${index}`}
+                                                >
+                                                  <span
+                                                    className={
+                                                      index ===
+                                                      uniqueVehicleChain.length -
+                                                        1
+                                                        ? "current"
+                                                        : "previous"
+                                                    }
+                                                  >
+                                                    {vehicleNumber}
+                                                  </span>
+                                                  {index <
+                                                    uniqueVehicleChain.length -
+                                                      1 && <b>→</b>}
+                                                </React.Fragment>
+                                              ),
+                                            )}
+                                          </div>
+                                        );
+                                      })()}
+                                  </div>
+                                </td>
+                                <td>
+                                  {requirement?.vehicleType ||
+                                    allocation.requirementId ||
+                                    "—"}
+                                </td>
+                                <td>
+                                  {quotation?.transporter ||
+                                    confirmation?.selectedTransport ||
+                                    confirmation?.transporter ||
+                                    "—"}
+                                </td>
+                                <td>
+                                  <strong>
+                                    {allocation?.driver?.name ||
+                                      allocation?.driverName ||
+                                      "—"}
+                                  </strong>
+                                  {(allocation?.driver?.contactNumber ||
+                                    allocation?.driverNumber) && (
+                                    <small style={{ display: "block" }}>
+                                      {allocation?.driver?.contactNumber ||
+                                        allocation?.driverNumber}
+                                    </small>
+                                  )}
+                                </td>
+                                <td>
+                                  {latest?.currentLocation ||
+                                    allocation?.todayLocation ||
+                                    "—"}
+                                </td>
+                                <td>{latest?.day || "—"}</td>
+                                <td>
+                                  <span
+                                    className={`approval-status ${getStatusClass(
+                                      vehicleStatus,
+                                    )}`}
+                                  >
+                                    {vehicleStatus}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}</React.Fragment>)}</tbody></table></div> : <div className="kam-lifecycle-empty">No allocated vehicles yet.</div>}
+    <div className="kam-tracking-batch-label">Allocation Pending Vehicles</div>{pending ? <div className="kam-client-vehicle-table-wrap kam-placed-batch-scroll" tabIndex={0} role="region" aria-label={`${batch.label} pending vehicles`}><table className="kam-client-vehicle-table"><thead><tr>{["#","Requirement ID","Vehicle Requirement","Required","Allocated","Pending","Status"].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{[...requirements].map(([id,qty])=>{const allocated = Math.min(qty,batch.allocations.filter(item=>str(item.requirementId || item.vehicleRequirementId)===id).length); return {id,qty,allocated};}).filter(item=>item.qty>item.allocated).map((item,index)=>{const requirement=getRequirement(order,item.id); return <tr key={item.id}><td>{index+1}</td><td>{item.id || "—"}</td><td>{requirement?.vehicleType || "—"}<small style={{display:"block"}}>{requirement?.configuration}</small></td><td>{item.qty}</td><td>{item.allocated}</td><td>{item.qty-item.allocated}</td><td>Allocation Pending</td></tr>;})}</tbody></table></div>:<div className="kam-lifecycle-empty">No allocation pending.</div>}</section>;
+  })}{!approvedRows.length && !allocations.length && <div className="kam-lifecycle-empty">No approved vehicles available for tracking.</div>}</div></section>;
+};
+
 const ProjectConfirmedTransporters = ({ order }) => {
   const rows = getLifecycleProjectRows(order, true);
   const batches = new Map();
@@ -583,15 +827,9 @@ const ProjectConfirmedTransporters = ({ order }) => {
             ? `Batch ${String(++batchNumber).padStart(2, "0")}`
             : "Individual request (legacy)";
           if (!batch.rows.length) return null;
-          const groups = new Map();
-          batch.rows.forEach((row) => {
-            const type =
-              row.requirement.vehicleType || row.request.vehicleType || "—";
-            if (!groups.has(type)) groups.set(type, []);
-            groups.get(type).push(row);
-          });
+          const groups = projectSetGroups(batch.rows);
           return (
-            <details className="kam-project-vendor-batch" key={batch.key}>
+            <details open className="kam-project-vendor-batch" key={batch.key}>
               <summary>
                 <div>
                   <strong>{label}</strong>
@@ -627,7 +865,7 @@ const ProjectConfirmedTransporters = ({ order }) => {
                   <tbody>
                     {[...groups].map(([type, items]) => (
                       <React.Fragment key={type}>
-                        <tr className="kam-project-vendor-group">
+                        <tr className="kam-project-set-row">
                           <td colSpan={11}>
                             <strong>{type}</strong>
                             <span>
@@ -987,7 +1225,7 @@ const ProjectRequestStatus = ({ order }) => {
                             </tr>
                           </thead>
                           <tbody>
-                            {matching.map((row) => (
+                            {projectSetGroups(matching).map(([label, items]) => <React.Fragment key={label}><ProjectSetRow label={label} count={items.length} columns={9}/>{items.map((row) => (
                               <tr key={row.key}>
                                 <td>Vehicle {row.number}</td>
                                 <td>
@@ -1032,7 +1270,7 @@ const ProjectRequestStatus = ({ order }) => {
                                   )}
                                 </td>
                               </tr>
-                            ))}
+                            ))}</React.Fragment>)}
                           </tbody>
                         </table>
                       </div>
@@ -1186,7 +1424,8 @@ const buildLifecycle = (order) => {
       (allocation) =>
         String(allocation?.unloading?.status || "")
           .trim()
-          .toLowerCase() === "completed",
+          .toLowerCase() === "completed" &&
+        (!isProjectMovement(order) || Boolean(allocation?.unloading?.pointOutDate)),
     );
   const hasTracking = allocations.some(
     (allocation) =>
@@ -1261,7 +1500,39 @@ const buildLifecycle = (order) => {
 /* =========================================================
    CURRENT LIFECYCLE INDEX
 ========================================================= */
+// Project Movement: operational stage is independent of optional PO and later batches.
+const getProjectOperationalStage = (order) => {
+  const norm = (value) => String(value || "").trim().toLowerCase();
+  if (norm(order?.movementType || order?.movement).replace(/[\s_-]+/g, "") !== "projectmovement") return null;
+  const approval = norm(order?.orderApproval?.status);
+  if (approval !== "approved") return null;
+  const requests = Array.isArray(order.projectVehicleAllocationRequests) ? order.projectVehicleAllocationRequests : [];
+  const approved = requests.filter((item) => norm(item.status) === "approved");
+  const placed = norm(order?.orderPlaced?.status) === "completed";
+  if (placed) {
+    const vehicles = (order.allocatedVehicles || []).filter((item) => norm(item.vehicleStatus) !== "replaced");
+    const required = Math.max(0, Math.floor(Number(order.totalVehicles) || 0)) || (order.vehicleRequirements || []).reduce((sum, item) => sum + Math.max(0, Math.floor(Number(item.quantity) || 0)), 0);
+    const unloaded = required > 0 && vehicles.length >= required && vehicles.every((item) => norm(item.unloading?.status) === "completed" && Boolean(item.unloading?.pointOutDate));
+    if (!unloaded) return "Tracking";
+    const invoice = order.invoicePayment || {};
+    const total = Number(invoice.totalAmount);
+    const payments = Array.isArray(invoice.payments) ? invoice.payments : [];
+    const received = payments.length ? payments.reduce((sum, item) => sum + Math.round(Number(item.amount || 0) * 100), 0) : Math.round(Number(invoice.receivedAmount || 0) * 100);
+    const paid = Boolean(String(invoice.invoiceNumber || "").trim() && invoice.invoiceDate && Number.isFinite(total) && total > 0 && received >= Math.round(total * 100));
+    const vendorComplete = requests.length > 0 && approved.length === requests.length && !(order.transportReplacementRequests || []).some((item) => norm(item.status) === "pending");
+    return paid && vendorComplete ? "Trip Complete" : "Invoice & Payment";
+  }
+  if (approved.length) return "Order Placed";
+  if (requests.some((item) => norm(item.status) === "pending management")) return "Vendor Finalization";
+  return "Vehicle Allocation Request";
+};
+
 const getLifecycleCurrentIndex = (order, lifecycle) => {
+  const projectStage = getProjectOperationalStage(order);
+  if (projectStage) {
+    const step = lifecycle.findIndex((item) => item.title === projectStage);
+    if (step >= 0) return step;
+  }
   const indexOf = (key) => lifecycle.findIndex((step) => step.key === key);
   const getStepStatus = (key) =>
     String(lifecycle.find((step) => step.key === key)?.status || "Pending")
@@ -2430,8 +2701,11 @@ const Lifecyclemodal = ({
     (JSON.stringify(editForm) !== editBaselineRef.current ||
       JSON.stringify(poForm) !== poBaselineRef.current ||
       Boolean(poFile));
+  const unsavedProjectRequests = Object.values(projectAllocationRows).some(
+    (row) => Number(row?.requestedQuantity) > 0 || Number(row?.setQty) > 0,
+  );
   const hasUnsavedChanges =
-    invoiceFormDirty || unfinishedPayment || unsavedInlineEdits;
+    invoiceFormDirty || unfinishedPayment || unsavedInlineEdits || unsavedProjectRequests;
 
   const requestLifecycleClose = () => {
     if (invoiceSaving || paymentSaving || editSaving || poSaving) return;
@@ -2626,11 +2900,8 @@ const Lifecyclemodal = ({
     }
   };
   useEffect(() => {
-    setInvoicePaymentForm({
-      invoiceNumber: "",
-      amount: "",
-      gstPercentage: "0",
-    });
+    // Invoice values are initialized by the persisted-data effect above.
+    // Do not overwrite them with empty values when opening an order.
     setInvoiceDocument(null);
     setIntercartingInvoiceRemarks("");
     setIntercartingInvoiceModalOpen(false);
@@ -3166,6 +3437,7 @@ const Lifecyclemodal = ({
         return {
           requirementId,
           requestedQuantity,
+          setQty: Number(row.setQty || 0),
           vehicles: Array.from(
             {
               length: Math.max(
@@ -3187,6 +3459,13 @@ const Lifecyclemodal = ({
       );
       return;
     }
+    const invalidSetRow = pendingBatch.find(
+      (row) => !Number.isSafeInteger(row.setQty) || row.setQty < 0 || row.setQty > row.requestedQuantity,
+    );
+    if (invalidSetRow) {
+      setProjectAllocationError(`${invalidSetRow.vehicleLabel}: Set Qty must be a whole number between zero and the requested quantity.`);
+      return;
+    }
     const invalidRow = pendingBatch.find(
       (row) =>
         !row.requirementId ||
@@ -3195,12 +3474,12 @@ const Lifecyclemodal = ({
         row.requestedQuantity > row.remaining ||
         row.vehicles.some(
           (v) =>
-            !v.origin?.trim() || !v.destination?.trim() || !v.placementDate,
+            !v.origin?.trim() || !v.destination?.trim() || !v.placementDate || (row.setQty > 0 && (!Number.isInteger(v.setNumber) || v.setNumber < 1 || v.setNumber > row.setQty)),
         ),
     );
     if (invalidRow) {
       setProjectAllocationError(
-        `${invalidRow.vehicleLabel}: enter a valid quantity (up to ${invalidRow.remaining}) and complete origin, destination and placement date for every vehicle.`,
+        `${invalidRow.vehicleLabel}: enter a valid quantity (up to ${invalidRow.remaining}) and complete origin, destination, placement date and set selection (when applicable) for every vehicle.`,
       );
       return;
     }
@@ -3256,7 +3535,8 @@ const Lifecyclemodal = ({
               batchId,
               requirementId: row.requirementId,
               requestedQuantity: row.requestedQuantity,
-              vehicles: row.vehicles,
+              setQty: row.setQty,
+              vehicles: row.vehicles.map(vehicle => ({ ...vehicle, setNumber: row.setQty ? vehicle.setNumber : null })),
               customerRequiredDate: row.vehicles[0].placementDate,
               requestedBy:
                 sessionStorage.getItem("kamUsername") || "Key Account",
@@ -3942,6 +4222,7 @@ const Lifecyclemodal = ({
       approvedQuotationVehicleCount >= totalRequiredVehicles;
   const displayCurrentStage = (() => {
     const shift = isProjectMovement(order) ? 1 : 0;
+    if (isProjectMovement(order)) return lifecycle?.[currentLifecycleIndex]?.title || "Enquiry Details";
     if (currentLifecycleIndex >= 7 + shift) return "Trip Complete";
     if (currentLifecycleIndex >= 6 + shift) return "Invoice & Payment";
     if (currentLifecycleIndex >= 5 + shift) return "Tracking";
@@ -6012,28 +6293,19 @@ const Lifecyclemodal = ({
                   title="Vehicle Allocation Request"
                   description="Enter the quantity and individual vehicle origin, destination and placement date, then submit all selected requirements together."
                 />
-                <div className="kam-project-allocation-intro">
-                  <div>
-                    <strong>Batch vehicle request</strong>
-                    <span>
-                      One submission for all rows with a request quantity.
-                    </span>
-                  </div>
-                  <div className="kam-project-allocation-intro-note">
-                    PO document is optional for Project Movement. You can upload
-                    it later.
-                  </div>
-                </div>
+                
                 <div className="kam-project-allocation-table-wrap kam-project-allocation-entry-wrap">
                   <table className="kam-project-allocation-entry-table">
                     <thead>
                       <tr>
+                        <th>Material Type</th>
                         <th>Vehicle Requirement</th>
                         <th>Configuration</th>
                         <th>Total Required</th>
                         <th>Already Requested</th>
                         <th>Remaining</th>
                         <th>Request Qty</th>
+                        <th>Set Qty (Optional)</th>
                         <th>Placement Details</th>
                       </tr>
                     </thead>
@@ -6072,7 +6344,10 @@ const Lifecyclemodal = ({
                                   remaining < 1 ? "is-fully-requested" : ""
                                 }
                               >
-                                <td>
+                                <td className="kam-project-material-cell">
+                                  <strong>{requirement.materialType || "—"}</strong>
+                                </td>
+                                <td className="kam-project-vehicle-cell">
                                   <strong>
                                     {requirement.vehicleType || requirementId}
                                   </strong>
@@ -6112,6 +6387,7 @@ const Lifecyclemodal = ({
                                         [requirementId]: {
                                           ...(previous[requirementId] || {}),
                                           requestedQuantity: event.target.value,
+                                          ...(Number(event.target.value) > 0 ? {} : { setQty: "" }),
                                           vehicles: safeArray(
                                             previous[requirementId]?.vehicles,
                                           ).slice(
@@ -6129,6 +6405,27 @@ const Lifecyclemodal = ({
                                         },
                                       }))
                                     }
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    aria-label={`Set quantity for ${requirement.materialType || requirementId}`}
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    placeholder="Optional"
+                                    value={row.setQty ?? ""}
+                                    disabled={remaining < 1 || projectAllocationSaving || !(Number(quantityValue) > 0)}
+                                    onChange={(event) => {
+                                      const value = event.target.value;
+                                      setProjectAllocationRows((previous) => ({
+                                        ...previous,
+                                        [requirementId]: {
+                                          ...(previous[requirementId] || {}),
+                                          setQty: value,
+                                        },
+                                      }));
+                                    }}
                                   />
                                 </td>
                                 <td>
@@ -6166,6 +6463,9 @@ const Lifecyclemodal = ({
                                                 requirement.configuration,
                                               materialType:
                                                 requirement.materialType,
+                                              setQty: row.setQty,
+                                              bulk: { origin: "", destination: "", placementDate: "" },
+                                              selected: Array.from({ length: count }, (_, i) => i),
                                               vehicles: Array.from(
                                                 { length: count },
                                                 (_, i) => ({
@@ -6202,7 +6502,7 @@ const Lifecyclemodal = ({
                       {!safeArray(order?.vehicleRequirements).length && (
                         <tr>
                           <td
-                            colSpan="7"
+                            colSpan="9"
                             className="kam-project-allocation-empty"
                           >
                             No vehicle requirements found for this order.
@@ -6215,7 +6515,7 @@ const Lifecyclemodal = ({
                 <div className="kam-project-allocation-submitbar">
                   <span>
                     Only rows with Request Qty above 0 will be submitted. All
-                    selected rows are sent in one action.
+                    selected rows are sent in one action. Leave Set Qty empty for individual material movements.
                   </span>
                   <button
                     type="button"
@@ -6292,13 +6592,48 @@ const Lifecyclemodal = ({
                                 {placementPopup.vehicles.length} NOS
                               </strong>
                             </div>
+                            <div>
+                              <small>Requested Sets</small>
+                              <strong className="kam-placement-set-count">{Number(placementPopup.setQty) > 0 ? `${placementPopup.setQty} ${Number(placementPopup.setQty) === 1 ? "Set" : "Sets"}` : "Individual"}</strong>
+                            </div>
                           </div>
+                          <section className="kam-placement-bulk">
+                            
+                            <p>Enter common details once and apply to selected vehicles.</p>
+                            <div className="kam-placement-bulk-grid">
+                              {[["origin", "Origin"], ["destination", "Destination"], ["placementDate", "Placement Date"]].map(([field, label]) => (
+                                <label key={field}>
+                                  {label}
+                                  <input type={field === "placementDate" ? "date" : "text"}
+                                    placeholder={field === "placementDate" ? undefined : `Enter ${label.toLowerCase()}`}
+                                    value={placementPopup.bulk[field]}
+                                    onChange={(event) => {
+                                      const value = event.target.value;
+                                      setPlacementPopup(previous => ({ ...previous, bulk: { ...previous.bulk, [field]: value } }));
+                                    }} />
+                                </label>
+                              ))}
+                            </div>
+                            <div className="kam-placement-bulk-actions">
+                              <label><input type="checkbox"
+                                checked={placementPopup.selected.length === placementPopup.vehicles.length}
+                                onChange={event => {
+                                  const checked = event.target.checked;
+                                  setPlacementPopup(previous => ({ ...previous, selected: checked ? previous.vehicles.map((_, i) => i) : [] }));
+                                }} /> Select All Vehicles</label>
+                              <button type="button" disabled={!placementPopup.selected.length || !placementPopup.bulk.origin.trim() || !placementPopup.bulk.destination.trim() || !placementPopup.bulk.placementDate}
+                                onClick={() => setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((vehicle, i) => previous.selected.includes(i) ? { ...vehicle, origin: previous.bulk.origin.trim(), destination: previous.bulk.destination.trim(), placementDate: previous.bulk.placementDate } : vehicle) }))}>
+                                Apply to Selected ({placementPopup.selected.length})
+                              </button>
+                            </div>
+                          </section>
                           <div className="kam-placement-table-wrap">
                             <table className="kam-placement-table">
                               <thead>
                                 <tr>
                                   {[
                                     "Vehicle",
+                                    "Set",
                                     "Material Type",
                                     "Origin *",
                                     "Destination *",
@@ -6312,7 +6647,16 @@ const Lifecyclemodal = ({
                                 {placementPopup.vehicles.map(
                                   (vehicle, index) => (
                                     <tr key={index}>
-                                      <td>Vehicle {index + 1}</td>
+                                      <td><label className="kam-placement-select-row">
+                                        <input type="checkbox" aria-label={`Select vehicle ${index + 1}`}
+                                          checked={placementPopup.selected.includes(index)}
+                                          onChange={event => {
+                                            const checked = event.target.checked;
+                                            setPlacementPopup(previous => ({ ...previous, selected: checked ? [...previous.selected, index] : previous.selected.filter(i => i !== index) }));
+                                          }} />
+                                        Vehicle {index + 1}
+                                      </label></td>
+                                      <td><select aria-label={`Set for vehicle ${index + 1}`} value={vehicle.setNumber || ""} onChange={event => { const setNumber = Number(event.target.value) || null; setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((item, i) => i === index ? { ...item, setNumber } : item) })); }}><option value="">{Number(placementPopup.setQty) ? "Select set" : "Individual"}</option>{Array.from({length: Math.max(0, Math.min(placementPopup.vehicles.length, Number(placementPopup.setQty) || 0))}, (_, i) => <option key={i+1} value={i+1}>Set {String(i+1).padStart(2,"0")}</option>)}</select></td>
                                       <td>
                                         {placementPopup.materialType || "—"}
                                       </td>
@@ -6539,10 +6883,12 @@ const Lifecyclemodal = ({
                     </p>
                   </div>
                   <span className="kam-place-order-transport-count">
-                    {approvedConfirmations.length} Confirmed
+                    {isProjectMovement(order) ? getLifecycleProjectConfirmed(order) : approvedConfirmations.length} Confirmed
                   </span>
                 </div>
-                {approvedConfirmations.length > 0 ? (
+                {isProjectMovement(order) ? (
+                  <ProjectPlacedTransport order={order} />
+                ) : approvedConfirmations.length > 0 ? (
                   <div className="kam-place-order-table-wrap">
                     <table className="kam-place-order-table">
                       <thead>
@@ -6719,6 +7065,7 @@ const Lifecyclemodal = ({
                     </table>
                   </div>
                 </section>
+                {isProjectMovement(order) ? <ProjectTrackingBatches order={order} approvedRows={approvedTrackingRows} allocations={validTrackingAllocations}/> : <>
                 {/* ALLOCATED VEHICLES */}
                 <section className="kam-client-vehicle-section">
                   <SectionHeading
@@ -7003,6 +7350,7 @@ const Lifecyclemodal = ({
                     </div>
                   )}
                 </section>
+                </>}
               </div>
             )}
           {/* INVOICE & PAYMENT */}

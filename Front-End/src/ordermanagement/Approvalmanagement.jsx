@@ -2776,8 +2776,9 @@ const Approvalmanagement = () => {
                 <th>Order ID</th>
                 <th>Customer</th>
                 <th>Movement</th>
-                <th>Vehicle Requirements</th>
-                <th>Confirmed</th>
+                <th>Requested Qty</th>
+                <th>Approved Qty</th>
+                <th>Pending Qty</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -2787,6 +2788,16 @@ const Approvalmanagement = () => {
                 const requirements = safeArray(order.vehicleRequirements);
                 const confirmedCount = getApprovedRequirementCount(order);
                 const totalRequirements = requirements.length;
+                const projectSummary = isProjectMovementOrder(order)
+                  ? getProjectQuotationSummary(order) : null;
+                const requestedQty = projectSummary?.total ?? getTotalRequiredVehicles(order);
+                const approvedQty = projectSummary?.confirmed ?? requirements.reduce(
+                  (sum, requirement) => sum + Math.min(
+                    Math.max(0, Number(requirement.quantity) || 0),
+                    getApprovedQuantityForRequirement(order, requirement.requirementId),
+                  ), 0,
+                );
+                const pendingQty = Math.max(0, requestedQty - approvedQty);
                 // A pending transporter replacement must override the
                 // previously approved quotation status.
                 const replacementPending =
@@ -2852,15 +2863,17 @@ const Approvalmanagement = () => {
                       </td>
                       <td>
                         <span className="approval-quotation-requirement-count">
-                          {totalRequirements} Requirement
-                          {totalRequirements === 1 ? "" : "s"}
+                          {requestedQty} NOS
                         </span>
                       </td>
                       <td>
-                        <strong className="approval-quotation-confirmed-count">
-                          {isProjectMovementOrder(order)
-                            ? `${getProjectQuotationSummary(order).confirmed}/${getProjectQuotationSummary(order).total}`
-                            : `${confirmedCount}/${totalRequirements}`}
+                        <strong className="approval-quotation-confirmed-count" style={{ color: "#087f65" }}>
+                          {approvedQty}
+                        </strong>
+                      </td>
+                      <td>
+                        <strong className="approval-quotation-confirmed-count" style={{ color: pendingQty > 0 ? "#a16207" : "#64748b" }}>
+                          {pendingQty}
                         </strong>
                       </td>
                       <td>
@@ -2878,7 +2891,7 @@ const Approvalmanagement = () => {
                     </tr>
                     {isExpanded && (
                       <tr className="approval-quotation-expand-row">
-                        <td colSpan="7">
+                        <td colSpan="8">
                           <div
                             className={`approval-quotation-expand-panel${isProjectMovementOrder(order) ? " approval-project-quotation-panel" : ""}`}
                             role="dialog"

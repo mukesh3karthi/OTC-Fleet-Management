@@ -11867,44 +11867,6 @@
   }
 }
 
-/* Updated seven-column Transport Approval table */
-#approval-management-root .approval-quotation-main-table {
-  width: 100%;
-  min-width: 0;
-  table-layout: fixed;
-}
-#approval-management-root .approval-quotation-main-table th:nth-child(1),
-#approval-management-root .approval-quotation-main-table td:nth-child(1) {
-  width: 6%;
-}
-#approval-management-root .approval-quotation-main-table th:nth-child(2),
-#approval-management-root .approval-quotation-main-table td:nth-child(2) {
-  width: 13%;
-}
-#approval-management-root .approval-quotation-main-table th:nth-child(3),
-#approval-management-root .approval-quotation-main-table td:nth-child(3) {
-  width: 17%;
-}
-#approval-management-root .approval-quotation-main-table th:nth-child(4),
-#approval-management-root .approval-quotation-main-table td:nth-child(4) {
-  width: 18%;
-}
-#approval-management-root .approval-quotation-main-table th:nth-child(5),
-#approval-management-root .approval-quotation-main-table td:nth-child(5) {
-  width: 20%;
-  text-align: left;
-}
-#approval-management-root .approval-quotation-main-table th:nth-child(6),
-#approval-management-root .approval-quotation-main-table td:nth-child(6) {
-  width: 11%;
-  text-align: left;
-}
-#approval-management-root .approval-quotation-main-table th:nth-child(7),
-#approval-management-root .approval-quotation-main-table td:nth-child(7) {
-  width: 15%;
-  text-align: left;
-}
-
 /* Updated seven-column Replacement Approval table */
 #approval-management-root .approval-replacement-order-table {
   width: 100%;
@@ -12930,4 +12892,70 @@
 }
 @media (max-width: 760px) {
   #approval-management-root .approval-project-batch-total { flex-basis: 100%; }
+}
+
+
+/* Responsive eight-column Transport Approval summary (scoped to this table). */
+#approval-management-root .approval-quotation-table-card {
+  width: 100%; min-width: 0; max-width: 100%;
+}
+#approval-management-root .approval-quotation-table-card > .approval-quotation-main-wrap {
+  width: 100%; min-width: 0; max-width: 100%; overflow-x: auto;
+}
+#approval-management-root .approval-quotation-main-table {
+  width: 100%; min-width: 680px; table-layout: fixed;
+}
+#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(1),
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(1) { width: 5%; min-width: 0; text-align: center; }
+#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(2),
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(2) { width: 13%; min-width: 0; text-align: left; }
+#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(3),
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(3) { width: 17%; min-width: 0; text-align: left; }
+#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(4),
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(4) { width: 17%; min-width: 0; text-align: left; }
+#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(5),
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(5) { width: 12%; min-width: 0; text-align: center; }
+#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(6),
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(6) { width: 11%; min-width: 0; text-align: center; }
+#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(7),
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(7) { width: 11%; min-width: 0; text-align: center; }
+#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(8),
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(8) { width: 14%; min-width: 0; text-align: center; }
+#approval-management-root .approval-quotation-main-table > thead > tr > th,
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td {
+  padding: 9px 8px; white-space: normal; overflow-wrap: anywhere;
+}
+#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td {
+  height: 54px;
+}
+#approval-management-root .approval-quotation-main-table :is(.approval-quotation-movement, .approval-quotation-requirement-count, .approval-status) {
+  min-width: 0; max-width: 100%; width: auto; height: auto;
+  padding: 5px 8px; white-space: normal; overflow-wrap: anywhere;
+  text-align: center; line-height: 1.25;
+}
+#approval-management-root .approval-quotation-main-table .approval-quotation-order-toggle {
+  min-width: 0; max-width: 100%; gap: 5px;
+}
+#approval-management-root .approval-quotation-main-table .approval-quotation-order-toggle strong,
+#approval-management-root .approval-quotation-main-table .approval-quotation-customer {
+  white-space: normal; overflow-wrap: anywhere;
+}
+#approval-management-root .approval-quotation-table-card > .approval-table-head,
+#approval-management-root .approval-quotation-table-card .approval-section-head-actions,
+#approval-management-root .approval-quotation-table-card .approval-section-filters {
+  min-width: 0; max-width: 100%; flex-wrap: wrap;
+}
+#approval-management-root .approval-quotation-table-card .approval-filter-field {
+  min-width: 0; max-width: 100%;
+}
+#approval-management-root .approval-quotation-table-card .approval-filter-field select {
+  max-width: 100%; min-width: 0;
+}
+@media (max-width: 760px) {
+  #approval-management-root .approval-quotation-table-card .approval-section-filters {
+    display: flex; width: 100%;
+  }
+  #approval-management-root .approval-quotation-table-card .approval-filter-field {
+    flex: 1 1 130px;
+  }
 }

@@ -228,7 +228,36 @@ const isInvoiceFullyPaid = (trip) => {
   );
 };
 
+// Project Movement: operational stage is independent of optional PO and later batches.
+const getProjectOperationalStage = (order) => {
+  const norm = (value) => String(value || "").trim().toLowerCase();
+  if (norm(order?.movementType || order?.movement).replace(/[\s_-]+/g, "") !== "projectmovement") return null;
+  const approval = norm(order?.orderApproval?.status);
+  if (approval !== "approved") return null;
+  const requests = Array.isArray(order.projectVehicleAllocationRequests) ? order.projectVehicleAllocationRequests : [];
+  const approved = requests.filter((item) => norm(item.status) === "approved");
+  const placed = norm(order?.orderPlaced?.status) === "completed";
+  if (placed) {
+    const vehicles = (order.allocatedVehicles || []).filter((item) => norm(item.vehicleStatus) !== "replaced");
+    const required = Math.max(0, Math.floor(Number(order.totalVehicles) || 0)) || (order.vehicleRequirements || []).reduce((sum, item) => sum + Math.max(0, Math.floor(Number(item.quantity) || 0)), 0);
+    const unloaded = required > 0 && vehicles.length >= required && vehicles.every((item) => norm(item.unloading?.status) === "completed" && Boolean(item.unloading?.pointOutDate));
+    if (!unloaded) return "Tracking";
+    const invoice = order.invoicePayment || {};
+    const total = Number(invoice.totalAmount);
+    const payments = Array.isArray(invoice.payments) ? invoice.payments : [];
+    const received = payments.length ? payments.reduce((sum, item) => sum + Math.round(Number(item.amount || 0) * 100), 0) : Math.round(Number(invoice.receivedAmount || 0) * 100);
+    const paid = Boolean(String(invoice.invoiceNumber || "").trim() && invoice.invoiceDate && Number.isFinite(total) && total > 0 && received >= Math.round(total * 100));
+    const vendorComplete = requests.length > 0 && approved.length === requests.length && !(order.transportReplacementRequests || []).some((item) => norm(item.status) === "pending");
+    return paid && vendorComplete ? "Trip Complete" : "Invoice & Payment";
+  }
+  if (approved.length) return "Order Placed";
+  if (requests.some((item) => norm(item.status) === "pending management")) return "Vendor Finalization";
+  return "Vehicle Allocation Request";
+};
+
 const getStage = (trip) => {
+  const projectStage = getProjectOperationalStage(trip);
+  if (projectStage) return projectStage;
   if (isTransportCompleted(trip))
     return isInvoiceFullyPaid(trip) ? "Trip Complete" : "Invoice & Payment";
   const raw = getRawStage(trip);
@@ -308,7 +337,8 @@ const isHaltStatus = (status) =>
 ========================================================= */
 
 const isCompletedTrip = (trip) => {
-  return isTransportCompleted(trip) && isInvoiceFullyPaid(trip);
+  const projectStage = getProjectOperationalStage(trip);
+  return projectStage ? projectStage === "Trip Complete" : isTransportCompleted(trip) && isInvoiceFullyPaid(trip);
 };
 
 const isMovingTrip = (trip) => {
@@ -346,7 +376,7 @@ const PIPELINE_CONFIG = [
   { label: "Enquiry Details", icon: <FaClipboardCheck />, keywords: ["enquiry"] },
   { label: "Order Finalization", icon: <FaCheckCircle />, keywords: ["order finalization", "order finalisation"] },
   { label: "PO Document", icon: <FaFileInvoice />, keywords: ["po document"] },
-  { label: "Vendor Finalization", icon: <FaBoxOpen />, keywords: ["vendor finalization"] },
+  { label: "Vendor Finalization", icon: <FaBoxOpen />, keywords: ["vendor finalization", "vehicle allocation request"] },
   { label: "Order Placed", icon: <FaShippingFast />, keywords: ["order placed"] },
   { label: "Tracking", icon: <FaMapMarkerAlt />, keywords: ["tracking"] },
   { label: "Invoice & Payment", icon: <FaFileInvoice />, keywords: ["invoice", "payment"] },

@@ -202,6 +202,9 @@ const isProjectMovement = (order) =>
     .toLowerCase()
     .replace(/[\s_-]+/g, "") === "projectmovement";
 
+const canAddProjectVendor = (request) =>
+  ["Pending Traffic", "Pending Management"].includes(request.status);
+
 const getProjectRequests = (order) =>
   Array.isArray(order?.projectVehicleAllocationRequests)
     ? order.projectVehicleAllocationRequests
@@ -212,6 +215,18 @@ const getDisplayedVehicleQuantity = (order) =>
   isProjectMovement(order)
     ? getProjectRequests(order).length
     : getTotalVehicleQuantity(order);
+
+const getProjectSetKey = (request) => {
+  const number = Number(request?.setNumber);
+  if (Number.isInteger(number) && number > 0) return `number:${number}`;
+  const id = String(request?.setId ?? "").trim();
+  return id ? `id:${id}` : "individual";
+};
+const getProjectSetLabel = (request) => {
+  const key = getProjectSetKey(request);
+  if (key.startsWith("number:")) return `Set ${key.slice(7).padStart(2, "0")}`;
+  return key.startsWith("id:") ? `Set ${key.slice(3)}` : "—";
+};
 
 const getProjectQuotationBatches = (order) => {
   const groups = new Map();
@@ -379,6 +394,22 @@ const getRequirementStatus = (order, requirementId) => {
   return "Approval Pending";
 };
 const getOrderQuotationStatus = (order) => {
+  if (isProjectMovement(order)) {
+    if (getTransportReplacementRequests(order).some(
+      (request) => String(request.status || "").trim().toLowerCase() === "pending",
+    )) return "Replacement Pending";
+    const requests = getProjectRequests(order);
+    if (requests.length) {
+      const approved = requests.filter((request) => request.status === "Approved").length;
+      if (approved === requests.length) return "Approved";
+      if (approved > 0) return "In Progress";
+      if (requests.some((request) => request.status === "Pending Traffic")) return "Quotation Pending";
+      if (requests.some((request) => request.status === "Pending Management")) return "Approval Pending";
+      if (requests.every((request) => request.status === "Rejected")) return "Rejected";
+      return "Quotation Pending";
+    }
+    // Preserve the existing calculation for legacy orders without project requests.
+  }
   const requirements = getVehicleRequirements(order);
   if (!requirements.length) {
     return "Quotation Pending";
@@ -409,6 +440,7 @@ const getStatusClass = (status) => {
       return "selected";
     case "Rejected":
       return "rejected";
+    case "In Progress":
     case "Approval Pending":
     case "Replacement Pending":
       return "waiting";
@@ -422,6 +454,7 @@ const StatusIcon = ({ status }) => {
       return <CheckCircle2 size={13} />;
     case "Rejected":
       return <XCircle size={13} />;
+    case "In Progress":
     case "Approval Pending":
     case "Replacement Pending":
       return <Clock3 size={13} />;
@@ -686,7 +719,7 @@ const Traffic = () => {
   const addProjectVendorForm = (requestId) => {
     setProjectVendorForms((previous) => {
       const current = previous[requestId] || {
-        vendorQuotations: [{ vendorName: "", vendorAmount: "", allocatedBy: "", remarks: "" }],
+        vendorQuotations: getProjectRequests(selectedOrder).find(r => r.requestId === requestId)?.status === "Pending Management" ? [] : [{ vendorName: "", vendorAmount: "", allocatedBy: "", remarks: "" }],
       };
       return {
         ...previous,
@@ -714,7 +747,7 @@ const Traffic = () => {
   const submitAllProjectVendorAllocations = async (batchRequests = null) => {
     if (!selectedOrder?._id) return;
     const pendingRequests = getProjectRequests(selectedOrder).filter(
-      (request) => request.status === "Pending Traffic" &&
+      (request) => canAddProjectVendor(request) &&
         (!batchRequests || batchRequests.some((item) => item.requestId === request.requestId)),
     );
     if (!pendingRequests.length) {
@@ -1139,7 +1172,7 @@ const Traffic = () => {
       if (status === "Quotation Pending") {
         pending += 1;
       }
-      if (status === "Approval Pending" || status === "Replacement Pending") {
+      if (["Approval Pending", "Replacement Pending", "In Progress"].includes(status)) {
         waiting += 1;
       }
       if (status === "Approved") {
@@ -1598,6 +1631,7 @@ const Traffic = () => {
               <option value="All">All Status</option>
               <option value="Quotation Pending">Quotation Pending</option>
               <option value="Approval Pending">Approval Pending</option>
+              <option value="In Progress">In Progress</option>
               <option value="Replacement Pending">Replacement Pending</option>
               <option value="Approved">Approved</option>
               <option value="Rejected">Rejected</option>
@@ -1938,6 +1972,7 @@ const Traffic = () => {
                           <th>Sr. No.</th>
                           <th>Vehicle Type</th>
                           <th>Material (Common)</th>
+                          <th>Set</th>
                           <th>Origin</th>
                           <th>Destination</th>
                           <th>Placement Date</th>
@@ -1961,23 +1996,36 @@ const Traffic = () => {
                             })),
                           ])
                           .sort((a, b) => {
-                            const rank = (request) => request.status === "Pending Traffic" ? 0 : request.status === "Approved" ? 2 : request.status === "Rejected" ? 3 : 1;
+                            const rank = (request) => canAddProjectVendor(request) ? 0 : request.status === "Approved" ? 2 : request.status === "Rejected" ? 3 : 1;
                             if (rank(a) !== rank(b)) return rank(a) - rank(b);
                             const requirements = selectedOrder.vehicleRequirements || [];
                             const aOrder = requirements.findIndex((item) => item.requirementId === a.requirementId);
                             const bOrder = requirements.findIndex((item) => item.requirementId === b.requirementId);
                             if (aOrder !== bOrder) return aOrder - bOrder;
+                            const setA = getProjectSetKey(a);
+                            const setB = getProjectSetKey(b);
+                            if (setA !== setB) {
+                              if (setA === "individual") return 1;
+                              if (setB === "individual") return -1;
+                              return setA.localeCompare(setB, undefined, { numeric: true });
+                            }
                             return new Date(a.requestedAt || 0) - new Date(b.requestedAt || 0);
                           })
                           .map((request, requestIndex, sortedRequests) => {
                             const requirement = (selectedOrder.vehicleRequirements || []).find(
                               (item) => item.requirementId === request.requirementId,
                             );
-                            const group = (item) => item.status === "Pending Traffic" ? "entry" : item.status === "Approved" ? "approved" : item.status === "Rejected" ? "rejected" : "submitted";
+                            const group = (item) => canAddProjectVendor(item) ? "entry" : item.status === "Approved" ? "approved" : item.status === "Rejected" ? "rejected" : "submitted";
                             const sameGroup = (item) => item && group(item) === group(request) && item.requirementId === request.requirementId;
                             const firstForRequirement = !sameGroup(sortedRequests[requestIndex - 1]);
                             let requirementRowSpan = 1;
                             while (sameGroup(sortedRequests[requestIndex + requirementRowSpan])) requirementRowSpan += 1;
+                            const sameSet = (item) => sameGroup(item) && getProjectSetKey(item) === getProjectSetKey(request);
+                            const firstForSet = getProjectSetKey(request) === "individual" || !sameSet(sortedRequests[requestIndex - 1]);
+                            let setRowSpan = 1;
+                            if (getProjectSetKey(request) !== "individual") {
+                              while (sameSet(sortedRequests[requestIndex + setRowSpan])) setRowSpan += 1;
+                            }
                             const firstInGroup = requestIndex === 0 || group(sortedRequests[requestIndex - 1]) !== group(request);
                             const selectedVendor = request.status === "Approved" ? getSelectedProjectVendor(request) : null;
                             const vendorClass = (vendor) => `traffic-project-vendor-stack-row${selectedVendor && vendor === selectedVendor ? " is-approved-vendor" : selectedVendor ? " is-unselected-vendor" : ""}`;
@@ -2002,18 +2050,20 @@ const Traffic = () => {
                               ? request.vendorQuotations
                               : request.status === "Rejected" && request.vendorName ? [request] : [];
                             const canEdit = request.status === "Pending Traffic";
-                            const rows = canEdit
-                              ? vendorForms
-                              : submittedVendors;
+                            const canAppend = request.status === "Pending Management";
+                            const drafts = canAppend ? (form.vendorQuotations || []) : [];
+                            const rows = canEdit ? vendorForms : [...submittedVendors, ...drafts];
+                            const editable = (index) => canEdit || (canAppend && index >= submittedVendors.length);
+                            const draftIndex = (index) => canEdit ? index : index - submittedVendors.length;
                             const displayRows = rows.length ? rows : [{ vendorName: "", vendorAmount: "", allocatedBy: "", remarks: "" }];
                             return (
                               <React.Fragment key={request.requestId}>
                               {firstInGroup && (
                                 <tr className={`traffic-project-group-heading is-${group(request)}`}>
-                                  <td colSpan={11}>{group(request) === "entry" ? "Pending Vendor Quotations — Add Vendor" : group(request) === "approved" ? "Approved Vendor Quotations" : group(request) === "rejected" ? "Rejected Vendor Quotations" : "Submitted Vendor Quotations"}</td>
+                                  <td colSpan={12}>{group(request) === "entry" ? "Vendor Quotations" : group(request) === "approved" ? "Approved Vendor Quotations" : group(request) === "rejected" ? "Rejected Vendor Quotations" : "Submitted Vendor Quotations"}</td>
                                 </tr>
                               )}
-                              <tr className={`traffic-project-vehicle-row is-${group(request)}`}>
+                              <tr className={`traffic-project-vehicle-row is-${request.status === "Pending Management" ? "submitted" : group(request)}`}>
                                 <td className="traffic-project-sno-cell">
                                   <span>{batch.requests.findIndex(item => item.requestId === request.requestId || request.requestId.startsWith(`${item.requestId}-rejected-`)) + 1}</span>
                                 </td>
@@ -2025,14 +2075,14 @@ const Traffic = () => {
                                     {requirement?.vehicleType || request.vehicleType || request.requirementId || "—"}
                                   </td>
                                 )}
-                                {firstForRequirement && (
-                                  <td
-                                    className="traffic-project-material-cell traffic-project-common-requirement-cell"
-                                    rowSpan={requirementRowSpan}
-                                  >
-                                    <span className="traffic-project-material-value">
-                                      {material || "—"}
-                                    </span>
+                                <td className="traffic-project-material-cell traffic-project-common-requirement-cell">
+                                  <span className="traffic-project-material-value">
+                                    {material || "—"}
+                                  </span>
+                                </td>
+                                {firstForSet && (
+                                  <td className="traffic-project-set-cell" rowSpan={setRowSpan}>
+                                    <span className="traffic-project-set-label">{getProjectSetLabel(request)}</span>
                                   </td>
                                 )}
                                 <td className="traffic-project-route-cell">{request.origin || "—"}</td>
@@ -2042,10 +2092,10 @@ const Traffic = () => {
                                   <div className="traffic-project-vendor-stack">
                                     {displayRows.map((vendor, vendorIndex) => (
                                       <div className={vendorClass(vendor)} key={vendor.quotationId || `${request.requestId}-vendor-${vendorIndex}`}>
-                                        {canEdit ? (
+                                        {editable(vendorIndex) ? (
                                           <input
                                             value={vendor.vendorName || ""}
-                                            onChange={(event) => updateProjectVendorForm(request.requestId, vendorIndex, "vendorName", event.target.value)}
+                                            onChange={(event) => updateProjectVendorForm(request.requestId, draftIndex(vendorIndex), "vendorName", event.target.value)}
                                             placeholder="Vendor name"
                                             aria-label={`Vendor ${vendorIndex + 1} name`}
                                           />
@@ -2060,10 +2110,10 @@ const Traffic = () => {
                                   <div className="traffic-project-vendor-stack">
                                     {displayRows.map((vendor, vendorIndex) => (
                                       <div className={vendorClass(vendor)} key={vendor.quotationId || `${request.requestId}-allocated-${vendorIndex}`}>
-                                        {canEdit ? (
+                                        {editable(vendorIndex) ? (
                                           <input
                                             value={vendor.allocatedBy || vendor.allocatedByName || ""}
-                                            onChange={(event) => updateProjectVendorForm(request.requestId, vendorIndex, "allocatedBy", event.target.value)}
+                                            onChange={(event) => updateProjectVendorForm(request.requestId, draftIndex(vendorIndex), "allocatedBy", event.target.value)}
                                             placeholder="Allocated by"
                                             aria-label={`Vendor ${vendorIndex + 1} allocated by`}
                                           />
@@ -2078,13 +2128,13 @@ const Traffic = () => {
                                   <div className="traffic-project-vendor-stack">
                                     {displayRows.map((vendor, vendorIndex) => (
                                       <div className={vendorClass(vendor)} key={vendor.quotationId || `${request.requestId}-amount-${vendorIndex}`}>
-                                        {canEdit ? (
+                                        {editable(vendorIndex) ? (
                                           <input
                                             type="number"
                                             min="0"
                                             step="0.01"
                                             value={vendor.vendorAmount ?? ""}
-                                            onChange={(event) => updateProjectVendorForm(request.requestId, vendorIndex, "vendorAmount", event.target.value)}
+                                            onChange={(event) => updateProjectVendorForm(request.requestId, draftIndex(vendorIndex), "vendorAmount", event.target.value)}
                                             placeholder="Amount (₹)"
                                             aria-label={`Vendor ${vendorIndex + 1} amount`}
                                           />
@@ -2099,11 +2149,11 @@ const Traffic = () => {
                                   <div className="traffic-project-vendor-stack">
                                     {displayRows.map((vendor, vendorIndex) => (
                                       <div className={vendorClass(vendor)} key={vendor.quotationId || `${request.requestId}-remarks-${vendorIndex}`}>
-                                        {canEdit ? (
+                                        {editable(vendorIndex) ? (
                                           <div className="traffic-project-remark-control">
                                             <input
                                               value={vendor.remarks || ""}
-                                              onChange={(event) => updateProjectVendorForm(request.requestId, vendorIndex, "remarks", event.target.value)}
+                                              onChange={(event) => updateProjectVendorForm(request.requestId, draftIndex(vendorIndex), "remarks", event.target.value)}
                                               placeholder="Remarks (optional)"
                                               aria-label={`Vendor ${vendorIndex + 1} remarks`}
                                             />
@@ -2112,8 +2162,8 @@ const Traffic = () => {
                                               className="traffic-project-row-remove"
                                               aria-label={`Remove vendor ${vendorIndex + 1}`}
                                               title={`Remove vendor ${vendorIndex + 1}`}
-                                              disabled={saving || vendorForms.length <= 1}
-                                              onClick={() => removeProjectVendorForm(request.requestId, vendorIndex)}
+                                              disabled={saving || (canEdit && vendorForms.length <= 1)}
+                                              onClick={() => removeProjectVendorForm(request.requestId, draftIndex(vendorIndex))}
                                             >
                                               <Trash2 size={14} />
                                             </button>
@@ -2141,6 +2191,11 @@ const Traffic = () => {
                                     <span className={`project-request-status ${String(request.status || "").toLowerCase().replace(/\s+/g, "-")}`}>
                                       {request.status === "Pending Management" ? "Pending Management" : request.status || "Submitted"}
                                     </span>
+                                  )}
+                                  {canAppend && (
+                                    <button type="button" className="traffic-project-row-add" disabled={saving} onClick={() => addProjectVendorForm(request.requestId)}>
+                                      <Plus size={14} /> Add Vendor
+                                    </button>
                                   )}
                                 </td>
                               </tr>
@@ -3135,7 +3190,7 @@ const Traffic = () => {
                 <small>{transportView === "quotes" ? `${getProjectRequests(selectedOrder).filter((request) => request.status === "Pending Traffic").length} vehicle requests pending quotation` : "Project Movement"}</small>
                 <button type="button" className="traffic-project-footer-close" onClick={handleCloseOrder} disabled={saving}>Close</button>
                 {transportView === "quotes" && (
-                  <button type="button" className="traffic-project-common-save" onClick={() => submitAllProjectVendorAllocations()} disabled={saving || !getProjectRequests(selectedOrder).some((request) => request.status === "Pending Traffic")}>
+                  <button type="button" className="traffic-project-common-save" onClick={() => submitAllProjectVendorAllocations()} disabled={saving || !getProjectRequests(selectedOrder).some(canAddProjectVendor)}>
                     <Send size={14} /> {saving ? "Submitting..." : "Submit All Quotations"}
                   </button>
                 )}

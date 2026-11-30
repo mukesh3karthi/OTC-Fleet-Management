@@ -2541,6 +2541,7 @@
     minmax(0, 1.12fr)
     minmax(0, 1.12fr)
     minmax(0, .9fr)
+    minmax(0, .52fr)
     minmax(0, .62fr)
     minmax(0, .82fr)
     minmax(0, 1.35fr)
@@ -2661,6 +2662,7 @@
   font-size: 11px;
 }
 
+.project-vehicle-row .project-field-set-qty input,
 .project-vehicle-row .project-field-nos input {
   text-align: center;
   font-weight: 750;
@@ -2754,7 +2756,8 @@
   .project-vehicle-row .project-field-material { grid-column: 2; }
   .project-vehicle-row .project-field-classification { grid-column: 3; }
   .project-vehicle-row .project-field-nos { grid-column: 2; }
-  .project-vehicle-row .intercarting-field-weight { grid-column: 3; }
+  .project-vehicle-row .project-field-set-qty { grid-column: 3; }
+  .project-vehicle-row .intercarting-field-weight { grid-column: 2 / span 2; }
   .project-vehicle-row .intercarting-field-dimensions { grid-column: 2 / span 2; }
   .project-vehicle-row .vehicle-remove-btn {
     grid-column: 4;
@@ -2775,13 +2778,14 @@
   }
   .project-vehicle-row .intercarting-vehicle-index {
     grid-column: 1;
-    grid-row: 1 / span 7;
+    grid-row: 1 / span 8;
   }
   .project-vehicle-row .intercarting-field-vehicle-type,
   .project-vehicle-row .intercarting-field-configuration,
   .project-vehicle-row .project-field-material,
   .project-vehicle-row .project-field-classification,
   .project-vehicle-row .project-field-nos,
+  .project-vehicle-row .project-field-set-qty,
   .project-vehicle-row .intercarting-field-weight,
   .project-vehicle-row .intercarting-field-dimensions {
     grid-column: 2;

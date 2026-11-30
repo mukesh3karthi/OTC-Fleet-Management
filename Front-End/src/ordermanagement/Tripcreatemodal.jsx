@@ -339,6 +339,22 @@ const VehicleRequirementRow = ({
         </div>
       )}
 
+      {isProject && (
+        <div className="trip-field-group project-field-set-qty">
+          <label htmlFor={`${prefix}-set-qty-${index}`}>Set Qty (Optional)</label>
+          <input
+            id={`${prefix}-set-qty-${index}`}
+            type="number"
+            min="1"
+            step="1"
+            max={Number(requirement.quantity) || 1}
+            value={requirement.setQty ?? ""}
+            placeholder="Optional"
+            onChange={handleVehicleFieldChange(index, "setQty")}
+          />
+        </div>
+      )}
+
       {/* ===================================================
           WEIGHT
       =================================================== */}
@@ -901,6 +917,14 @@ const Tripcreatemodal = ({
 
   const isCrane = tripForm.movementType === "Crane";
 
+  const invalidSetQty = tripForm.movementType === "Project Movement" &&
+    requirements.some(({ setQty, quantity }) => {
+      if (setQty == null || setQty === "") return false;
+      const sets = Number(setQty);
+      return !Number.isSafeInteger(sets) || sets < 1 || sets > Number(quantity);
+    });
+
+
   return (
     <div
       className="trip-modal-overlay"
@@ -1387,6 +1411,7 @@ const Tripcreatemodal = ({
                           "Classification",
                           "Material Type",
                           "Nos",
+                          "Set Qty (Optional)",
                           "Weight",
                           "Dimensions (L × H × W)",
                           "",
@@ -1624,6 +1649,12 @@ const Tripcreatemodal = ({
           </p>
         )}
 
+        {invalidSetQty && (
+          <p className="trip-login-error" role="alert">
+            Set Qty must be a whole number between 1 and NOS, or left empty.
+          </p>
+        )}
+
         <div className="trip-modal-actions">
           <button
             type="button"
@@ -1638,14 +1669,15 @@ const Tripcreatemodal = ({
             type="button"
             className="trip-btn-primary"
             onClick={(event) => {
-              if (assignedKamReady && totalVehiclesReady)
+              if (assignedKamReady && totalVehiclesReady && !invalidSetQty)
                 handleCreateTrip(event);
             }}
             disabled={
               isSaving ||
               !tripForm.movementType ||
               !assignedKamReady ||
-              !totalVehiclesReady
+              !totalVehiclesReady ||
+              invalidSetQty
             }
           >
             {isSaving
