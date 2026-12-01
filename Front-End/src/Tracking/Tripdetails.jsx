@@ -1521,12 +1521,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
           LIST CARD
       ================================= */}
           <section className="trip-table-card">
-            <div className="trip-table-header">
-              <div>
-                <h2>All Trips</h2>
-                <p>Complete trip and consignment overview.</p>
-              </div>
-            </div>
+            
             {/* =============================
             DESKTOP COLUMN TITLES
         ============================= */}

@@ -70,6 +70,23 @@ const vehicleDetailsOf = (order, vehicle) => {
     ),
   };
 };
+// Resolve saved set numbers without guessing from vehicle position.
+const setNumberOf = (order, vehicle) => {
+  const requests = arr(order.projectVehicleAllocationRequests);
+  const confirmationId = str(vehicle.confirmationId).trim();
+  const exact = requests.filter(r => confirmationId && str(r.confirmationId).trim() === confirmationId);
+  const legacy = requests.filter(r => vehicle.requirementId && str(r.requirementId) === str(vehicle.requirementId));
+  const request = exact.length === 1 ? exact[0] :
+    !exact.length && legacy.length === 1 && !legacy[0].confirmationId ? legacy[0] : undefined;
+  const confirmation = linkedRecord(order.vehicleConfirmations, vehicle.confirmationId, "confirmationId");
+  for (const source of [request, vehicle, confirmation]) {
+    const n = Number(source?.setNumber);
+    if (Number.isSafeInteger(n) && n > 0) return String(n);
+    const match = str(source?.setId).match(/(?:^|:)SET[:\s_-]*0*(\d+)$/i);
+    if (match && Number(match[1]) > 0) return String(Number(match[1]));
+  }
+  return "";
+};
 const materialKey = (value) => value.trim().toLowerCase();
 function groupsFor(order) {
   const requests = arr(order.projectVehicleAllocationRequests);
@@ -168,9 +185,11 @@ export default function ProjectMovement() {
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [material, setMaterial] = useState("");
+  const [selectedSet, setSelectedSet] = useState("");
   const [viewBy, setViewBy] = useState("currentMovement");
   useEffect(() => {
     setMaterial("");
+    setSelectedSet("");
     setViewBy("currentMovement");
   }, [id]);
   useEffect(() => {
@@ -219,12 +238,14 @@ export default function ProjectMovement() {
     ).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1]));
   const viewGroups = order ? viewGroupsFor(order, groups, viewBy) : [];
-  const visibleGroups = material
+  const setOptions = [...new Set(groups.flatMap(g => g.vehicles).map(v => setNumberOf(order, v)).filter(Boolean))].sort((a, b) => Number(a) - Number(b));
+  const visibleGroups = material || selectedSet
     ? viewGroups
         .map((g) => ({
           ...g,
           vehicles: g.vehicles.filter(
-            (v) => materialKey(materialOf(order, v)) === material,
+            (v) => (!material || materialKey(materialOf(order, v)) === material) &&
+              (!selectedSet || setNumberOf(order, v) === selectedSet),
           ),
         }))
         .filter((g) => g.vehicles.length)
@@ -306,11 +327,20 @@ export default function ProjectMovement() {
                 ))}
               </select>
             </div>
-            {material && (
+            <div className="pm-filter-field">
+              <label htmlFor="pm-set">Set</label>
+              <select id="pm-set" value={selectedSet} onChange={(e) => setSelectedSet(e.target.value)}>
+                <option value="">All Sets</option>
+                {setOptions.map((n) => (
+                  <option key={n} value={n}>Set {n.padStart(2, "0")}</option>
+                ))}
+              </select>
+            </div>
+            {(material || selectedSet) && (
               <button
                 type="button"
                 className="pm-button"
-                onClick={() => setMaterial("")}
+                onClick={() => { setMaterial(""); setSelectedSet(""); }}
               >
                 Clear Filter
               </button>
@@ -321,9 +351,9 @@ export default function ProjectMovement() {
               vehicles
             </span>
           </section>
-          {material && !visibleCount && (
+          {(material || selectedSet) && !visibleCount && (
             <section className="pm-panel">
-              No vehicles match the selected material.
+              No vehicles match the selected filters.
             </section>
           )}
           {!groups.length && (
@@ -348,6 +378,7 @@ export default function ProjectMovement() {
                         "Vehicle Number",
                         "Vehicle Type",
                         "Material Type",
+                        "Set",
                         "Transporter",
                         "Driver",
                         "Status",
@@ -369,6 +400,7 @@ export default function ProjectMovement() {
                           <td>{v.vehicleNumber || v.vehicleNo || "—"}</td>
                           <td>{details.vehicleType}</td>
                           <td>{materialOf(order, v)}</td>
+                          <td>{setNumberOf(order, v) ? `Set ${setNumberOf(order, v).padStart(2, "0")}` : "—"}</td>
                           <td>{details.transporter}</td>
                           <td>{v.driver?.name || "—"}</td>
                           <td>{movementStatus(v)}</td>
@@ -394,7 +426,7 @@ export default function ProjectMovement() {
                     })}
                     {!g.vehicles.length && (
                       <tr>
-                        <td colSpan={8}>No allocated vehicles in this view.</td>
+                        <td colSpan={9}>No allocated vehicles in this view.</td>
                       </tr>
                     )}
                   </tbody>

@@ -4987,14 +4987,14 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
     const requirementId = cleanString(req.body.requirementId);
     const requestedQuantity = Number(req.body.requestedQuantity);
     const rawSetQty = req.body.setQty;
-    const setQty = rawSetQty == null || rawSetQty === "" ? 0 : Number(rawSetQty);
+    let setQty = rawSetQty == null || rawSetQty === "" ? 0 : Number(rawSetQty);
     if ((rawSetQty != null && !["string", "number"].includes(typeof rawSetQty)) ||
         !Number.isSafeInteger(setQty) || setQty < 0) {
       return sendError(res, 400, "Set Qty must be a non-negative whole number.");
     }
     const vehicleDetails = req.body.vehicles;
     if (!Array.isArray(vehicleDetails) || vehicleDetails.length !== requestedQuantity) return sendError(res, 400, "Provide placement details for every vehicle.");
-    const normalizedVehicles = vehicleDetails.map(v => ({ origin: cleanString(v?.origin), destination: cleanString(v?.destination), placementDate: cleanString(v?.placementDate) }));
+    const normalizedVehicles = vehicleDetails.map(v => ({ origin: cleanString(v?.origin), destination: cleanString(v?.destination), placementDate: cleanString(v?.placementDate), setNumber: v?.setNumber == null || v.setNumber === "" ? null : Number(v.setNumber) }));
     const validPlacementDate = value => { if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const date = new Date(value + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value; };
     if (normalizedVehicles.some(v => !v.origin || !v.destination || !validPlacementDate(v.placementDate))) return sendError(res, 400, "Enter origin, destination and valid placement date for every vehicle.");
     const customerRequiredDate = normalizedVehicles[0]?.placementDate || "";
@@ -5002,6 +5002,9 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
     const customerRequiredTime = cleanString(req.body.customerRequiredTime);
     const requirement = findRequirement(trip, requirementId);
     if (!requirement) return sendError(res, 404, "Vehicle requirement not found.");
+    setQty = Number(requirement.setQty || 0);
+    if (normalizedVehicles.some(v => setQty > 0 ? !Number.isSafeInteger(v.setNumber) || v.setNumber < 1 || v.setNumber > setQty : v.setNumber != null)) return sendError(res, 400, "Select a valid set from the original order for each vehicle.");
+
     if (!Number.isInteger(requestedQuantity) || requestedQuantity < 1) return sendError(res, 400, "Enter a valid vehicle quantity.");
     const dateParts = customerRequiredDate.split("-").map(Number);
     const [requiredYear, requiredMonth, requiredDay] = dateParts;
@@ -5035,6 +5038,8 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
       batchId,
       requirementId,
       requestedQuantity: 1,
+      setNumber: vehicle.setNumber,
+      setId: vehicle.setNumber ? `${requirementId}:SET:${vehicle.setNumber}` : "",
       origin: vehicle.origin,
       destination: vehicle.destination,
       placementDate: vehicle.placementDate,
@@ -5067,12 +5072,12 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
       {
         trip,
         setRequest,
-        createdRequests: createdRequests.map(({ requestId, batchId, requirementId, requestedQuantity: quantity, customerRequiredDate, customerRequiredTime, origin, destination, placementDate, status }) => ({
+        createdRequests: createdRequests.map(({ requestId, batchId, requirementId, requestedQuantity: quantity, customerRequiredDate, customerRequiredTime, origin, destination, placementDate, status, setNumber, setId }) => ({
           requestId,
           batchId,
           requirementId,
           requestedQuantity: quantity,
-          origin, destination, placementDate,
+          origin, destination, placementDate, setNumber, setId,
           customerRequiredDate,
           customerRequiredTime,
           status,
@@ -5091,16 +5096,25 @@ const submitProjectVehicleAllocationQuotation = async (req, res) => {
     if (result.error) return sendError(res, result.status, result.error);
     const trip = result.trip;
     if (!isProjectMovementOrder(trip)) return sendError(res, 409, "This action is available only for Project Movement.");
+    const bulk = req.params.requestId === "bulk";
+    const submissions = bulk ? req.body.submissions : [{ ...req.body, requestId: req.params.requestId }];
+    if (!Array.isArray(submissions) || !submissions.length) return sendError(res, 400, "Add at least one vehicle quotation.");
+    const seen = new Set();
+    let totalQuotations = 0;
+    for (const submission of submissions) {
+      const id = cleanString(submission?.requestId);
+      if (!id || seen.has(id)) return sendError(res, 400, "Invalid or duplicate vehicle request ID.");
+      seen.add(id);
     const request = (trip.projectVehicleAllocationRequests || []).find(
-      (item) => item.requestId === cleanString(req.params.requestId),
+      (item) => item.requestId === cleanString(submission.requestId),
     );
     if (!request) return sendError(res, 404, "Project vehicle allocation request not found.");
     if (!["Pending Traffic", "Pending Management"].includes(request.status)) return sendError(res, 409, "This request is no longer waiting for Traffic.");
 
-    const quotedBy = cleanString(req.body.quotedBy) || cleanString(req.user?.username) || "Traffic Team";
-    const incoming = Array.isArray(req.body.vendorQuotations)
-      ? req.body.vendorQuotations
-      : [{ vendorName: req.body.vendorName, vendorAmount: req.body.vendorAmount, trafficRemarks: req.body.trafficRemarks }];
+    const quotedBy = cleanString(submission.quotedBy) || cleanString(req.user?.username) || "Traffic Team";
+    const incoming = Array.isArray(submission.vendorQuotations)
+      ? submission.vendorQuotations
+      : [{ vendorName: submission.vendorName, vendorAmount: submission.vendorAmount, trafficRemarks: submission.trafficRemarks }];
 
     if (!incoming.length) return sendError(res, 400, "Add at least one vendor quotation.");
     const vendorQuotations = [];
@@ -5139,6 +5153,9 @@ const submitProjectVehicleAllocationQuotation = async (req, res) => {
     request.managementRemarks = "";
     request.rejectionReason = "";
     request.status = "Pending Management";
+    totalQuotations += vendorQuotations.length;
+
+    }
 
     const alreadyInTracking =
       cleanString(trip?.orderPlaced?.status).toLowerCase() === "completed" ||
@@ -5147,7 +5164,7 @@ const submitProjectVehicleAllocationQuotation = async (req, res) => {
     trip.markModified("projectVehicleAllocationRequests");
     await trip.save();
     return sendSuccess(res, 200,
-      `${vendorQuotations.length} vendor quotation(s) submitted for Management comparison.`,
+      `${totalQuotations} vendor quotation(s) submitted for Management comparison.`,
       trip);
   } catch (error) {
     console.error("Submit Project Vehicle Allocation Quotation Error:", error);

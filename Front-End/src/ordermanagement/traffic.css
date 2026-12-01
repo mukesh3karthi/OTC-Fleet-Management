@@ -7678,3 +7678,83 @@ tr:has(> td.traffic-project-material-cell) > td {
   width: 10% !important;
   box-sizing: border-box;
 }
+
+/* Standalone route: only outer layout changes; existing inner styles retained. */
+.traffic-page.traffic-standalone-page {
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.traffic-standalone-page > .traffic-standalone-shell {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: none;
+  backdrop-filter: none;
+  animation: none;
+  z-index: auto;
+}
+.traffic-standalone-page > .traffic-standalone-shell > .traffic-modal {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+.traffic-standalone-page .traffic-modal-body {
+  min-height: 0;
+}
+.traffic-standalone-loading {
+  padding: 16px;
+}
+
+/* Project Movement - Footer Size Adjustment Only */
+
+.traffic-project-compact-modal > .traffic-project-fixed-footer {
+  min-height: 64px !important;
+  padding: 10px 16px !important;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+/* Footer pending quotation text */
+
+.traffic-project-compact-modal > .traffic-project-fixed-footer > small {
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+
+/* Close and Submit All Quotations buttons */
+
+.traffic-project-compact-modal
+  > .traffic-project-fixed-footer
+  > .traffic-project-footer-close,
+.traffic-project-compact-modal
+  > .traffic-project-fixed-footer
+  > .traffic-project-common-save {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 20px !important;
+  font-size: 14px !important;
+  box-sizing: border-box;
+}
+
+/* Submit button icon */
+
+.traffic-project-fixed-footer .traffic-project-common-save svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Dashboard allocation quantity columns */
+.traffic-order-table .traffic-qty-pending { color: var(--tm-warning); }
+.traffic-order-table .traffic-qty-allocated { color: var(--tm-success); }
+.traffic-order-table { min-width: 1100px; }

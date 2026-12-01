@@ -1730,6 +1730,8 @@ const projectVendorQuotationSchema = new Schema(
 
 const projectVehicleAllocationRequestSchema = new Schema(
   {
+    setNumber: { type: Number, default: null, min: 1, validate: { validator: v => v == null || Number.isSafeInteger(v) } },
+    setId: { type: String, trim: true, default: "" },
     batchId: { type: String, trim: true, default: "" },
     requestId: { type: String, required: true, trim: true },
     requirementId: { type: String, required: true, trim: true },

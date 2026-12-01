@@ -1,4 +1,4 @@
-
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, Outlet } from "react-router-dom";
 import Login from "./Loginpage/Login";
 import Dashboard from "./component/Dashboard";
@@ -12,39 +12,40 @@ import KeyaccountProtectedRoute from "./Protectedroute/KeyaccountProtectedRoute"
 import TrafficProtectedRoute from "./Protectedroute/TrafficProtectedRoute";
 import ApprovalProtectedRoute from "./Protectedroute/ApprovalProtectedRoute";
 
-import DashContent from "./pages/DashContent";
-import Intercartingdash from "./pages/Intercartingdash";
-import InAndOutBound from "./pages/InAndOutBound";
-import Tracking from "./pages/Tracking";
-import Warehouse from "./pages/Warehouse";
-import DriverManagement from "./pages/DriverManagement";
-import VehicleDocuments from "./pages/Vehicledocument";
-import Assets from "./pages/Assets";
-import Vehiclemaintenance from "./pages/Vehiclemaintenance";
-import Ownvehicledash from "./pages/Ownvehicledash";
-import TripDashboard from "./pages/OrderManagement";
+const DashContent = lazy(() => import("./pages/DashContent"));
+const Intercartingdash = lazy(() => import("./pages/Intercartingdash"));
+const InAndOutBound = lazy(() => import("./pages/InAndOutBound"));
+const Tracking = lazy(() => import("./pages/Tracking"));
+const Warehouse = lazy(() => import("./pages/Warehouse"));
+const DriverManagement = lazy(() => import("./pages/DriverManagement"));
+const VehicleDocuments = lazy(() => import("./pages/Vehicledocument"));
+const Assets = lazy(() => import("./pages/Assets"));
+const Vehiclemaintenance = lazy(() => import("./pages/Vehiclemaintenance"));
+const Ownvehicledash = lazy(() => import("./pages/Ownvehicledash"));
+const TripDashboard = lazy(() => import("./pages/OrderManagement"));
 
-import KeyAccount from "./ordermanagement/KeyAccount";
-import Lifecyclemodal from "./ordermanagement/Lifecyclemodal";
-import TrafficManagement from "./ordermanagement/Traffic";
-import Approvalmanagement from "./ordermanagement/Approvalmanagement";
+const KeyAccount = lazy(() => import("./ordermanagement/KeyAccount"));
+const Lifecyclemodal = lazy(() => import("./ordermanagement/Lifecyclemodal"));
+const TrafficManagement = lazy(() => import("./ordermanagement/Traffic"));
+const Approvalmanagement = lazy(() => import("./ordermanagement/Approvalmanagement"));
 
-import Trackinginput from "./Tracking/AllocateVehicle";
-import Tripdetails from "./Tracking/Tripdetails";
-import VehicleDetails from "./Tracking/VehicleDetails";
-import CraneVehicles from "./Tracking/CraneVehicles";
-import ProjectMovement from "./Tracking/ProjectMovement";
+const Trackinginput = lazy(() => import("./Tracking/AllocateVehicle"));
+const Tripdetails = lazy(() => import("./Tracking/Tripdetails"));
+const VehicleDetails = lazy(() => import("./Tracking/VehicleDetails"));
+const CraneVehicles = lazy(() => import("./Tracking/CraneVehicles"));
+const ProjectMovement = lazy(() => import("./Tracking/ProjectMovement"));
 
-import Ownvehicledetails from "./Ownvehicledetails/Ownvehicledetails";
+const Ownvehicledetails = lazy(() => import("./Ownvehicledetails/Ownvehicledetails"));
 
-import Intercarting from "./intercarting/Intercarting";
-import Intercartingorder from "./intercarting/Intercartingorder";
-import Vehicledetails from "./intercarting/Vehicledetails";
-import Dailylog from "./intercarting/Dailylog";
-import Monthlylog from "./intercarting/Monthlylog";
+const Intercarting = lazy(() => import("./intercarting/Intercarting"));
+const Intercartingorder = lazy(() => import("./intercarting/Intercartingorder"));
+const Vehicledetails = lazy(() => import("./intercarting/Vehicledetails"));
+const Dailylog = lazy(() => import("./intercarting/Dailylog"));
+const Monthlylog = lazy(() => import("./intercarting/Monthlylog"));
 
 function App() {
   return (
+    <Suspense fallback={<div role="status" style={{ padding: 24, textAlign: "center" }}>Loading...</div>}>
     <Routes>
       {/* MAIN LOGIN */}
       <Route path="/" element={<Login />} />
@@ -382,12 +383,16 @@ function App() {
         />
       </Route>
 
+      <Route path="/trip-dashboard/traffic-management/orders/:orderId" element={
+        <ProtectedRoute><TrafficProtectedRoute><TrafficManagement key="traffic-order" /></TrafficProtectedRoute></ProtectedRoute>
+      } />
       {/* FALLBACK ROUTE */}
       <Route
         path="*"
         element={<Navigate to="/dashboard" replace />}
       />
     </Routes>
+    </Suspense>
   );
 }
 

@@ -217,6 +217,16 @@ const getMatchingProjectRequest = (order, requirement, confirmation) => {
   return matches.length === 1 && !matches[0].confirmationId ? matches[0] : null;
 };
 
+const savedSetNumber = (...sources) => {
+  for (const source of sources) {
+    const n = Number(source?.setNumber);
+    if (Number.isSafeInteger(n) && n > 0) return String(n);
+    const match = String(source?.setId || "").match(/(?:^|:)SET[:\s_-]*0*(\d+)$/i);
+    if (match && Number(match[1]) > 0) return String(Number(match[1]));
+  }
+  return "";
+};
+
 const groupConfirmedRequirements = (order, rows) => {
   const requests = safeArray(order?.projectVehicleAllocationRequests);
   if (!requests.length) return rows.map((row) => ({ ...row, batchHeading: null }));
@@ -590,6 +600,10 @@ const AllocateVehicle = () => {
     [selectedOrder, confirmedRequirements],
   );
 
+  const showSetColumn = !isCraneOrder(selectedOrder) && (
+    String(selectedOrder?.movementType || selectedOrder?.movement || "").toLowerCase().replace(/[\s_-]+/g, "") === "projectmovement" ||
+    safeArray(selectedOrder?.projectVehicleAllocationRequests).length > 0
+  );
   const allocationBatchTables = useMemo(() => {
     const groups = new Map();
     batchOrderedRequirements.forEach((row, index) => {
@@ -597,8 +611,23 @@ const AllocateVehicle = () => {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push({ ...row, originalIndex: index });
     });
+    for (const rows of groups.values()) {
+      rows.forEach(row => {
+        const request = getMatchingProjectRequest(selectedOrder, row.requirement, row.confirmation);
+        row.setNumber = savedSetNumber(request, row.confirmation);
+        row.setMergeKey = row.setNumber ? JSON.stringify([request?.materialType || row.requirement.materialType || "", request?.setId || row.setNumber]) : "";
+        row.setSpan = 1;
+      });
+      for (let i = 0; i < rows.length;) {
+        let end = i + 1;
+        while (rows[i].setMergeKey && end < rows.length && rows[end].setMergeKey === rows[i].setMergeKey) end++;
+        rows[i].setSpan = end - i;
+        for (let j = i + 1; j < end; j++) rows[j].setSpan = 0;
+        i = end;
+      }
+    }
     return groups.size ? [...groups.entries()] : [["all", []]];
-  }, [batchOrderedRequirements]);
+  }, [batchOrderedRequirements, selectedOrder]);
   const [collapsedBatches, setCollapsedBatches] = useState({});
   const toggleBatch = (key) => setCollapsedBatches(prev => ({ ...prev, [selectedOrderId]: { ...prev[selectedOrderId], [key]: !prev[selectedOrderId]?.[key] } }));
 
@@ -1558,6 +1587,7 @@ const AllocateVehicle = () => {
                           <th>Origin</th>
                           <th>Destination</th>
                           {!isCraneOrder(selectedOrder) && <th>Material Type</th>}
+                          {showSetColumn && <th>Set</th>}
                           <th>Placement Date</th>
                           {isCraneOrder(selectedOrder) ? (
                             <>
@@ -1578,7 +1608,9 @@ const AllocateVehicle = () => {
 
                       <tbody>
                         {tableRows.map(
-                          ({ requirement, confirmation, quotation, batchHeading, batchKey, originalIndex: index }) => {
+                          ({ requirement, confirmation, quotation, batchHeading, batchKey, setNumber, setSpan, originalIndex: index }) => {
+                            const hasOpenForm = tableRows.some(row => allocationForms[row.requirement.requirementId]?.quotationId === row.quotation.quotationId);
+                            const effectiveSetSpan = hasOpenForm ? 1 : setSpan;
                             const requirementId = requirement.requirementId;
 
                             const approvedQuantity = getApprovedQuantity(
@@ -1626,7 +1658,7 @@ const AllocateVehicle = () => {
                             const collapsed = Boolean(batchKey && collapsedBatches[selectedOrderId]?.[batchKey]);
                             const heading = batchHeading && (
                               <tr className="tracking-allocation-batch-row">
-                                <td colSpan={11}>
+                                <td colSpan={showSetColumn ? 12 : 11}>
                                   <button type="button" className="tracking-allocation-batch-heading" aria-expanded={!collapsed} disabled={saving} onClick={() => toggleBatch(batchKey)}>
                                     <strong>{collapsed ? <ChevronRight size={16}/> : <ChevronDown size={16}/>} {batchHeading.label}</strong>
                                     <span>{batchHeading.count} approved requirement{batchHeading.count === 1 ? "" : "s"}</span>
@@ -1654,6 +1686,7 @@ const AllocateVehicle = () => {
                           <th>Origin</th>
                           <th>Destination</th>
                           {!isCraneOrder(selectedOrder) && <th>Material Type</th>}
+                          {showSetColumn && <th>Set</th>}
                           <th>Placement Date</th>
                           {isCraneOrder(selectedOrder) ? (
                             <>
@@ -1696,6 +1729,11 @@ const AllocateVehicle = () => {
                                   <td>{createdValue("destination") || "—"}</td>
                                   {!isCraneOrder(selectedOrder) && (
                                     <td>{createdValue("materialType") || "—"}</td>
+                                  )}
+                                  {showSetColumn && effectiveSetSpan > 0 && (
+                                    <td className="tracking-required-set-cell" rowSpan={effectiveSetSpan} style={{ textAlign: "center", verticalAlign: "middle", background: "#e4f2ed", color: "#08796f", fontWeight: 600 }}>
+                                      {setNumber ? `Set ${setNumber.padStart(2, "0")}` : "—"}
+                                    </td>
                                   )}
                                   <td>{formatDateForInput(createdValue("placementDate")) || "—"}</td>
                                   {isCraneOrder(selectedOrder) ? (
@@ -1768,7 +1806,7 @@ const AllocateVehicle = () => {
                                   <tr className="tracking-required-form-row">
                                     <td
                                       colSpan={
-                                        isCraneOrder(selectedOrder) ? 8 : 11
+                                        isCraneOrder(selectedOrder) ? 8 : showSetColumn ? 12 : 11
                                       }
                                       className="tracking-allocation-modal-cell"
                                     >

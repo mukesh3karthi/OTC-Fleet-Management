@@ -14,8 +14,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import "../ordermanagement/keyaccount.css";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import Tripcreatemodal from "./Tripcreatemodal";
 import { useNavigate, useLocation } from "react-router-dom";
 /* =========================================================
@@ -757,7 +755,13 @@ const pdfAmount = (value) => {
 };
 const hasPdfValue = (value) =>
   value !== null && value !== undefined && value !== "" && value !== "—";
-const downloadOrderPdf = (order = {}) => {
+const loadPdfLibraries = async () => {
+  const [pdf, table] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
+  return { jsPDF: pdf.default, autoTable: table.default };
+};
+
+const downloadOrderPdf = async (order = {}) => {
+  const { jsPDF, autoTable } = await loadPdfLibraries();
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -1421,7 +1425,7 @@ const KeyAccount = () => {
   const allVisiblePaymentsSelected =
     filteredPaymentOrders.length > 0 &&
     selectedVisiblePaymentIds.length === filteredPaymentOrders.length;
-  const downloadPaymentAlerts = () => {
+  const downloadPaymentAlerts = async () => {
     const exportOrders = selectedPaymentOrderIds.length
       ? pendingPaymentOrders.filter(({ order }) =>
           selectedPaymentOrderIds.includes(getOrderKey(order)),
@@ -1491,6 +1495,15 @@ const KeyAccount = () => {
       "Amount Due (INR)",
     ];
     if (paymentExportFormat === "pdf") {
+      let libraries;
+      try {
+        libraries = await loadPdfLibraries();
+      } catch (error) {
+        console.error("PDF download error:", error);
+        setToast("Unable to generate PDF report.");
+        return;
+      }
+      const { jsPDF, autoTable } = libraries;
       const doc = new jsPDF({
         orientation: "landscape",
         unit: "mm",
@@ -2982,12 +2995,12 @@ const KeyAccount = () => {
                                   type="button"
                                   className="kam-dropdown-item"
                                   role="menuitem"
-                                  onClick={(event) => {
+                                  onClick={async (event) => {
                                     event.stopPropagation();
                                     setOpenActionMenu(null);
                                     setActionMenuPosition(null);
                                     try {
-                                      downloadOrderPdf(order);
+                                      await downloadOrderPdf(order);
                                       setToast(
                                         `${order.tripId || "Order"} PDF downloaded successfully.`,
                                       );

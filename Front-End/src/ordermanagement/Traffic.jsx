@@ -6,6 +6,7 @@ const getAdminAuthHeaders = () => {
   return { Authorization: `Bearer ${token}` };
 };
 import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { createPortal } from "react-dom";
 import {
   CheckCircle2,
@@ -393,6 +394,29 @@ const getRequirementStatus = (order, requirementId) => {
   }
   return "Approval Pending";
 };
+// Dashboard quantities: count approved vendor allocations, not quotations.
+const getDashboardAllocationCounts = (order) => {
+  const total = Math.max(0, getDisplayedVehicleQuantity(order));
+  const approved = isProjectMovement(order)
+    ? getProjectRequests(order).filter(
+        (request) => String(request.status || "").trim().toLowerCase() === "approved",
+      ).length
+    : getVehicleRequirements(order).reduce((sum, requirement) => {
+        const quotations = getRequirementQuotations(order, requirement.requirementId);
+        const seen = new Set();
+        const quantity = getApprovedConfirmationsForRequirement(order, requirement.requirementId)
+          .reduce((count, confirmation) => {
+            const quotation = quotations.find((item) => item.quotationId === confirmation.quotationId);
+            if (!quotation || seen.has(confirmation.quotationId)) return count;
+            seen.add(confirmation.quotationId);
+            return count + getTrafficQuantity(order, quotation);
+          }, 0);
+        return sum + Math.min(Math.max(0, getRequirementQuantity(requirement)), quantity);
+      }, 0);
+  const allocated = Math.min(total, Math.max(0, approved));
+  return { total, allocated, pending: total - allocated };
+};
+
 const getOrderQuotationStatus = (order) => {
   if (isProjectMovement(order)) {
     if (getTransportReplacementRequests(order).some(
@@ -491,12 +515,19 @@ const getCraneDocumentUrl = (order, disposition = "inline") => {
    TRAFFIC
 ========================================================= */
 const Traffic = () => {
+  const navigate = useNavigate();
+  const { orderId } = useParams();
+  const location = useLocation();
+  const navigationOrder = location.state?.trafficOrder;
+  const dashboardPath = "/trip-dashboard/traffic-management";
+
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const projectBatches = useMemo(() => getProjectQuotationBatches(selectedOrder), [selectedOrder]);
   const [openProjectBatches, setOpenProjectBatches] = useState({});
   const [openCurrentBatches, setOpenCurrentBatches] = useState({});
   const [projectVendorForms, setProjectVendorForms] = useState({});
@@ -792,42 +823,27 @@ const Traffic = () => {
 
     try {
       setSaving(true);
-      let latestOrder = selectedOrder;
-      for (const { request, vendorQuotations } of submissions) {
-        const response = await fetch(
-          `${TRIP_API_URL}/${selectedOrder._id}/project-vehicle-allocation-requests/${encodeURIComponent(request.requestId)}/quotation`,
-          {
-            method: "PUT",
-            headers: {
-              ...getAdminAuthHeaders(),
-              "Content-Type": "application/json",
-              Accept: "application/json",
-            },
-            body: JSON.stringify({
-              vendorQuotations: vendorQuotations.map((vendor) => ({
-                vendorName: String(vendor.vendorName).trim(),
-                vendorAmount: Number(vendor.vendorAmount),
-                allocatedBy: String(vendor.allocatedBy || "").trim(),
-                trafficRemarks: String(vendor.remarks || "").trim(),
-              })),
-              quotedBy: "Traffic Team",
-            }),
-          },
-        );
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(payload.message || `Unable to save quotations for ${request.vehicleType || "a vehicle"}.`);
-        }
-        const updated = extractTrip(payload);
-        if (updated?._id) {
-          latestOrder = updated;
-          setSelectedOrder(updated);
-          setOrders((previous) => previous.map((item) =>
-            item._id === updated._id ? updated : item,
-          ));
-        }
-      }
-
+      const response = await fetch(
+        `${TRIP_API_URL}/${selectedOrder._id}/project-vehicle-allocation-requests/bulk/quotation`,
+        {
+          method: "PUT",
+          headers: { ...getAdminAuthHeaders(), "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ submissions: submissions.map(({ request, vendorQuotations }) => ({
+            requestId: request.requestId,
+            vendorQuotations: vendorQuotations.map(vendor => ({
+              vendorName: String(vendor.vendorName).trim(),
+              vendorAmount: Number(vendor.vendorAmount),
+              allocatedBy: String(vendor.allocatedBy || "").trim(),
+              trafficRemarks: String(vendor.remarks || "").trim(),
+            })),
+            quotedBy: "Traffic Team",
+          })) }),
+        },
+      );
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Unable to save vendor quotations.");
+      const latestOrder = extractTrip(payload);
+      if (!latestOrder?._id) throw new Error("Invalid order response. Refresh before retrying.");
       if (latestOrder?._id) {
         setSelectedOrder(latestOrder);
         setOrders((previous) => previous.map((item) =>
@@ -907,14 +923,15 @@ const Traffic = () => {
     try {
       setLoading(true);
       setError("");
-      const response = await fetch(TRIP_API_URL, {
+      const response = await fetch(orderId ? `${TRIP_API_URL}/${encodeURIComponent(orderId)}` : TRIP_API_URL, {
         headers: getAdminAuthHeaders(),
+        signal: AbortSignal.timeout(20000),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(result.message || "Unable to load traffic requests.");
       }
-      const allOrders = extractTripList(result);
+      const allOrders = orderId ? [extractTrip(result)] : extractTripList(result);
       /*
        * Key Account creates the order with:
        *
@@ -932,7 +949,10 @@ const Traffic = () => {
           order.vehicleRequirements.length > 0,
       );
       setOrders(trafficOrders);
-      if (selectedOrder?._id) {
+      if (orderId && !selectedOrder) {
+        if (!trafficOrders.length) throw new Error("Order is not available for Traffic.");
+        initializeOrder(trafficOrders[0]);
+      } else if (selectedOrder?._id) {
         const fresh = trafficOrders.find(
           (order) => order._id === selectedOrder._id,
         );
@@ -949,12 +969,22 @@ const Traffic = () => {
     }
   };
   useEffect(() => {
+    if (orderId && String(navigationOrder?._id) === String(orderId) &&
+        navigationOrder.orderApproval?.status === "Approved" &&
+        navigationOrder.vehicleRequirements?.length) {
+      setOrders([navigationOrder]);
+      initializeOrder(navigationOrder);
+      setLoading(false);
+      setError("");
+      return;
+    }
     fetchOrders();
-  }, []);
+  }, [orderId]);
   /* =========================================================
      OPEN ORDER
   ========================================================= */
-  const handleOpenOrder = (order) => {
+  const handleOpenOrder = (order) => navigate(`${dashboardPath}/orders/${encodeURIComponent(order._id)}`, { state: { trafficOrder: order } });
+  const initializeOrder = (order) => {
     setOpenProjectBatches({});
     setOpenCurrentBatches({});
     setHistoryFilters({});
@@ -970,12 +1000,13 @@ const Traffic = () => {
     setSelectedOrder(order);
     loadRequirementForms(order);
     setMessage("");
-    document.body.style.overflow = "hidden";
+
   };
   /* =========================================================
      CLOSE ORDER
   ========================================================= */
   const handleCloseOrder = () => {
+    if (orderId) { navigate(dashboardPath); return; }
     setSelectedOrder(null);
     setRequirementForms([]);
     setMessage("");
@@ -1459,7 +1490,7 @@ const Traffic = () => {
      UI
   ========================================================= */
   return (
-    <div className="traffic-page">
+    <div className={`traffic-page${orderId ? " traffic-standalone-page" : ""}`}>
       {toast && (
         <div
           className={`traffic-toast traffic-toast-${toast.type}`}
@@ -1494,6 +1525,7 @@ const Traffic = () => {
           </button>
         </div>
       )}
+      {!orderId && (<>
       {/* =====================================================
           HEADER
       ===================================================== */}
@@ -1653,7 +1685,9 @@ const Traffic = () => {
                 <th>Order ID</th>
                 <th>Customer</th>
                 <th>Movement</th>
-                <th>Required Qty</th>
+                <th>Total Qty</th>
+                <th>Pending Qty</th>
+                <th>Allocated Qty</th>
                 <th>Quotation Status</th>
                 <th>Action</th>
               </tr>
@@ -1661,26 +1695,27 @@ const Traffic = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="traffic-empty-row">
+                  <td colSpan="9" className="traffic-empty-row">
                     <RefreshCw size={19} className="traffic-spin" />
                     Loading orders...
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan="7" className="traffic-empty-row error">
+                  <td colSpan="9" className="traffic-empty-row error">
                     {error}
                   </td>
                 </tr>
               ) : filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="traffic-empty-row">
+                  <td colSpan="9" className="traffic-empty-row">
                     No vehicle requirement orders found.
                   </td>
                 </tr>
               ) : (
                 filteredOrders.map((order, index) => {
                   const status = getOrderQuotationStatus(order);
+                  const counts = getDashboardAllocationCounts(order);
                   return (
                     <tr key={order._id || order.tripId || index}>
                       <td>
@@ -1714,8 +1749,14 @@ const Traffic = () => {
                       <td>
                         <span className="traffic-vehicle-count">
                           <Truck size={12} />
-                          {getDisplayedVehicleQuantity(order)} NOS
+                          {counts.total} NOS
                         </span>
+                      </td>
+                      <td>
+                        <span className="traffic-vehicle-count traffic-qty-pending">{counts.pending} NOS</span>
+                      </td>
+                      <td>
+                        <span className="traffic-vehicle-count traffic-qty-allocated">{counts.allocated} NOS</span>
                       </td>
                       <td>
                         <span
@@ -1743,14 +1784,16 @@ const Traffic = () => {
           </table>
         </div>
       </section>
+      </>)}
+      {orderId && !selectedOrder && <div className="traffic-standalone-loading"><button type="button" className="traffic-refresh-btn" onClick={handleCloseOrder}>Back</button><div style={{ minHeight: "65vh", display: "grid", placeContent: "center", justifyItems: "center", gap: 12 }} role="status">{loading ? <><RefreshCw size={30} color="#0d8f87" className="traffic-order-loading-spinner" /><style>{`@keyframes trafficOrderLoadingSpin { to { transform: rotate(360deg); } } .traffic-order-loading-spinner { animation: trafficOrderLoadingSpin 1s linear infinite; }`}</style><strong>Loading order details…</strong></> : <><p>{error || "Order not found."}</p><button type="button" className="traffic-refresh-btn" onClick={fetchOrders}>Retry</button></>}</div></div>}
       {/* =====================================================
           ORDER DETAILS MODAL
       ===================================================== */}
       {selectedOrder && (
         <div
-          className={`traffic-modal-overlay${isProjectMovement(selectedOrder) ? " traffic-project-compact-overlay" : ""}`} 
+          className={`traffic-modal-overlay traffic-standalone-shell${isProjectMovement(selectedOrder) ? " traffic-project-compact-overlay" : ""}`} 
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
+            if (!orderId && event.target === event.currentTarget) {
               handleCloseOrder();
             }
           }}
@@ -1943,11 +1986,10 @@ const Traffic = () => {
                     <div>
                       <span>PROJECT MOVEMENT</span>
                       <h3>Vehicle Allocation Requests</h3>
-                      <p>Material is common for each vehicle type; Allocated By is entered separately for every vendor.</p>
                     </div>
                   </div>
                   <div className="traffic-project-batch-list">
-                    {getProjectQuotationBatches(selectedOrder).map((batch) => {
+                    {projectBatches.map((batch) => {
                       const pending = batch.requests.filter(r => r.status === "Pending Traffic").length;
                       const approved = batch.requests.filter(r => r.status === "Approved").length;
                       const expanded = openProjectBatches[batch.key] ?? pending > 0;
@@ -2060,7 +2102,6 @@ const Traffic = () => {
                               <React.Fragment key={request.requestId}>
                               {firstInGroup && (
                                 <tr className={`traffic-project-group-heading is-${group(request)}`}>
-                                  <td colSpan={12}>{group(request) === "entry" ? "Vendor Quotations" : group(request) === "approved" ? "Approved Vendor Quotations" : group(request) === "rejected" ? "Rejected Vendor Quotations" : "Submitted Vendor Quotations"}</td>
                                 </tr>
                               )}
                               <tr className={`traffic-project-vehicle-row is-${request.status === "Pending Management" ? "submitted" : group(request)}`}>

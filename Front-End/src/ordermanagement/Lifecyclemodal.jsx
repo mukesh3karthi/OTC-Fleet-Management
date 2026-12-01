@@ -1589,7 +1589,7 @@ const ReadOnlyField = ({
 }) => {
   const hasValue = value !== "" && value !== null && value !== undefined;
   return (
-    <div className="kam-client-trip-field">
+    <div className={`kam-client-trip-field${["customer", "contactPerson", "contactNumber", "email"].includes(fieldKey) ? " kam-customer-size-field" : ""}`}>
       <span>{label}</span>
       {editing && fieldKey ? (
         <input
@@ -3437,7 +3437,7 @@ const Lifecyclemodal = ({
         return {
           requirementId,
           requestedQuantity,
-          setQty: Number(row.setQty || 0),
+          setQty: Number(requirement.setQty || 0),
           vehicles: Array.from(
             {
               length: Math.max(
@@ -3460,10 +3460,10 @@ const Lifecyclemodal = ({
       return;
     }
     const invalidSetRow = pendingBatch.find(
-      (row) => !Number.isSafeInteger(row.setQty) || row.setQty < 0 || row.setQty > row.requestedQuantity,
+      (row) => !Number.isSafeInteger(row.setQty) || row.setQty < 0,
     );
     if (invalidSetRow) {
-      setProjectAllocationError(`${invalidSetRow.vehicleLabel}: Set Qty must be a whole number between zero and the requested quantity.`);
+      setProjectAllocationError(`${invalidSetRow.vehicleLabel}: Set Qty must be a non-negative whole number.`);
       return;
     }
     const invalidRow = pendingBatch.find(
@@ -6305,7 +6305,7 @@ const Lifecyclemodal = ({
                         <th>Already Requested</th>
                         <th>Remaining</th>
                         <th>Request Qty</th>
-                        <th>Set Qty (Optional)</th>
+                        <th>Order Set Qty</th>
                         <th>Placement Details</th>
                       </tr>
                     </thead>
@@ -6408,25 +6408,7 @@ const Lifecyclemodal = ({
                                   />
                                 </td>
                                 <td>
-                                  <input
-                                    aria-label={`Set quantity for ${requirement.materialType || requirementId}`}
-                                    type="number"
-                                    min="0"
-                                    step="1"
-                                    placeholder="Optional"
-                                    value={row.setQty ?? ""}
-                                    disabled={remaining < 1 || projectAllocationSaving || !(Number(quantityValue) > 0)}
-                                    onChange={(event) => {
-                                      const value = event.target.value;
-                                      setProjectAllocationRows((previous) => ({
-                                        ...previous,
-                                        [requirementId]: {
-                                          ...(previous[requirementId] || {}),
-                                          setQty: value,
-                                        },
-                                      }));
-                                    }}
-                                  />
+                                  <strong>{Number(requirement.setQty) > 0 ? `${requirement.setQty} Sets` : "Individual"}</strong>
                                 </td>
                                 <td>
                                   {(() => {
@@ -6463,8 +6445,8 @@ const Lifecyclemodal = ({
                                                 requirement.configuration,
                                               materialType:
                                                 requirement.materialType,
-                                              setQty: row.setQty,
-                                              bulk: { origin: "", destination: "", placementDate: "" },
+                                              setQty: Number(requirement.setQty || 0),
+                                              bulk: { origin: "", destination: "", placementDate: "", setNumber: "" },
                                               selected: Array.from({ length: count }, (_, i) => i),
                                               vehicles: Array.from(
                                                 { length: count },
@@ -6515,7 +6497,7 @@ const Lifecyclemodal = ({
                 <div className="kam-project-allocation-submitbar">
                   <span>
                     Only rows with Request Qty above 0 will be submitted. All
-                    selected rows are sent in one action. Leave Set Qty empty for individual material movements.
+                    selected rows are sent in one action. Set numbers are taken from the original order.
                   </span>
                   <button
                     type="button"
@@ -6593,7 +6575,7 @@ const Lifecyclemodal = ({
                               </strong>
                             </div>
                             <div>
-                              <small>Requested Sets</small>
+                              <small>Order Sets</small>
                               <strong className="kam-placement-set-count">{Number(placementPopup.setQty) > 0 ? `${placementPopup.setQty} ${Number(placementPopup.setQty) === 1 ? "Set" : "Sets"}` : "Individual"}</strong>
                             </div>
                           </div>
@@ -6601,6 +6583,15 @@ const Lifecyclemodal = ({
                             
                             <p>Enter common details once and apply to selected vehicles.</p>
                             <div className="kam-placement-bulk-grid">
+                              {Number(placementPopup.setQty) > 0 && (
+                                <label>Set
+                                  <select value={placementPopup.bulk.setNumber || ""}
+                                    onChange={event => { const setNumber = event.target.value; setPlacementPopup(previous => ({ ...previous, bulk: { ...previous.bulk, setNumber } })); }}>
+                                    <option value="">Keep existing set</option>
+                                    {Array.from({ length: Number(placementPopup.setQty) }, (_, i) => <option key={i+1} value={i+1}>Set {String(i+1).padStart(2, "0")}</option>)}
+                                  </select>
+                                </label>
+                              )}
                               {[["origin", "Origin"], ["destination", "Destination"], ["placementDate", "Placement Date"]].map(([field, label]) => (
                                 <label key={field}>
                                   {label}
@@ -6621,8 +6612,8 @@ const Lifecyclemodal = ({
                                   const checked = event.target.checked;
                                   setPlacementPopup(previous => ({ ...previous, selected: checked ? previous.vehicles.map((_, i) => i) : [] }));
                                 }} /> Select All Vehicles</label>
-                              <button type="button" disabled={!placementPopup.selected.length || !placementPopup.bulk.origin.trim() || !placementPopup.bulk.destination.trim() || !placementPopup.bulk.placementDate}
-                                onClick={() => setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((vehicle, i) => previous.selected.includes(i) ? { ...vehicle, origin: previous.bulk.origin.trim(), destination: previous.bulk.destination.trim(), placementDate: previous.bulk.placementDate } : vehicle) }))}>
+                              <button type="button" disabled={!placementPopup.selected.length || !(placementPopup.bulk.setNumber || (placementPopup.bulk.origin.trim() && placementPopup.bulk.destination.trim() && placementPopup.bulk.placementDate))}
+                                onClick={() => setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((vehicle, i) => previous.selected.includes(i) ? { ...vehicle, ...(previous.bulk.origin.trim() && previous.bulk.destination.trim() && previous.bulk.placementDate ? { origin: previous.bulk.origin.trim(), destination: previous.bulk.destination.trim(), placementDate: previous.bulk.placementDate } : {}), ...(previous.bulk.setNumber ? { setNumber: Number(previous.bulk.setNumber) } : {}) } : vehicle) }))}>
                                 Apply to Selected ({placementPopup.selected.length})
                               </button>
                             </div>
@@ -6656,7 +6647,7 @@ const Lifecyclemodal = ({
                                           }} />
                                         Vehicle {index + 1}
                                       </label></td>
-                                      <td><select aria-label={`Set for vehicle ${index + 1}`} value={vehicle.setNumber || ""} onChange={event => { const setNumber = Number(event.target.value) || null; setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((item, i) => i === index ? { ...item, setNumber } : item) })); }}><option value="">{Number(placementPopup.setQty) ? "Select set" : "Individual"}</option>{Array.from({length: Math.max(0, Math.min(placementPopup.vehicles.length, Number(placementPopup.setQty) || 0))}, (_, i) => <option key={i+1} value={i+1}>Set {String(i+1).padStart(2,"0")}</option>)}</select></td>
+                                      <td><select aria-label={`Set for vehicle ${index + 1}`} value={vehicle.setNumber || ""} onChange={event => { const setNumber = Number(event.target.value) || null; setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((item, i) => i === index ? { ...item, setNumber } : item) })); }}><option value="">{Number(placementPopup.setQty) ? "Select set" : "Individual"}</option>{Array.from({length: Math.max(0, Number(placementPopup.setQty) || 0)}, (_, i) => <option key={i+1} value={i+1}>Set {String(i+1).padStart(2,"0")}</option>)}</select></td>
                                       <td>
                                         {placementPopup.materialType || "—"}
                                       </td>
@@ -6711,7 +6702,7 @@ const Lifecyclemodal = ({
                                 (v) =>
                                   v.origin?.trim() &&
                                   v.destination?.trim() &&
-                                  v.placementDate,
+                                  v.placementDate && (Number(placementPopup.setQty) <= 0 || (Number.isInteger(v.setNumber) && v.setNumber >= 1 && v.setNumber <= Number(placementPopup.setQty))),
                               ).length
                             }{" "}
                             of {placementPopup.vehicles.length} vehicle details
@@ -6735,7 +6726,7 @@ const Lifecyclemodal = ({
                                 (v) =>
                                   !v.origin?.trim() ||
                                   !v.destination?.trim() ||
-                                  !v.placementDate,
+                                  !v.placementDate || (Number(placementPopup.setQty) > 0 && (!Number.isInteger(v.setNumber) || v.setNumber < 1 || v.setNumber > Number(placementPopup.setQty))),
                               )}
                               onClick={() => {
                                 const { requirementId, vehicles } =
