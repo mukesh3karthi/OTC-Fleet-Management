@@ -91,31 +91,26 @@ const normalizeMonthlyOpenKmLogs = (vehicle) => {
     ])
   );
 };
-const getClosingKmBefore = (vehicle, cutoff) => {
-  const raw = vehicle?.dailyClosingKmLogs;
-  const logs = raw instanceof Map ? Object.fromEntries(raw) : { ...(raw || {}) };
-  const lastDate = String(vehicle?.dailyLogDate || "").slice(0, 10);
-  const validKm = (value) => value !== "" && value != null &&
-    Number.isFinite(Number(value)) && Number(value) >= 0;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(lastDate) &&
-      !Object.prototype.hasOwnProperty.call(logs, lastDate) && validKm(vehicle.closingKm)) {
-    logs[lastDate] = Number(vehicle.closingKm);
-  }
-  const date = Object.keys(logs).filter((key) =>
-    /^\d{4}-\d{2}-\d{2}$/.test(key) && key < cutoff && validKm(logs[key])
-  ).sort().pop();
+const kmObject = (value) => value instanceof Map ? Object.fromEntries(value) : { ...(value || {}) };
+const validReading = (value) => value !== "" && value != null && Number.isFinite(Number(value)) && Number(value) > 0;
+const validOpening = (value) => value !== "" && value != null && Number.isFinite(Number(value)) && Number(value) >= 0;
+const getClosingKmBefore = (vehicle, cutoff, lower = "") => {
+  const logs = kmObject(vehicle.dailyClosingKmLogs);
+  const last = String(vehicle.dailyLogDate || "").slice(0, 10);
+  if (last && !validReading(logs[last]) && validReading(vehicle.closingKm)) logs[last] = vehicle.closingKm;
+  const date = Object.keys(logs).filter(key => /^\d{4}-\d{2}-\d{2}$/.test(key) && key < cutoff && key >= lower && validReading(logs[key])).sort().pop();
   return date ? Number(logs[date]) : "";
 };
-
-const getMonthOpenKmForDate = (vehicle, dateValue) => {
-  const monthKey = String(dateValue || "").slice(0, 7);
-  const logs = normalizeMonthlyOpenKmLogs(vehicle);
-  if (!monthKey) return "";
-  if (!Object.prototype.hasOwnProperty.call(logs, monthKey)) {
-    return getClosingKmBefore(vehicle, `${monthKey}-01`);
-  }
-  return Number(logs[monthKey] || 0);
+const getOpening = (vehicle, date, openings) => {
+  const month = date.slice(0, 7);
+  if (validOpening(openings[month])) return Number(openings[month]);
+  return getClosingKmBefore(vehicle, `${month}-01`);
 };
+const getStarting = (vehicle, date, opening) => {
+  const previous = getClosingKmBefore(vehicle, date, `${date.slice(0, 7)}-01`);
+  return previous !== "" ? previous : opening;
+};
+const getMonthOpenKmForDate = (vehicle, dateValue) => getOpening(vehicle, dateValue, normalizeMonthlyOpenKmLogs(vehicle));
 const normalizeDailyKmLogs = (vehicle) => {
   const rawLogs = vehicle?.dailyKmLogs;
   let logs = {};
@@ -251,40 +246,9 @@ const getVehicleForSelectedDate = (vehicle, dateValue) => {
   const selectedLoadIdle = hasSelectedLoadIdle
     ? String(dailyLoadIdleLogs[selectedDateKey] || "")
     : fallbackLoadIdle;
-  let selectedStartingKm = Number(vehicle?.startingKm || 0);
-  let selectedClosingKm = hasSelectedDateLog
-    ? selectedStartingKm + Number(selectedTodayKm || 0)
-    : selectedStartingKm;
-  /*
-    New-day rollover:
-    When the selected date is after the last saved daily-log date,
-    yesterday's closing KM becomes today's starting KM.
-  */
-  if (
-    selectedDateKey &&
-    lastSavedDate &&
-    selectedDateKey > lastSavedDate
-  ) {
-    selectedStartingKm = Number(vehicle?.closingKm || 0);
-    selectedClosingKm = hasSelectedDateLog
-      ? selectedStartingKm + Number(selectedTodayKm || 0)
-      : selectedStartingKm;
-  }
-  // Reopen the latest saved date with its stored KM values.
-  if (selectedDateKey === lastSavedDate) {
-    selectedStartingKm = Number(vehicle?.startingKm || 0);
-    selectedClosingKm = hasSelectedDateLog
-      ? Number(vehicle?.closingKm || 0)
-      : selectedStartingKm;
-  }
-  const previousClosing = getClosingKmBefore(vehicle, selectedDateKey);
-  const savedStarting = vehicle.dailyStartingKmLogs?.[selectedDateKey];
-  const savedClosing = vehicle.dailyClosingKmLogs?.[selectedDateKey];
-  if (selectedDateKey && selectedDateKey !== lastSavedDate) {
-    if (savedStarting != null) selectedStartingKm = Number(savedStarting);
-    else if (previousClosing !== "") selectedStartingKm = previousClosing;
-    selectedClosingKm = savedClosing != null ? Number(savedClosing) : selectedStartingKm + selectedTodayKm;
-  }
+  const opening = getMonthOpenKmForDate(vehicle, selectedDateKey);
+  const selectedStartingKm = getStarting(vehicle, selectedDateKey, opening);
+  const selectedClosingKm = selectedStartingKm === "" ? "" : Number(selectedStartingKm) + selectedTodayKm;
   const monthlyOpenKmLogs = normalizeMonthlyOpenKmLogs(vehicle);
   const selectedMonthKey = getMonthKey(dateValue);
   const hasMonthOpenKm = Object.prototype.hasOwnProperty.call(
@@ -300,6 +264,8 @@ const getVehicleForSelectedDate = (vehicle, dateValue) => {
     monthlyKm: getMonthlyKmForDate(vehicle, dateValue),
     // Load / Idle value belonging only to the selected date.
     loadIdle: selectedLoadIdle,
+    attendance: kmObject(vehicle.dailyAttendanceLogs)[selectedDateKey] || (lastSavedDate === selectedDateKey ? vehicle.attendance : "") || "Not Recorded",
+    absentRemarks: kmObject(vehicle.dailyAbsentRemarksLogs)[selectedDateKey] || "",
     dailyKmLogs,
     dailyLoadIdleLogs,
     monthlyOpenKmLogs,
@@ -626,7 +592,8 @@ const Dailylog = () => {
     "Monthly KM": displayKm(vehicle.monthlyKm),
     "Load / Idle": vehicle.loadIdle || "-",
     "Vehicle Status": getVehicleStatus(vehicle),
-    Attendance: vehicle.attendance || "Present",
+    Attendance: vehicle.attendance || "Not Recorded",
+    "Absent Remarks": vehicle.absentRemarks || "-",
   }));
   const createFileName = (extension) => {
     const safeSite = (selectedSite || "All-Sites").replace(
@@ -637,7 +604,7 @@ const Dailylog = () => {
   };
   const downloadExcel = () => {
     const worksheet = XLSX.utils.json_to_sheet(exportRows);
-    worksheet["!cols"] = Array(14).fill({
+    worksheet["!cols"] = Array(15).fill({
       wch: 18,
     });
     const workbook = XLSX.utils.book_new();
@@ -682,6 +649,7 @@ const Dailylog = () => {
           "Load / Idle",
           "Vehicle Status",
           "Attendance",
+          "Absent Remarks",
         ],
       ],
       body: exportRows.map((row) => Object.values(row)),
@@ -726,8 +694,8 @@ const Dailylog = () => {
         monthOpenKm: vehicle.monthOpenKm,
         _editingMonthOpenKm: false,
         _initialMonthOpenKm: vehicle.monthOpenKm,
-        startingKm: zeroToEmpty(vehicle.startingKm),
-        closingKm: zeroToEmpty(vehicle.closingKm),
+        startingKm: vehicle.startingKm,
+        closingKm: vehicle.closingKm,
         todayKm:
           vehicle.todayKm === "" ||
           vehicle.todayKm === null ||
@@ -737,7 +705,8 @@ const Dailylog = () => {
         monthlyKm: zeroToEmpty(vehicle.monthlyKm),
         loadIdle: vehicle.loadIdle ?? "",
         vehicleStatus: getVehicleStatus(vehicle),
-        attendance: vehicle.attendance || "Present",
+        attendance: vehicle.attendance === "Absent" ? "Absent" : "Present",
+        absentRemarks: vehicle.absentRemarks || "",
         _dailyKmLogs: normalizeDailyKmLogs(vehicle),
         _monthlyOpenKmLogs: normalizeMonthlyOpenKmLogs(vehicle),
         _hasMonthOpenKm: Boolean(vehicle.hasMonthOpenKm),
@@ -746,6 +715,7 @@ const Dailylog = () => {
     setShowBulkEdit(true);
   };
   const handleBulkChange = (rowIndex, field, value) => {
+    if (!["monthOpenKm", "todayKm", "loadIdle", "vehicleStatus", "attendance", "absentRemarks"].includes(field)) return;
     const numericFields = [
       "monthOpenKm",
       "startingKm",
@@ -772,6 +742,7 @@ const Dailylog = () => {
               ? value.replace(/[^a-zA-Z0-9/]/g, "").toUpperCase()
               : value,
         };
+        if (field === "attendance" && value !== "Absent") updatedRow.absentRemarks = "";
         if (field === "monthOpenKm") {
           const monthKey = getMonthKey(selectedDate);
           const updatedMonthlyOpenKmLogs = {
@@ -784,10 +755,11 @@ const Dailylog = () => {
           }
           updatedRow._monthlyOpenKmLogs = updatedMonthlyOpenKmLogs;
         }
-        if (field === "todayKm" || field === "startingKm") {
-          const startingKm = emptyToZero(updatedRow.startingKm);
+        if (field === "todayKm" || field === "monthOpenKm") {
+          const startingKm = getStarting(updatedRow, selectedDate, validOpening(updatedRow.monthOpenKm) ? Number(updatedRow.monthOpenKm) : "");
+          updatedRow.startingKm = startingKm;
           const todayKm = emptyToZero(updatedRow.todayKm);
-          const closingKm = startingKm + todayKm;
+          const closingKm = startingKm === "" ? "" : Number(startingKm) + todayKm;
           const updatedLogs = {
             ...(updatedRow._dailyKmLogs || {}),
           };
@@ -823,6 +795,10 @@ const Dailylog = () => {
     return;
   }
   for (const row of bulkRows) {
+    if (row.attendance === "Absent" && !String(row.absentRemarks || "").trim()) {
+      setBulkError(`Enter absent remarks for ${row.vehicleNumber}.`);
+      return;
+    }
     if ((row._editingMonthOpenKm || row.monthOpenKm !== "") &&
         (String(row.monthOpenKm ?? "").trim() === "" ||
          !Number.isFinite(Number(row.monthOpenKm)) ||
@@ -831,6 +807,10 @@ const Dailylog = () => {
       return;
     }
 
+    if (Number(row.todayKm || 0) > 0 && row.startingKm === "") {
+      setBulkError(`Enter Month Open KM for ${row.vehicleNumber} first.`);
+      return;
+    }
     const vehicleId = row.id ?? row._id;
     if (!vehicleId) {
       setBulkError(
@@ -927,6 +907,7 @@ const Dailylog = () => {
           row.loadIdle?.trim() || "",
         attendance:
           row.attendance || "Present",
+        absentRemarks: row.attendance === "Absent" ? String(row.absentRemarks || "").trim() : "",
         diesel:
           row.diesel === "" ||
           row.diesel === null ||
@@ -979,6 +960,10 @@ const Dailylog = () => {
         return updatedVehicle || vehicle;
       })
     );
+    if (response.data?.skippedCount > 0) {
+      setBulkError("Some rows were not saved: " + (response.data.skippedRows || []).map(row => `${row.id}: ${row.reason}`).join("; "));
+      return;
+    }
     setShowBulkEdit(false);
     setBulkRows([]);
     setBulkError("");
@@ -1362,10 +1347,10 @@ const Dailylog = () => {
             </div>
             <div className="daily-absent-table-wrap">
               <table className="daily-absent-table">
-                <thead><tr>{["Sr. No.", "Vehicle Number", "Vehicle Type", "Site", "Driver", "Driver Number", "Attendance"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
+                <thead><tr>{["Sr. No.", "Vehicle Number", "Vehicle Type", "Site", "Driver", "Driver Number", "Attendance", "Absent Remarks"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
                 <tbody>{absentRows.length ? absentRows.map((vehicle, index) => (
-                  <tr key={getVehicleId(vehicle)}><td>{index + 1}</td><td>{vehicle.vehicleNumber || "-"}</td><td>{vehicle.vehicleType || "-"}</td><td>{vehicle.siteName || "-"}</td><td>{vehicle.driverName || "-"}</td><td>{vehicle.driverNumber || "-"}</td><td><span className="absent-badge">Absent</span></td></tr>
-                )) : <tr><td colSpan={7}>No absent vehicles found.</td></tr>}</tbody>
+                  <tr key={getVehicleId(vehicle)}><td>{index + 1}</td><td>{vehicle.vehicleNumber || "-"}</td><td>{vehicle.vehicleType || "-"}</td><td>{vehicle.siteName || "-"}</td><td>{vehicle.driverName || "-"}</td><td>{vehicle.driverNumber || "-"}</td><td><span className="absent-badge">Absent</span></td><td>{vehicle.absentRemarks || "Not recorded"}</td></tr>
+                )) : <tr><td colSpan={8}>No absent vehicles found.</td></tr>}</tbody>
               </table>
             </div>
           </section>
@@ -1430,6 +1415,7 @@ const Dailylog = () => {
                     <th>Load / Idle</th>
                     <th>Vehicle Status</th>
                     <th>Attendance</th>
+                    <th className="absent-remarks-column">Absent Remarks</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1440,65 +1426,35 @@ const Dailylog = () => {
                         <input
                           type="text"
                           value={row.vehicleNumber}
-                          onChange={(event) =>
-                            handleBulkChange(
-                              rowIndex,
-                              "vehicleNumber",
-                              event.target.value
-                            )
-                          }
+                          readOnly
                         />
                       </td>
                       <td>
                         <input
                           type="text"
                           value={row.driverNumber}
-                          onChange={(event) =>
-                            handleBulkChange(
-                              rowIndex,
-                              "driverNumber",
-                              event.target.value
-                            )
-                          }
+                          readOnly
                         />
                       </td>
                       <td>
                         <input
                           type="text"
                           value={row.vendorName}
-                          onChange={(event) =>
-                            handleBulkChange(
-                              rowIndex,
-                              "vendorName",
-                              event.target.value
-                            )
-                          }
+                          readOnly
                         />
                       </td>
                       <td>
                         <input
                           type="text"
                           value={row.vehicleType}
-                          onChange={(event) =>
-                            handleBulkChange(
-                              rowIndex,
-                              "vehicleType",
-                              event.target.value
-                            )
-                          }
+                          readOnly
                         />
                       </td>
                       <td>
                         <input
                           type="text"
                           value={row.siteName}
-                          onChange={(event) =>
-                            handleBulkChange(
-                              rowIndex,
-                              "siteName",
-                              event.target.value
-                            )
-                          }
+                          readOnly
                         />
                       </td>
                       <td>
@@ -1538,13 +1494,7 @@ const Dailylog = () => {
                           inputMode="decimal"
                           placeholder="-"
                           value={row.startingKm}
-                          onChange={(event) =>
-                            handleBulkChange(
-                              rowIndex,
-                              "startingKm",
-                              event.target.value
-                            )
-                          }
+                          readOnly
                         />
                       </td>
                       <td>
@@ -1629,6 +1579,13 @@ const Dailylog = () => {
                           <option value="Present">Present</option>
                           <option value="Absent">Absent</option>
                         </select>
+                      </td>
+                      <td className="absent-remarks-column">
+                        <input type="text" value={row.absentRemarks || ""}
+                          disabled={savingBulk || row.attendance !== "Absent"}
+                          required={row.attendance === "Absent"}
+                          placeholder={row.attendance === "Absent" ? "Enter absence reason" : "Not applicable"}
+                          onChange={event => handleBulkChange(rowIndex, "absentRemarks", event.target.value)} />
                       </td>
                     </tr>
                   ))}

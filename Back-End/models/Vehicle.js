@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-
 const optionalText = { type: String, trim: true, default: "" };
 const optionalEmail = {
   type: String,
@@ -8,7 +7,6 @@ const optionalEmail = {
   default: "",
 };
 const STATUS_OPTIONS = ["Active", "Maintenance", "Under Induction", "Released"];
-
 const vehicleSchema = new mongoose.Schema(
   {
     id: { type: Number, required: true, unique: true, index: true },
@@ -26,53 +24,46 @@ const vehicleSchema = new mongoose.Schema(
       default: "Active",
       trim: true,
     },
-
-    // General information
     vehicleType: optionalText,
     vehicleModel: optionalText,
     manufacturingYear: optionalText,
     dieselScope: optionalText,
     vendorName: optionalText,
     vendorContact: optionalText,
-    vendorEmail: optionalEmail,
     hireAmount: optionalText,
     period: optionalText,
     transportProvider: optionalText,
-
-    // Logistics and customer
     vehicleInDate: optionalText,
     vehicleOutDate: optionalText,
     customerName: optionalText,
     siteName: optionalText,
-    customerEmail: optionalEmail,
-
-    // Driver and additional notes
     driverName: optionalText,
     driverNumber: optionalText,
     remarks: optionalText,
-    activeStatus: { type: Boolean, default: true },
-
-    // Existing daily logs (preserved)
+    loadIdle: optionalText,
+    dailyLogDate: optionalText,
+    vendorEmail: optionalEmail,
+    customerEmail: optionalEmail,
     startingKm: { type: Number, default: 0 },
     closingKm: { type: Number, default: 0 },
     todayKm: { type: Number, default: 0 },
     monthlyKm: { type: Number, default: 0 },
-    monthOpenKm: { type: mongoose.Schema.Types.Mixed, default: "" },
-    loadIdle: optionalText,
-    attendance: { type: String, trim: true, default: "Present" },
-    vehicleStatus: { type: String, trim: true, default: "Active" },
     diesel: { type: Number, default: 0 },
     dieselConsumption: { type: Number, default: 0 },
+    activeStatus: { type: Boolean, default: true },
+    monthOpenKm: { type: mongoose.Schema.Types.Mixed, default: "" },
+    attendance: { type: String, trim: true, default: "Present" },
+    vehicleStatus: { type: String, trim: true, default: "Active" },
     dailyKmLogs: { type: Map, of: Number, default: {} },
     dailyStartingKmLogs: { type: Map, of: Number, default: {} },
     dailyClosingKmLogs: { type: Map, of: Number, default: {} },
-    dailyLoadIdleLogs: { type: Map, of: String, default: {} },
-    dailyVehicleStatusLogs: { type: Map, of: String, default: {} },
-    dailyAttendanceLogs: { type: Map, of: String, default: {} },
     dailyDieselLogs: { type: Map, of: Number, default: {} },
     dailyDieselConsumptionLogs: { type: Map, of: Number, default: {} },
     monthlyOpenKmLogs: { type: Map, of: Number, default: {} },
-    dailyLogDate: optionalText,
+    dailyLoadIdleLogs: { type: Map, of: String, default: {} },
+    dailyVehicleStatusLogs: { type: Map, of: String, default: {} },
+    dailyAttendanceLogs: { type: Map, of: String, default: {} },
+    dailyAbsentRemarksLogs: { type: Map, of: String, default: {} },
   },
   {
     timestamps: true,
@@ -88,14 +79,12 @@ const vehicleSchema = new mongoose.Schema(
     toObject: { virtuals: true },
   },
 );
-
 vehicleSchema.pre("validate", function () {
-  if (this.vehicleNumber) {
+  if (this.vehicleNumber)
     this.vehicleNumber = String(this.vehicleNumber)
       .trim()
       .replace(/\s+/g, "")
       .toUpperCase();
-  }
   const normalized = String(this.status || "")
     .trim()
     .toLowerCase();
@@ -106,8 +95,6 @@ vehicleSchema.pre("validate", function () {
   if (normalized === "underinduction") this.status = "Under Induction";
   this.activeStatus = this.status === "Active";
 });
-
-// Keep the existing Vehicle.js filename so no new module files are needed.
 module.exports =
   mongoose.models.IntercartingVehicle ||
   mongoose.model("IntercartingVehicle", vehicleSchema);

@@ -96,6 +96,45 @@ const mapToObject = (value) => {
   return {};
 };
 
+const kmObject = (value) =>
+  value instanceof Map ? Object.fromEntries(value) : { ...(value || {}) };
+const validReading = (value) =>
+  value !== "" &&
+  value != null &&
+  Number.isFinite(Number(value)) &&
+  Number(value) > 0;
+const validOpening = (value) =>
+  value !== "" &&
+  value != null &&
+  Number.isFinite(Number(value)) &&
+  Number(value) >= 0;
+const getClosingKmBefore = (vehicle, cutoff, lower = "") => {
+  const logs = kmObject(vehicle.dailyClosingKmLogs);
+  const last = String(vehicle.dailyLogDate || "").slice(0, 10);
+  if (last && !validReading(logs[last]) && validReading(vehicle.closingKm))
+    logs[last] = vehicle.closingKm;
+  const date = Object.keys(logs)
+    .filter(
+      (key) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(key) &&
+        key < cutoff &&
+        key >= lower &&
+        validReading(logs[key]),
+    )
+    .sort()
+    .pop();
+  return date ? Number(logs[date]) : "";
+};
+const getOpening = (vehicle, date, openings) => {
+  const month = date.slice(0, 7);
+  if (validOpening(openings[month])) return Number(openings[month]);
+  return getClosingKmBefore(vehicle, `${month}-01`);
+};
+const getStarting = (vehicle, date, opening) => {
+  const previous = getClosingKmBefore(vehicle, date, `${date.slice(0, 7)}-01`);
+  return previous !== "" ? previous : opening;
+};
+
 const isValidNumericId = (value) => Number.isInteger(value) && value > 0;
 
 const isValidDateKey = (value) =>
@@ -197,12 +236,10 @@ const addVehicle = async (req, res) => {
       req.body.status ?? "Active",
     );
     if (!normalizedStatus) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: `Status must be one of: ${VALID_VEHICLE_STATUSES.join(", ")}.`,
-        });
+      return res.status(400).json({
+        success: false,
+        message: `Status must be one of: ${VALID_VEHICLE_STATUSES.join(", ")}.`,
+      });
     }
     const vehicleNumber = formatVehicleNumber(req.body.vehicleNumber);
 
@@ -331,12 +368,10 @@ const updateVehicle = async (req, res) => {
       req.body.status ?? currentVehicle.status,
     );
     if (!normalizedStatus) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: `Status must be one of: ${VALID_VEHICLE_STATUSES.join(", ")}.`,
-        });
+      return res.status(400).json({
+        success: false,
+        message: `Status must be one of: ${VALID_VEHICLE_STATUSES.join(", ")}.`,
+      });
     }
 
     const vehicleNumber = formatVehicleNumber(
@@ -543,6 +578,19 @@ const bulkUpdateDailyLog = async (req, res) => {
       });
     }
 
+    for (const row of incomingRows) {
+      if (
+        !["Present", "Absent"].includes(row.attendance) ||
+        (row.attendance === "Absent" && !toTrimmedString(row.absentRemarks))
+      ) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: `Valid attendance and absent remarks required for vehicle ${row.id}.`,
+          });
+      }
+    }
     const monthKey = selectedDate.slice(0, 7);
 
     const updatedVehicles = [];
@@ -593,6 +641,9 @@ const bulkUpdateDailyLog = async (req, res) => {
         existingVehicle.dailyAttendanceLogs,
       );
 
+      const dailyAbsentRemarksLogs = mapToObject(
+        existingVehicle.dailyAbsentRemarksLogs,
+      );
       const dailyDieselLogs = mapToObject(existingVehicle.dailyDieselLogs);
 
       const dailyDieselConsumptionLogs = mapToObject(
@@ -601,10 +652,45 @@ const bulkUpdateDailyLog = async (req, res) => {
 
       const monthlyOpenKmLogs = mapToObject(existingVehicle.monthlyOpenKmLogs);
 
+      const legacyDate = String(existingVehicle.dailyLogDate || "").slice(
+        0,
+        10,
+      );
+      const legacyMonth = legacyDate.slice(0, 7);
+      if (
+        legacyMonth &&
+        !validOpening(monthlyOpenKmLogs[legacyMonth]) &&
+        validReading(existingVehicle.monthOpenKm)
+      ) {
+        monthlyOpenKmLogs[legacyMonth] = Number(existingVehicle.monthOpenKm);
+      }
+      if (
+        validOpening(row.monthOpenKm) &&
+        (row.monthOpenKmCorrection === true ||
+          !validOpening(monthlyOpenKmLogs[monthKey]))
+      ) {
+        monthlyOpenKmLogs[monthKey] = Number(row.monthOpenKm);
+      }
+      const opening = getOpening(
+        existingVehicle,
+        selectedDate,
+        monthlyOpenKmLogs,
+      );
+      if (opening !== "") monthlyOpenKmLogs[monthKey] = opening;
       const todayKm = toFiniteNumber(row.todayKm, 0);
-
-      const startingKm = toFiniteNumber(row.startingKm, 0);
-
+      const automaticStart = getStarting(
+        existingVehicle,
+        selectedDate,
+        opening,
+      );
+      if (todayKm < 0 || (automaticStart === "" && todayKm > 0)) {
+        skippedRows.push({
+          id: vehicleId,
+          reason: "Enter a valid opening KM and non-negative Today KM.",
+        });
+        continue;
+      }
+      const startingKm = automaticStart === "" ? 0 : automaticStart;
       const closingKm = startingKm + todayKm;
 
       const diesel = toFiniteNumber(row.diesel, 0);
@@ -637,22 +723,19 @@ const bulkUpdateDailyLog = async (req, res) => {
 
       dailyVehicleStatusLogs[selectedDate] = vehicleStatus;
 
+      if (
+        legacyDate &&
+        !dailyAttendanceLogs[legacyDate] &&
+        existingVehicle.attendance
+      )
+        dailyAttendanceLogs[legacyDate] = existingVehicle.attendance;
       dailyAttendanceLogs[selectedDate] = attendance;
+      dailyAbsentRemarksLogs[selectedDate] =
+        attendance === "Absent" ? toTrimmedString(row.absentRemarks) : "";
 
       dailyDieselLogs[selectedDate] = diesel;
 
       dailyDieselConsumptionLogs[selectedDate] = dieselConsumption;
-
-      if (
-        row.monthOpenKm !== "" &&
-        row.monthOpenKm !== null &&
-        row.monthOpenKm !== undefined
-      ) {
-        monthlyOpenKmLogs[monthKey] = toFiniteNumber(
-          row.monthOpenKm,
-          monthlyOpenKmLogs[monthKey] ?? 0,
-        );
-      }
 
       const monthlyKm = Object.entries(dailyKmLogs).reduce(
         (total, [date, km]) => {
@@ -671,8 +754,7 @@ const bulkUpdateDailyLog = async (req, res) => {
         todayKm,
         monthlyKm,
 
-        monthOpenKm:
-          monthlyOpenKmLogs[monthKey] ?? existingVehicle.monthOpenKm ?? "",
+        monthOpenKm: monthlyOpenKmLogs[monthKey] ?? "",
 
         loadIdle,
         attendance,
@@ -686,6 +768,7 @@ const bulkUpdateDailyLog = async (req, res) => {
         dailyLoadIdleLogs,
         dailyVehicleStatusLogs,
         dailyAttendanceLogs,
+        dailyAbsentRemarksLogs,
         dailyDieselLogs,
         dailyDieselConsumptionLogs,
         monthlyOpenKmLogs,
@@ -693,24 +776,22 @@ const bulkUpdateDailyLog = async (req, res) => {
         dailyLogDate: selectedDate,
       };
 
-      if (row.vehicleNumber !== undefined) {
-        updateData.vehicleNumber = formatVehicleNumber(row.vehicleNumber);
-      }
-
-      if (row.siteName !== undefined) {
-        updateData.siteName = toTrimmedString(row.siteName);
-      }
-
-      if (row.driverNumber !== undefined) {
-        updateData.driverNumber = toTrimmedString(row.driverNumber);
-      }
-
-      if (row.transportProvider !== undefined) {
-        updateData.transportProvider = toTrimmedString(row.transportProvider);
-      }
-
-      if (row.vehicleType !== undefined) {
-        updateData.vehicleType = toTrimmedString(row.vehicleType);
+      if (legacyDate && selectedDate < legacyDate) {
+        for (const field of [
+          "startingKm",
+          "closingKm",
+          "todayKm",
+          "monthlyKm",
+          "monthOpenKm",
+          "loadIdle",
+          "attendance",
+          "vehicleStatus",
+          "diesel",
+          "dieselConsumption",
+          "dailyLogDate",
+        ]) {
+          delete updateData[field];
+        }
       }
 
       const updatedVehicle = await Vehicle.findOneAndUpdate(

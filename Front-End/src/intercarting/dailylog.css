@@ -1613,3 +1613,7 @@ body.daily-modal-open {
   background: #d8f1ef;
   color: #07364a;
 }
+.bulk-edit-table .absent-remarks-column { width: 260px; min-width: 260px; }
+.bulk-edit-table { min-width: 2360px; }
+.bulk-edit-table input[readonly], .bulk-edit-table input:disabled { background: #eff4f5; color: #607d8b; cursor: default; }
+.daily-absent-table td:last-child { white-space: normal; overflow-wrap: anywhere; min-width: 180px; }
