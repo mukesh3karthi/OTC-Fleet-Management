@@ -182,7 +182,8 @@ const movementSheetDetails = (order, v) => {
     const n = Number(value);
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
-  const total = [v.totalKm, requirement?.distance, order.totalKm, order.distance, order.totalKM, order.totalDistanceKm, order.routeDistance, order.distanceKm, order.orderFinalization?.distance, order.enquiryDetails?.distance].map(km).find(n => n !== null && n > 0);
+  const request = linkedRecord(order.projectVehicleAllocationRequests, v.confirmationId, "confirmationId");
+  const total = km(request?.totalKm) ?? km(v.totalKm);
   const distances = entries.map(e => km(e.runningKm)).filter(n => n !== null);
   const running = distances.length ? distances.reduce((sum, n) => sum + n, 0) : km(latest.runningKm);
   const format = n => n == null ? "—" : Number(n.toFixed(2));

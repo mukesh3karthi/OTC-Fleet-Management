@@ -377,6 +377,7 @@ const Dailylog = () => {
   const [showSiteDropdown, setShowSiteDropdown] = useState(false);
   const [downloadType, setDownloadType] = useState(null);
   const [showBulkEdit, setShowBulkEdit] = useState(false);
+  const [showAbsent, setShowAbsent] = useState(false);
   const [bulkRows, setBulkRows] = useState([]);
   const [savingBulk, setSavingBulk] = useState(false);
   const [bulkError, setBulkError] = useState("");
@@ -457,6 +458,7 @@ const Dailylog = () => {
       if (showBulkEdit && !savingBulk) {
         setShowBulkEdit(false);
       }
+      setShowAbsent(false);
       if (downloadType) {
         setDownloadType(null);
       }
@@ -467,7 +469,7 @@ const Dailylog = () => {
     };
   }, [showBulkEdit, savingBulk, downloadType]);
   useEffect(() => {
-    const modalIsOpen = showBulkEdit || Boolean(downloadType);
+    const modalIsOpen = showBulkEdit || Boolean(downloadType) || showAbsent;
     document.documentElement.classList.toggle(
       "daily-modal-open",
       modalIsOpen
@@ -480,7 +482,7 @@ const Dailylog = () => {
       document.documentElement.classList.remove("daily-modal-open");
       document.body.classList.remove("daily-modal-open");
     };
-  }, [showBulkEdit, downloadType]);
+  }, [showBulkEdit, downloadType, showAbsent]);
   const sites = useMemo(() => {
     return [
       ...new Set(
@@ -574,9 +576,10 @@ const Dailylog = () => {
   const inactiveVehicles = filteredVehicles.filter(
     (vehicle) => getVehicleStatus(vehicle) === "Inactive"
   ).length;
-  const absentVehicles = filteredVehicles.filter(
+  const absentRows = filteredVehicles.filter(
     (vehicle) => normalizeText(vehicle.attendance) === "absent"
-  ).length;
+  );
+  const absentVehicles = absentRows.length;
   const totalDistance = filteredVehicles.reduce(
     (sum, vehicle) => sum + Number(vehicle.todayKm || 0),
     0
@@ -697,7 +700,8 @@ const Dailylog = () => {
         vendorName: vehicle.vendorName ?? "",
         vehicleType: vehicle.vehicleType ?? "",
         siteName: vehicle.siteName ?? "",
-        monthOpenKm: zeroToEmpty(vehicle.monthOpenKm),
+        monthOpenKm: vehicle.hasMonthOpenKm ? vehicle.monthOpenKm : zeroToEmpty(vehicle.monthOpenKm),
+        _editingMonthOpenKm: false,
         startingKm: zeroToEmpty(vehicle.startingKm),
         closingKm: zeroToEmpty(vehicle.closingKm),
         todayKm:
@@ -795,6 +799,14 @@ const Dailylog = () => {
     return;
   }
   for (const row of bulkRows) {
+    if ((row._editingMonthOpenKm || row.monthOpenKm !== "") &&
+        (String(row.monthOpenKm ?? "").trim() === "" ||
+         !Number.isFinite(Number(row.monthOpenKm)) ||
+         Number(row.monthOpenKm) < 0)) {
+      setBulkError(`Enter a valid non-negative Month Open KM for ${row.vehicleNumber}.`);
+      return;
+    }
+
     const vehicleId = row.id ?? row._id;
     if (!vehicleId) {
       setBulkError(
@@ -1130,10 +1142,10 @@ const Dailylog = () => {
           <i className="status-dot inactive-dot" />
           Inactive: <strong>{inactiveVehicles}</strong>
         </span>
-        <span>
+        <button type="button" className="daily-absent-trigger" onClick={() => setShowAbsent(true)} aria-haspopup="dialog">
           <i className="status-dot inactive-dot" />
           Absent: <strong>{absentVehicles}</strong>
-        </span>
+        </button>
       </div>
       </div>
       <div className="daily-log-information">
@@ -1316,6 +1328,24 @@ const Dailylog = () => {
           </div>
         </div>
       )}
+      {showAbsent && (
+        <div className="bulk-edit-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAbsent(false); }}>
+          <section className="daily-absent-modal" role="dialog" aria-modal="true" aria-labelledby="daily-absent-title">
+            <div className="bulk-edit-header">
+              <div><h2 id="daily-absent-title">Absent Vehicle Details</h2><p>{formatSelectedDate(selectedDate)} · {selectedSite || "All Sites"} · {absentVehicles} absent vehicles</p></div>
+              <button type="button" autoFocus aria-label="Close absent vehicle details" onClick={() => setShowAbsent(false)}><X size={18} /></button>
+            </div>
+            <div className="daily-absent-table-wrap">
+              <table className="daily-absent-table">
+                <thead><tr>{["Sr. No.", "Vehicle Number", "Vehicle Type", "Site", "Driver", "Driver Number", "Attendance"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
+                <tbody>{absentRows.length ? absentRows.map((vehicle, index) => (
+                  <tr key={getVehicleId(vehicle)}><td>{index + 1}</td><td>{vehicle.vehicleNumber || "-"}</td><td>{vehicle.vehicleType || "-"}</td><td>{vehicle.siteName || "-"}</td><td>{vehicle.driverName || "-"}</td><td>{vehicle.driverNumber || "-"}</td><td><span className="absent-badge">Absent</span></td></tr>
+                )) : <tr><td colSpan={7}>No absent vehicles found.</td></tr>}</tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
       {showBulkEdit && (
         <div
           className="bulk-edit-overlay"
@@ -1345,7 +1375,7 @@ const Dailylog = () => {
                   {" · "}
                   {bulkRows.length} vehicles
                   {" · "}
-                  Month Open KM can be entered only once per month
+                  Saved Month Open KM can be corrected using the pencil icon
                 </p>
               </div>
               <button
@@ -1447,25 +1477,35 @@ const Dailylog = () => {
                         />
                       </td>
                       <td>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          placeholder="-"
-                          value={row.monthOpenKm}
-                          readOnly={row._hasMonthOpenKm}
-                          title={
-                            row._hasMonthOpenKm
-                              ? "Month Open KM is already saved for this month"
-                              : "Enter Month Open KM once for this month"
-                          }
-                          onChange={(event) =>
-                            handleBulkChange(
-                              rowIndex,
-                              "monthOpenKm",
-                              event.target.value
-                            )
-                          }
-                        />
+                        <div className="daily-month-km-edit">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            placeholder="-"
+                            value={row.monthOpenKm}
+                            readOnly={row._hasMonthOpenKm && !row._editingMonthOpenKm}
+                            disabled={savingBulk}
+                            title="Month Open KM for the selected month"
+                            onChange={(event) =>
+                              handleBulkChange(rowIndex, "monthOpenKm", event.target.value)
+                            }
+                          />
+                          {row._hasMonthOpenKm && !row._editingMonthOpenKm && (
+                            <button
+                              type="button"
+                              title="Correct Month Open KM"
+                              aria-label={`Correct Month Open KM for ${row.vehicleNumber}`}
+                              disabled={savingBulk}
+                              onClick={() => setBulkRows(previous =>
+                                previous.map((item, index) => index === rowIndex
+                                  ? { ...item, _editingMonthOpenKm: true }
+                                  : item)
+                              )}
+                            >
+                              <Pencil size={14} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <input

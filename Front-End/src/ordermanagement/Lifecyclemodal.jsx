@@ -6446,7 +6446,7 @@ const Lifecyclemodal = ({
                                               materialType:
                                                 requirement.materialType,
                                               setQty: Number(requirement.setQty || 0),
-                                              bulk: { origin: "", destination: "", placementDate: "", setNumber: "" },
+                                              bulk: { origin: "", destination: "", placementDate: "", setNumber: "", totalKm: "" },
                                               selected: Array.from({ length: count }, (_, i) => i),
                                               vehicles: Array.from(
                                                 { length: count },
@@ -6592,10 +6592,11 @@ const Lifecyclemodal = ({
                                   </select>
                                 </label>
                               )}
-                              {[["origin", "Origin"], ["destination", "Destination"], ["placementDate", "Placement Date"]].map(([field, label]) => (
+                              {[["origin", "Origin"], ["destination", "Destination"], ["placementDate", "Placement Date"], ["totalKm", "Total KM"]].map(([field, label]) => (
                                 <label key={field}>
                                   {label}
-                                  <input type={field === "placementDate" ? "date" : "text"}
+                                  <input type={field === "placementDate" ? "date" : field === "totalKm" ? "number" : "text"}
+                                    min={field === "totalKm" ? 0 : undefined} step={field === "totalKm" ? "any" : undefined}
                                     placeholder={field === "placementDate" ? undefined : `Enter ${label.toLowerCase()}`}
                                     value={placementPopup.bulk[field]}
                                     onChange={(event) => {
@@ -6612,8 +6613,8 @@ const Lifecyclemodal = ({
                                   const checked = event.target.checked;
                                   setPlacementPopup(previous => ({ ...previous, selected: checked ? previous.vehicles.map((_, i) => i) : [] }));
                                 }} /> Select All Vehicles</label>
-                              <button type="button" disabled={!placementPopup.selected.length || !(placementPopup.bulk.setNumber || (placementPopup.bulk.origin.trim() && placementPopup.bulk.destination.trim() && placementPopup.bulk.placementDate))}
-                                onClick={() => setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((vehicle, i) => previous.selected.includes(i) ? { ...vehicle, ...(previous.bulk.origin.trim() && previous.bulk.destination.trim() && previous.bulk.placementDate ? { origin: previous.bulk.origin.trim(), destination: previous.bulk.destination.trim(), placementDate: previous.bulk.placementDate } : {}), ...(previous.bulk.setNumber ? { setNumber: Number(previous.bulk.setNumber) } : {}) } : vehicle) }))}>
+                              <button type="button" disabled={!placementPopup.selected.length || !(placementPopup.bulk.setNumber || (placementPopup.bulk.totalKm !== "" && Number.isFinite(Number(placementPopup.bulk.totalKm)) && Number(placementPopup.bulk.totalKm) >= 0) || (placementPopup.bulk.origin.trim() && placementPopup.bulk.destination.trim() && placementPopup.bulk.placementDate))}
+                                onClick={() => setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((vehicle, i) => previous.selected.includes(i) ? { ...vehicle, ...(previous.bulk.origin.trim() && previous.bulk.destination.trim() && previous.bulk.placementDate ? { origin: previous.bulk.origin.trim(), destination: previous.bulk.destination.trim(), placementDate: previous.bulk.placementDate } : {}), ...(previous.bulk.setNumber ? { setNumber: Number(previous.bulk.setNumber) } : {}), ...(previous.bulk.totalKm !== "" && Number.isFinite(Number(previous.bulk.totalKm)) && Number(previous.bulk.totalKm) >= 0 ? { totalKm: previous.bulk.totalKm } : {}) } : vehicle) }))}>
                                 Apply to Selected ({placementPopup.selected.length})
                               </button>
                             </div>
@@ -6629,6 +6630,7 @@ const Lifecyclemodal = ({
                                     "Origin *",
                                     "Destination *",
                                     "Placement Date *",
+                                    "Total KM",
                                   ].map((label) => (
                                     <th key={label}>{label}</th>
                                   ))}
@@ -6655,6 +6657,7 @@ const Lifecyclemodal = ({
                                         "origin",
                                         "destination",
                                         "placementDate",
+                                        "totalKm",
                                       ].map((field) => (
                                         <td key={field}>
                                           <input
@@ -6665,7 +6668,7 @@ const Lifecyclemodal = ({
                                             type={
                                               field === "placementDate"
                                                 ? "date"
-                                                : "text"
+                                                : field === "totalKm" ? "number" : "text"
                                             }
                                             placeholder={
                                               field === "origin"
@@ -6674,7 +6677,9 @@ const Lifecyclemodal = ({
                                                   ? "Enter destination"
                                                   : undefined
                                             }
-                                            value={vehicle[field] || ""}
+                                            min={field === "totalKm" ? 0 : undefined}
+                                            step={field === "totalKm" ? "any" : undefined}
+                                            value={vehicle[field] ?? ""}
                                             onChange={(event) => {
                                               const value = event.target.value;
                                               setPlacementPopup((previous) => ({
@@ -6726,7 +6731,7 @@ const Lifecyclemodal = ({
                                 (v) =>
                                   !v.origin?.trim() ||
                                   !v.destination?.trim() ||
-                                  !v.placementDate || (Number(placementPopup.setQty) > 0 && (!Number.isInteger(v.setNumber) || v.setNumber < 1 || v.setNumber > Number(placementPopup.setQty))),
+                                  !v.placementDate || (v.totalKm != null && v.totalKm !== "" && (!Number.isFinite(Number(v.totalKm)) || Number(v.totalKm) < 0)) || (Number(placementPopup.setQty) > 0 && (!Number.isInteger(v.setNumber) || v.setNumber < 1 || v.setNumber > Number(placementPopup.setQty))),
                               )}
                               onClick={() => {
                                 const { requirementId, vehicles } =

@@ -4994,7 +4994,8 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
     }
     const vehicleDetails = req.body.vehicles;
     if (!Array.isArray(vehicleDetails) || vehicleDetails.length !== requestedQuantity) return sendError(res, 400, "Provide placement details for every vehicle.");
-    const normalizedVehicles = vehicleDetails.map(v => ({ origin: cleanString(v?.origin), destination: cleanString(v?.destination), placementDate: cleanString(v?.placementDate), setNumber: v?.setNumber == null || v.setNumber === "" ? null : Number(v.setNumber) }));
+    if (vehicleDetails.some(v => v?.totalKm != null && v.totalKm !== "" && (!["number", "string"].includes(typeof v.totalKm) || !String(v.totalKm).trim() || !Number.isFinite(Number(v.totalKm)) || Number(v.totalKm) < 0))) return sendError(res, 400, "Total KM must be a non-negative number.");
+    const normalizedVehicles = vehicleDetails.map(v => ({ origin: cleanString(v?.origin), destination: cleanString(v?.destination), placementDate: cleanString(v?.placementDate), totalKm: toNullableNumber(v?.totalKm), setNumber: v?.setNumber == null || v.setNumber === "" ? null : Number(v.setNumber) }));
     const validPlacementDate = value => { if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const date = new Date(value + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value; };
     if (normalizedVehicles.some(v => !v.origin || !v.destination || !validPlacementDate(v.placementDate))) return sendError(res, 400, "Enter origin, destination and valid placement date for every vehicle.");
     const customerRequiredDate = normalizedVehicles[0]?.placementDate || "";
@@ -5043,6 +5044,7 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
       origin: vehicle.origin,
       destination: vehicle.destination,
       placementDate: vehicle.placementDate,
+      totalKm: vehicle.totalKm,
       customerRequiredDate: vehicle.placementDate,
       customerRequiredTime,
       requestedBy,

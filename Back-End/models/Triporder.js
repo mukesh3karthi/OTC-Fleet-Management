@@ -1739,6 +1739,7 @@ const projectVehicleAllocationRequestSchema = new Schema(
     confirmationId: { type: String, trim: true, default: "" },
     requestedQuantity: { type: Number, required: true, min: 1 },
     // Individual Project Movement vehicle placement details.
+    totalKm: { type: Number, min: 0, default: null },
     origin: { type: String, trim: true, default: "" },
     destination: { type: String, trim: true, default: "" },
     placementDate: { type: String, trim: true, default: "" },

@@ -46,352 +46,351 @@ const Monthlylog = lazy(() => import("./intercarting/Monthlylog"));
 function App() {
   return (
     <Suspense fallback={<div role="status" style={{ padding: 24, textAlign: "center" }}>Loading...</div>}>
-    <Routes>
-      {/* MAIN LOGIN */}
-      <Route path="/" element={<Login />} />
+      <Routes>
+        {/* MAIN LOGIN */}
+        <Route path="/" element={<Login />} />
 
-      {/* DASHBOARD */}
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<DashContent />} />
-      </Route>
-
-      {/* ASSETS */}
-      <Route
-        path="/assets"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
+        {/* DASHBOARD */}
         <Route
-          index
+          path="/dashboard"
           element={
-            <AssetsProtectedRoute>
-              <Assets />
-            </AssetsProtectedRoute>
-          }
-        />
-      </Route>
-
-      {/* TRACKING DASHBOARD */}
-      <Route
-        path="/tracking"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Tracking />} />
-      </Route>
-
-      {/* PROJECT MOVEMENT */}
-      {/* Main login protection only */}
-      <Route
-        path="/project-movement/:id"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<ProjectMovement />} />
-      </Route>
-
-      {/* VEHICLE DETAILS */}
-      <Route
-        path="/vehicle-details/:id"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<VehicleDetails />} />
-      </Route>
-
-      {/* TRIP DETAILS */}
-      <Route
-        path="/trip-details"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route
-          index
-          element={
-            <Trackingprotected>
-              <Tripdetails />
-            </Trackingprotected>
-          }
-        />
-      </Route>
-
-      {/* CRANE VEHICLES */}
-      <Route
-        path="/crane-vehicles/:id"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route
-          index
-          element={
-            <Trackingprotected>
-              <CraneVehicles />
-            </Trackingprotected>
-          }
-        />
-      </Route>
-
-      {/* CRANE VEHICLE MOVEMENT */}
-      <Route
-        path="/crane-vehicles/:id/movement/:allocationId"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route
-          index
-          element={
-            <Trackingprotected>
-              <Tripdetails movementOnly />
-            </Trackingprotected>
-          }
-        />
-      </Route>
-
-      {/* TRACKING INPUT / VEHICLE ALLOCATION */}
-      <Route
-        path="/tracking-input"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route
-          index
-          element={
-            <Trackingprotected>
-              <Trackinginput />
-            </Trackingprotected>
-          }
-        />
-      </Route>
-
-      {/* INBOUND AND OUTBOUND */}
-      <Route
-        path="/inbound-outbound"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<InAndOutBound />} />
-      </Route>
-
-      {/* VEHICLE MAINTENANCE */}
-      <Route
-        path="/vehicle-maintenance"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Vehiclemaintenance />} />
-      </Route>
-
-      {/* WAREHOUSE */}
-      <Route
-        path="/warehouse"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Warehouse />} />
-      </Route>
-
-      {/* DRIVER MANAGEMENT */}
-      <Route
-        path="/driver-management"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<DriverManagement />} />
-      </Route>
-
-      {/* VEHICLE DOCUMENTS */}
-      <Route
-        path="/vehicle-documents"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<VehicleDocuments />} />
-      </Route>
-
-      {/* OWN VEHICLE DASHBOARD */}
-      <Route
-        path="/ownvehicledetaildash"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Ownvehicledash />} />
-
-        <Route
-          path="ownvehicledetails"
-          element={
-            <Ownvehicleprotected>
-              <Ownvehicledetails />
-            </Ownvehicleprotected>
-          }
-        />
-      </Route>
-
-      {/* INTERCARTING DASHBOARD */}
-      <Route
-        path="/intercartingdash"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Intercartingdash />} />
-
-        <Route
-          path="intercarting"
-          element={
-            <Intercartingprotected>
-              <Intercarting />
-            </Intercartingprotected>
-          }
-        />
-
-        <Route
-          path="intercarting/vehicle-details"
-          element={
-            <Intercartingprotected>
-              <Vehicledetails />
-            </Intercartingprotected>
-          }
-        />
-
-        <Route
-          path="intercarting/daily-logs"
-          element={
-            <Intercartingprotected>
-              <Dailylog />
-            </Intercartingprotected>
-          }
-        />
-
-        <Route
-          path="intercarting/monthly-logs"
-          element={
-            <Intercartingprotected>
-              <Monthlylog />
-            </Intercartingprotected>
-          }
-        />
-
-        <Route
-          path="intercarting/intercarting-orders"
-          element={
-            <Intercartingprotected>
-              <Intercartingorder />
-            </Intercartingprotected>
-          }
-        />
-      </Route>
-
-      {/* ORDER MANAGEMENT DASHBOARD */}
-      <Route
-        path="/trip-dashboard"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<TripDashboard />} />
-
-        {/* KEY ACCOUNT - SHARED PROTECTED ROUTE */}
-        <Route
-          path="key-account"
-          element={
-            <KeyaccountProtectedRoute>
-              <Outlet />
-            </KeyaccountProtectedRoute>
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
           }
         >
-          {/* KEY ACCOUNT DASHBOARD */}
-          <Route index element={<KeyAccount />} />
+          <Route index element={<DashContent />} />
+        </Route>
 
-          {/* ORDER LIFECYCLE FULL PAGE */}
+        {/* ASSETS */}
+        <Route
+          path="/assets"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
           <Route
-            path="orders/:orderId"
-            element={<Lifecyclemodal />}
+            index
+            element={
+              <AssetsProtectedRoute>
+                <Assets />
+              </AssetsProtectedRoute>
+            }
           />
         </Route>
 
-        {/* TRAFFIC MANAGEMENT */}
+        {/* TRACKING DASHBOARD */}
         <Route
-          path="traffic-management"
+          path="/tracking"
           element={
-            <TrafficProtectedRoute>
-              <TrafficManagement />
-            </TrafficProtectedRoute>
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
           }
-        />
+        >
+          <Route index element={<Tracking />} />
+        </Route>
 
-        {/* APPROVAL MANAGEMENT */}
+        {/* PROJECT MOVEMENT */}
+        {/* Main login protection only */}
         <Route
-          path="approval-management"
+          path="/project-movement/:id"
           element={
-            <ApprovalProtectedRoute>
-              <Approvalmanagement />
-            </ApprovalProtectedRoute>
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
           }
-        />
-      </Route>
+        >
+          <Route index element={<ProjectMovement />} />
+        </Route>
 
-      <Route path="/trip-dashboard/traffic-management/orders/:orderId" element={
-        <ProtectedRoute><TrafficProtectedRoute><TrafficManagement key="traffic-order" /></TrafficProtectedRoute></ProtectedRoute>
-      } />
-      {/* FALLBACK ROUTE */}
-      <Route
-        path="*"
-        element={<Navigate to="/dashboard" replace />}
-      />
-    </Routes>
+        {/* VEHICLE DETAILS */}
+        <Route
+          path="/vehicle-details/:id"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<VehicleDetails />} />
+        </Route>
+
+        {/* TRIP DETAILS */}
+        <Route
+          path="/trip-details"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route
+            index
+            element={
+              <Trackingprotected>
+                <Tripdetails />
+              </Trackingprotected>
+            }
+          />
+        </Route>
+
+        {/* CRANE VEHICLES */}
+        <Route
+          path="/crane-vehicles/:id"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route
+            index
+            element={
+              <Trackingprotected>
+                <CraneVehicles />
+              </Trackingprotected>
+            }
+          />
+        </Route>
+
+        {/* CRANE VEHICLE MOVEMENT */}
+        <Route
+          path="/crane-vehicles/:id/movement/:allocationId"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route
+            index
+            element={
+              <Trackingprotected>
+                <Tripdetails movementOnly />
+              </Trackingprotected>
+            }
+          />
+        </Route>
+
+        {/* TRACKING INPUT / VEHICLE ALLOCATION */}
+        <Route
+          path="/tracking-input"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route
+            index
+            element={
+              <Trackingprotected>
+                <Trackinginput />
+              </Trackingprotected>
+            }
+          />
+        </Route>
+
+        {/* INBOUND AND OUTBOUND */}
+        <Route
+          path="/inbound-outbound"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<InAndOutBound />} />
+        </Route>
+
+        {/* VEHICLE MAINTENANCE */}
+        <Route
+          path="/vehicle-maintenance"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Vehiclemaintenance />} />
+        </Route>
+
+        {/* WAREHOUSE */}
+        <Route
+          path="/warehouse"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Warehouse />} />
+        </Route>
+
+        {/* DRIVER MANAGEMENT */}
+        <Route
+          path="/driver-management"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<DriverManagement />} />
+        </Route>
+
+        {/* VEHICLE DOCUMENTS */}
+        <Route
+          path="/vehicle-documents"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<VehicleDocuments />} />
+        </Route>
+
+        {/* OWN VEHICLE DASHBOARD */}
+        <Route
+          path="/ownvehicledetaildash"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Ownvehicledash />} />
+
+          <Route
+            path="ownvehicledetails"
+            element={
+              <Ownvehicleprotected>
+                <Ownvehicledetails />
+              </Ownvehicleprotected>
+            }
+          />
+        </Route>
+
+        {/* INTERCARTING DASHBOARD */}
+        <Route
+          path="/intercartingdash"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Intercartingdash />} />
+
+          <Route
+            path="intercarting"
+            element={
+              <Intercartingprotected>
+                <Intercarting />
+              </Intercartingprotected>
+            }
+          />
+
+          <Route
+            path="intercarting/vehicle-details"
+            element={
+              <Intercartingprotected>
+                <Vehicledetails />
+              </Intercartingprotected>
+            }
+          />
+
+          <Route
+            path="intercarting/daily-logs"
+            element={
+              <Intercartingprotected>
+                <Dailylog />
+              </Intercartingprotected>
+            }
+          />
+
+          <Route
+            path="intercarting/monthly-logs"
+            element={
+              <Intercartingprotected>
+                <Monthlylog />
+              </Intercartingprotected>
+            }
+          />
+
+          <Route
+            path="intercarting/intercarting-orders"
+            element={
+              <Intercartingprotected>
+                <Intercartingorder />
+              </Intercartingprotected>
+            }
+          />
+        </Route>
+
+        {/* ORDER MANAGEMENT DASHBOARD */}
+        <Route
+          path="/trip-dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<TripDashboard />} />
+
+          {/* KEY ACCOUNT - SHARED PROTECTED ROUTE */}
+          <Route
+            path="key-account"
+            element={
+              <KeyaccountProtectedRoute>
+                <Outlet />
+              </KeyaccountProtectedRoute>
+            }
+          >
+            {/* KEY ACCOUNT DASHBOARD */}
+            <Route index element={<KeyAccount />} />
+
+            {/* ORDER LIFECYCLE FULL PAGE */}
+            <Route
+              path="orders/:orderId"
+              element={<Lifecyclemodal />}
+            />
+          </Route>
+
+          {/* TRAFFIC MANAGEMENT - SHARED PROTECTED ROUTE */}
+          <Route
+            path="traffic-management"
+            element={<TrafficProtectedRoute />}
+          >
+            <Route index element={<TrafficManagement />} />
+            <Route
+              path="orders/:orderId"
+              element={<TrafficManagement key="traffic-order" />}
+            />
+          </Route>
+
+          {/* APPROVAL MANAGEMENT */}
+          <Route
+            path="approval-management"
+            element={
+              <ApprovalProtectedRoute>
+                <Approvalmanagement />
+              </ApprovalProtectedRoute>
+            }
+          />
+        </Route>
+
+        {/* FALLBACK ROUTE */}
+        <Route
+          path="*"
+          element={<Navigate to="/dashboard" replace />}
+        />
+      </Routes>
     </Suspense>
   );
 }

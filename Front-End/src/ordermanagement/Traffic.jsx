@@ -1489,7 +1489,7 @@ const Traffic = () => {
   /* =========================================================
      UI
   ========================================================= */
-  return (
+  const pageContent = (
     <div className={`traffic-page${orderId ? " traffic-standalone-page" : ""}`}>
       {toast && (
         <div
@@ -3586,5 +3586,6 @@ const Traffic = () => {
         )}
     </div>
   );
+  return orderId ? createPortal(pageContent, document.body) : pageContent;
 };
 export default Traffic;
