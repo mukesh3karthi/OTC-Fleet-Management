@@ -91,11 +91,28 @@ const normalizeMonthlyOpenKmLogs = (vehicle) => {
     ])
   );
 };
+const getClosingKmBefore = (vehicle, cutoff) => {
+  const raw = vehicle?.dailyClosingKmLogs;
+  const logs = raw instanceof Map ? Object.fromEntries(raw) : { ...(raw || {}) };
+  const lastDate = String(vehicle?.dailyLogDate || "").slice(0, 10);
+  const validKm = (value) => value !== "" && value != null &&
+    Number.isFinite(Number(value)) && Number(value) >= 0;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(lastDate) &&
+      !Object.prototype.hasOwnProperty.call(logs, lastDate) && validKm(vehicle.closingKm)) {
+    logs[lastDate] = Number(vehicle.closingKm);
+  }
+  const date = Object.keys(logs).filter((key) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(key) && key < cutoff && validKm(logs[key])
+  ).sort().pop();
+  return date ? Number(logs[date]) : "";
+};
+
 const getMonthOpenKmForDate = (vehicle, dateValue) => {
   const monthKey = String(dateValue || "").slice(0, 7);
   const logs = normalizeMonthlyOpenKmLogs(vehicle);
-  if (!monthKey || !Object.prototype.hasOwnProperty.call(logs, monthKey)) {
-    return "";
+  if (!monthKey) return "";
+  if (!Object.prototype.hasOwnProperty.call(logs, monthKey)) {
+    return getClosingKmBefore(vehicle, `${monthKey}-01`);
   }
   return Number(logs[monthKey] || 0);
 };
@@ -260,6 +277,14 @@ const getVehicleForSelectedDate = (vehicle, dateValue) => {
       ? Number(vehicle?.closingKm || 0)
       : selectedStartingKm;
   }
+  const previousClosing = getClosingKmBefore(vehicle, selectedDateKey);
+  const savedStarting = vehicle.dailyStartingKmLogs?.[selectedDateKey];
+  const savedClosing = vehicle.dailyClosingKmLogs?.[selectedDateKey];
+  if (selectedDateKey && selectedDateKey !== lastSavedDate) {
+    if (savedStarting != null) selectedStartingKm = Number(savedStarting);
+    else if (previousClosing !== "") selectedStartingKm = previousClosing;
+    selectedClosingKm = savedClosing != null ? Number(savedClosing) : selectedStartingKm + selectedTodayKm;
+  }
   const monthlyOpenKmLogs = normalizeMonthlyOpenKmLogs(vehicle);
   const selectedMonthKey = getMonthKey(dateValue);
   const hasMonthOpenKm = Object.prototype.hasOwnProperty.call(
@@ -268,9 +293,7 @@ const getVehicleForSelectedDate = (vehicle, dateValue) => {
   );
   return {
     ...vehicle,
-    monthOpenKm: hasMonthOpenKm
-      ? Number(monthlyOpenKmLogs[selectedMonthKey] || 0)
-      : "",
+    monthOpenKm: getMonthOpenKmForDate(vehicle, dateValue),
     startingKm: selectedStartingKm,
     closingKm: selectedClosingKm,
     todayKm: selectedTodayKm,
@@ -700,8 +723,9 @@ const Dailylog = () => {
         vendorName: vehicle.vendorName ?? "",
         vehicleType: vehicle.vehicleType ?? "",
         siteName: vehicle.siteName ?? "",
-        monthOpenKm: vehicle.hasMonthOpenKm ? vehicle.monthOpenKm : zeroToEmpty(vehicle.monthOpenKm),
+        monthOpenKm: vehicle.monthOpenKm,
         _editingMonthOpenKm: false,
+        _initialMonthOpenKm: vehicle.monthOpenKm,
         startingKm: zeroToEmpty(vehicle.startingKm),
         closingKm: zeroToEmpty(vehicle.closingKm),
         todayKm:
@@ -873,6 +897,7 @@ const Dailylog = () => {
           row.vendorEmail
             ?.trim()
             .toLowerCase() || "",
+        monthOpenKmCorrection: Boolean(row._editingMonthOpenKm || (!row._hasMonthOpenKm && row.monthOpenKm !== row._initialMonthOpenKm && Number(row.monthOpenKm) !== Number(row._initialMonthOpenKm))),
         monthOpenKm:
           row.monthOpenKm === "" ||
           row.monthOpenKm === null ||
