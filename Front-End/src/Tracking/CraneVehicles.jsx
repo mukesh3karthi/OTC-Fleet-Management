@@ -130,12 +130,17 @@ const CraneVehicles = () => {
             vehicle.currentLocation,
             vehicle.location,
           ),
-          displayStatus: firstFilled(
-            vehicle.vehicleStatus,
-            latestTracking(vehicle).status,
-            latestTracking(vehicle).movementStatus,
-            "Active",
-          ),
+          displayStatus: (() => {
+            const loading = String(latestMovement.loading?.status || vehicle.loading?.status || "").toLowerCase();
+            const unloading = String(latestMovement.unloading?.status || vehicle.unloading?.status || "").toLowerCase();
+            const status = firstFilled(latestMovement.history?.at(-1)?.status, latestMovement.status, latestMovement.movementStatus, latestTracking(vehicle).status, latestTracking(vehicle).movementStatus, vehicle.status, vehicle.vehicleStatus, "Idle");
+            if (String(vehicle.vehicleStatus).toLowerCase() === "replaced") return "Replaced";
+            if (unloading === "completed") return "Unloaded";
+            if (unloading === "in progress") return "Unloading";
+            if (/breakdown|hold|stopped/i.test(status)) return status;
+            if (loading === "in progress") return "Loading Point / Loading";
+            return status;
+          })(),
         };
       }),
     [trip],
@@ -244,6 +249,7 @@ const CraneVehicles = () => {
                     "Loading",
                     "Unloading",
                     "Weight (Tons)",
+                    "Current Status",
                     "Details",
                   ].map((heading) => (
                     <th key={heading}>{heading}</th>
@@ -258,8 +264,13 @@ const CraneVehicles = () => {
                       String(
                         vehicle.vehicleStatus || "Active",
                       ).toLowerCase() === "replaced";
+                    const openDetails = () => navigate(`/crane-vehicles/${encodeURIComponent(trip._id || id)}/movement/${encodeURIComponent(allocationId)}`, { state: { returnTo: location.state?.returnTo } });
+                    const tone = /unloaded|delivered/i.test(vehicle.displayStatus) ? "complete" : /breakdown|hold/i.test(vehicle.displayStatus) ? "hold" : /unloading|reached/i.test(vehicle.displayStatus) ? "arrived" : /loading/i.test(vehicle.displayStatus) ? "waiting" : "idle";
                     return (
                       <tr
+                        tabIndex={allocationId && !replaced ? 0 : undefined}
+                        onClick={() => allocationId && !replaced && openDetails()}
+                        onKeyDown={e => { if (e.target === e.currentTarget && allocationId && !replaced && ["Enter", " "].includes(e.key)) { e.preventDefault(); openDetails(); } }}
                         key={
                           allocationId || `${vehicle.vehicleNumber}-${index}`
                         }
@@ -278,15 +289,13 @@ const CraneVehicles = () => {
                         <td>{text(vehicle.displayLoading)}</td>
                         <td>{text(vehicle.displayUnloading)}</td>
                         <td>{vehicle.displayWeight == null || vehicle.displayWeight === "" ? "—" : vehicle.displayWeight}</td>
+                        <td className={`crane-status-${tone}`}>{text(vehicle.displayStatus)}</td>
                         <td>
                           <button
                             type="button"
                             className="crane-movement-btn"
                             disabled={!allocationId || replaced}
-                            onClick={() => navigate(
-                              `/crane-vehicles/${encodeURIComponent(trip._id || id)}/movement/${encodeURIComponent(allocationId)}`,
-                              { state: { returnTo: location.state?.returnTo } },
-                            )}
+                            onClick={e => { e.stopPropagation(); openDetails(); }}
                           >
                             View details
                           </button>
@@ -296,7 +305,7 @@ const CraneVehicles = () => {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={11} className="crane-empty">
+                    <td colSpan={12} className="crane-empty">
                       {vehicles.length
                         ? "No vehicles match your search."
                         : "No vehicles have been allocated to this Crane order."}
@@ -1376,3 +1385,199 @@ const CraneJourneyPopup = () => {
 
 export { CraneJourneyPopup };
 export default CraneVehicles;
+
+// Read-only tracking list: owned by CraneVehicles, independent of the operations page.
+const craneTableStatus = (item) => {
+  const saved = String(item.status || item.movementStatus || item.vehicleStatus || "Idle");
+  const unloading = String(item.unloading?.status || "").toLowerCase();
+  const loading = String(item.loading?.status || "").toLowerCase();
+  if (unloading === "completed") return {label:"Unloaded",tone:"complete"};
+  if (/breakdown|hold/i.test(saved)) return {label:saved,tone:"hold"};
+  if (unloading === "in progress") return {label:"Unloading",tone:"arrived"};
+  if (/waiting for unloading|reached/i.test(saved)) return {label:"Waiting for Unloading",tone:"arrived"};
+  if (loading === "in progress" || /loading point|^loading$/i.test(saved)) return {label:"Loading Point / Loading",tone:"waiting"};
+  return {label:saved,tone:"idle"};
+};
+export function CraneTrackingTable({vehicles, craneSearch, setCraneSearch, documentError, vehicleId, display, setSelectedVehicle, setDocumentError, setActiveTab, setCraneDetailOpen}) {
+ return (
+<section className="crt-panel" aria-label="Crane vehicle list">
+              <div className="crt-toolbar">
+                <div>
+                  <h2>
+                    Allocated vehicles <span>{vehicles.length}</span>
+                  </h2>
+                  <p>Select a row to view the vehicle’s details.</p>
+                </div>
+                <div className="crt-toolbar-actions">
+                  <label className="crt-search">
+                    <span className="vdt-sr-only">Search vehicles</span>
+                    <input
+                      value={craneSearch}
+                      onChange={(event) => setCraneSearch(event.target.value)}
+                      placeholder="Search vehicle, LSP, loaded material, TG…"
+                    />
+                  </label>
+                </div>
+              </div>
+              {documentError && (
+                <p className="vdt-error" role="alert">
+                  {documentError}
+                </p>
+              )}
+              <div className="crt-scroll">
+                <table className="crt-table">
+                  <thead>
+                    <tr>
+                      {[
+                        "Vehicle number",
+                        "Type",
+                        "LSP",
+                        "Loaded Material",
+                        "TG No",
+                        "Current Location",
+                        "Trip",
+                        "Loading",
+                        "Unloading",
+                        "Weight (tons)",
+                        "Current Status",
+                        "Details",
+                      ].map((label) => (
+                        <th key={label} scope="col">
+                          {label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {vehicles
+                      .filter((item) =>
+                        [
+                          item.vehicleNumber,
+                          item.vehicleNo,
+                          item.vehicleType,
+                          item.type,
+                          item.lsp,
+                          item.loadedMaterial,
+                          item.tgNo,
+                          item.currentLocation,
+                          item._craneTripNumber,
+                          item.loading?.status,
+                          item.unloading?.status,
+                          craneTableStatus(item).label,
+                        ]
+                          .filter(Boolean)
+                          .join(" ")
+                          .toLowerCase()
+                          .includes(craneSearch.trim().toLowerCase()),
+                      )
+                      .map((item, index) => {
+                        const openDetails = () => {
+                          setSelectedVehicle(vehicleId(item));
+                          setDocumentError("");
+                          setActiveTab("overview");
+                          setCraneDetailOpen(true);
+                        };
+                        const status = craneTableStatus(item);
+                        return (
+                          <tr
+                            key={vehicleId(item) || index}
+                            tabIndex={0}
+                            aria-label={`View ${display(item.vehicleNumber || item.vehicleNo)}`}
+                            onClick={openDetails}
+                            onKeyDown={(event) => {
+                              if (
+                                event.target === event.currentTarget &&
+                                (event.key === "Enter" || event.key === " ")
+                              ) {
+                                event.preventDefault();
+                                openDetails();
+                              }
+                            }}
+                          >
+                            <td>
+                              <strong>
+                                {display(item.vehicleNumber || item.vehicleNo)}
+                              </strong>
+                            </td>
+                            <td>{display(item.vehicleType || item.type)}</td>
+                            <td>{display(item.lsp)}</td>
+                            <td>{display(item.loadedMaterial)}</td>
+                            <td>{display(item.tgNo)}</td>
+                            <td>{display(item.currentLocation)}</td>
+                            <td>
+                              {item._craneTripNumber
+                                ? `Trip ${item._craneTripNumber}`
+                                : "—"}
+                            </td>
+                            <td>
+                              {item._craneJourneyId
+                                ? display(item.loading?.status)
+                                : "—"}
+                            </td>
+                            <td>
+                              {item._craneJourneyId
+                                ? display(item.unloading?.status)
+                                : "—"}
+                            </td>
+                            <td>
+                              {(item.loadedWeightTons ?? item.weight) == null ||
+                              (item.loadedWeightTons ?? item.weight) === ""
+                                ? "—"
+                                : `${item.loadedWeightTons ?? item.weight} TON`}
+                            </td>
+                            <td className={`crt-status crt-${status.tone}`}>{status.label}</td>
+                            <td>
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  openDetails();
+                                }}
+                              >
+                                View details
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    {!vehicles.some((item) =>
+                      [
+                        item.vehicleNumber,
+                        item.vehicleNo,
+                        item.vehicleType,
+                        item.type,
+                        item.lsp,
+                        item.loadedMaterial,
+                        item.tgNo,
+                        item.currentLocation,
+                        item._craneTripNumber,
+                        item.loading?.status,
+                        item.unloading?.status,
+                          craneTableStatus(item).label,
+                      ]
+                        .filter(Boolean)
+                        .join(" ")
+                        .toLowerCase()
+                        .includes(craneSearch.trim().toLowerCase()),
+                    ) && (
+                      <tr>
+                        <td colSpan={12} className="crt-empty">
+                          {vehicles.length
+                            ? "No matching vehicles."
+                            : "No vehicles allocated to this trip."}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="crt-footer">
+                {vehicles.length} allocated vehicles · Click a row to view
+                details
+              </div>
+            </section>
+ );
+}
+export function CraneTrackingPage({DetailsPage}) {
+ return <DetailsPage CraneTable={CraneTrackingTable} />;
+}

@@ -33,6 +33,7 @@ const Trackinginput = lazy(() => import("./Tracking/AllocateVehicle"));
 const Tripdetails = lazy(() => import("./Tracking/Tripdetails"));
 const VehicleDetails = lazy(() => import("./Tracking/VehicleDetails"));
 const CraneVehicles = lazy(() => import("./Tracking/CraneVehicles"));
+const CraneTrackingPage = lazy(() => import("./Tracking/CraneVehicles").then(module => ({default: module.CraneTrackingPage})));
 const ProjectMovement = lazy(() => import("./Tracking/ProjectMovement"));
 
 const Ownvehicledetails = lazy(() => import("./Ownvehicledetails/Ownvehicledetails"));
@@ -104,6 +105,11 @@ function App() {
           }
         >
           <Route index element={<ProjectMovement />} />
+        </Route>
+
+        {/* Read-only Crane tracking list; retain existing Crane operations route. */}
+        <Route path="/crane-tracking/:id" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
+          <Route index element={<CraneTrackingPage DetailsPage={VehicleDetails} />} />
         </Route>
 
         {/* VEHICLE DETAILS */}

@@ -158,7 +158,12 @@ const findApprovedConfirmation = (trip, requirementId) => {
   }
   return null;
 };
-const normalizeRequirement = (requirement, index, isLineMovement = false, isProjectMovement = false) => ({
+const normalizeRequirement = (
+  requirement,
+  index,
+  isLineMovement = false,
+  isProjectMovement = false,
+) => ({
   requirementId:
     cleanString(requirement?.requirementId) || makeId(`REQ${index + 1}`),
   vehicleType: cleanString(requirement?.vehicleType),
@@ -166,7 +171,10 @@ const normalizeRequirement = (requirement, index, isLineMovement = false, isProj
   classification: cleanString(requirement?.classification),
   quantity: Math.max(1, Math.floor(toNumber(requirement?.quantity, 1))),
   ...(isProjectMovement && {
-    setQty: requirement?.setQty == null || requirement.setQty === "" ? null : Number(requirement.setQty),
+    setQty:
+      requirement?.setQty == null || requirement.setQty === ""
+        ? null
+        : Number(requirement.setQty),
   }),
   weight: Math.max(0, toNumber(requirement?.weight, 0)),
   ...((isLineMovement || isProjectMovement) && {
@@ -250,7 +258,7 @@ const buildTripData = (body = {}) => ({
           ["project movement"].includes(
             cleanString(body.movementType).toLowerCase(),
           ),
-        )
+        ),
       )
     : [],
 });
@@ -273,15 +281,21 @@ const getTripDocument = async (id) => {
   };
 };
 const hasInvalidRequirementSetQty = (data) =>
-  data.movementType === "Project Movement" && data.vehicleRequirements.some(
-    ({ setQty, quantity }) => setQty != null &&
+  data.movementType === "Project Movement" &&
+  data.vehicleRequirements.some(
+    ({ setQty, quantity }) =>
+      setQty != null &&
       (!Number.isSafeInteger(setQty) || setQty < 1 || setQty > quantity),
   );
 const createTrip = async (req, res) => {
   try {
     const data = buildTripData(req.body);
     if (hasInvalidRequirementSetQty(data)) {
-      return sendError(res, 400, "Set Qty must be a whole number between 1 and NOS, or left empty.");
+      return sendError(
+        res,
+        400,
+        "Set Qty must be a whole number between 1 and NOS, or left empty.",
+      );
     }
     data.tripId = await allocateTripId();
     if (!data.tripId) {
@@ -577,7 +591,11 @@ const updateTrip = async (req, res) => {
     }
     const data = buildTripData(req.body);
     if (hasInvalidRequirementSetQty(data)) {
-      return sendError(res, 400, "Set Qty must be a whole number between 1 and NOS, or left empty.");
+      return sendError(
+        res,
+        400,
+        "Set Qty must be a whole number between 1 and NOS, or left empty.",
+      );
     }
     if (!data.tripId) {
       return sendError(res, 400, "Trip ID is required.");
@@ -724,8 +742,7 @@ const saveOrderFinalization = async (req, res) => {
     const isProjectMovement = movementKey === "projectmovement";
 
     // Existing movements plus Project Movement.
-    const usesVehicleAmounts =
-      isLine || isIntercarting || isProjectMovement;
+    const usesVehicleAmounts = isLine || isIntercarting || isProjectMovement;
 
     const incomingVehicleAmounts = req.body.vehicleFinalAmounts;
 
@@ -737,9 +754,7 @@ const saveOrderFinalization = async (req, res) => {
         : Number(quotedRateRaw);
 
     let finalRate =
-      finalRateRaw === "" ||
-      finalRateRaw === null ||
-      finalRateRaw === undefined
+      finalRateRaw === "" || finalRateRaw === null || finalRateRaw === undefined
         ? null
         : Number(finalRateRaw);
 
@@ -754,21 +769,12 @@ const saveOrderFinalization = async (req, res) => {
       );
     }
 
-    if (
-      finalRate !== null &&
-      (!Number.isFinite(finalRate) || finalRate < 0)
-    ) {
-      return sendError(
-        res,
-        400,
-        "Final Rate must be a valid positive number.",
-      );
+    if (finalRate !== null && (!Number.isFinite(finalRate) || finalRate < 0)) {
+      return sendError(res, 400, "Final Rate must be a valid positive number.");
     }
 
     if (usesVehicleAmounts) {
-      if (
-        cleanString(trip.enquiryApproval?.status).toLowerCase() !== "sent"
-      ) {
+      if (cleanString(trip.enquiryApproval?.status).toLowerCase() !== "sent") {
         return sendError(
           res,
           409,
@@ -828,8 +834,7 @@ const saveOrderFinalization = async (req, res) => {
           item?.amount == null ||
           !Number.isFinite(amount) ||
           amount < 0 ||
-          Math.abs(Math.round(amount * 100) - amount * 100) >
-            0.000001
+          Math.abs(Math.round(amount * 100) - amount * 100) > 0.000001
         ) {
           return sendError(
             res,
@@ -868,9 +873,7 @@ const saveOrderFinalization = async (req, res) => {
       finalRate = totalPaise / 100;
 
       requirements.forEach((vehicle) => {
-        vehicle.finalAmount = supplied.get(
-          cleanString(vehicle.requirementId),
-        );
+        vehicle.finalAmount = supplied.get(cleanString(vehicle.requirementId));
       });
 
       trip.markModified("vehicleRequirements");
@@ -878,16 +881,13 @@ const saveOrderFinalization = async (req, res) => {
 
     const commercialTerms = cleanString(req.body.commercialTerms);
 
-    const deliveryCommitments = cleanString(
-      req.body.deliveryCommitments,
-    );
+    const deliveryCommitments = cleanString(req.body.deliveryCommitments);
 
     const clientConfirmationNotes = cleanString(
       req.body.clientConfirmationNotes,
     );
 
-    const updatedBy =
-      cleanString(req.body.updatedBy) || "Key Account";
+    const updatedBy = cleanString(req.body.updatedBy) || "Key Account";
 
     const requestApproval = req.body.requestApproval === true;
 
@@ -956,12 +956,7 @@ const saveOrderFinalization = async (req, res) => {
       trip.markModified("orderApproval");
     }
 
-    recordAmountChanges(
-      trip,
-      amountBefore,
-      updatedBy,
-      "Order Finalization",
-    );
+    recordAmountChanges(trip, amountBefore, updatedBy, "Order Finalization");
 
     await trip.save();
 
@@ -978,12 +973,7 @@ const saveOrderFinalization = async (req, res) => {
   } catch (error) {
     console.error("Save Order Finalization Error:", error);
 
-    return sendError(
-      res,
-      500,
-      "Unable to save order finalization.",
-      error,
-    );
+    return sendError(res, 500, "Unable to save order finalization.", error);
   }
 };
 
@@ -1018,6 +1008,64 @@ const savePoDocument = async (req, res) => {
     }
     if (!req.file && !trip.poDocument?.fileName) {
       return sendError(res, 400, "Select a PO document before saving.");
+    }
+    if (req.body.poAmount !== undefined) {
+      const amount = Number(req.body.poAmount),
+        gst = Number(req.body.gstPercentage);
+      const date = toDateOrNull(req.body.poDate);
+      if (
+        !date ||
+        date > poValidityPeriod ||
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        ![0, 5, 12, 18, 28].includes(gst) ||
+        !req.file
+      )
+        return sendError(
+          res,
+          400,
+          "Valid PO dates, amount, GST and document are required.",
+        );
+      const fields = {
+        poDate: date,
+        poAmount: amount,
+        gstPercentage: gst,
+        netAmount:
+          (Math.round(amount * 100) +
+            Math.round((Math.round(amount * 100) * gst) / 100)) /
+          100,
+        poType: trip.poDocument?.poNumber ? "Extension PO" : "Original PO",
+      };
+      if (req.body.append === "true" && trip.poDocument?.poNumber) {
+        if (
+          [trip.poDocument, ...(trip.additionalPoDocuments || [])].some(
+            (x) => cleanUpperString(x.poNumber) === cleanUpperString(poNumber),
+          )
+        )
+          return sendError(res, 409, "PO number already exists.");
+        trip.additionalPoDocuments.push({
+          ...fields,
+          poNumber,
+          poValidityPeriod,
+          billingGstin,
+          status: "Completed",
+          documentName: req.file.originalname,
+          fileName: req.file.originalname,
+          mimeType: req.file.mimetype,
+          fileSize: req.file.size,
+          fileData: req.file.buffer,
+          uploadedBy: updatedBy,
+          uploadedAt: new Date(),
+        });
+        await trip.save();
+        return sendSuccess(
+          res,
+          200,
+          "Additional PO saved.",
+          await TripOrder.findById(trip._id).lean(),
+        );
+      }
+      Object.assign(trip.poDocument, fields);
     }
     trip.poDocument.poNumber = poNumber;
     trip.poDocument.poValidityPeriod = poValidityPeriod;
@@ -1064,7 +1112,10 @@ const savePoDocument = async (req, res) => {
         cleanString(trip?.stage).toLowerCase(),
       );
     if (!alreadyReleasedToTracking) {
-      const isProjectMovement = cleanString(trip.movementType).toLowerCase().replace(/[\s_-]+/g, "") === "projectmovement";
+      const isProjectMovement =
+        cleanString(trip.movementType)
+          .toLowerCase()
+          .replace(/[\s_-]+/g, "") === "projectmovement";
       trip.stage = isProjectMovement
         ? "Vehicle Allocation Request"
         : vendorApprovalCompleted
@@ -1123,25 +1174,25 @@ const downloadPoDocument = async (req, res) => {
       return sendError(res, 400, "Invalid order database ID.");
     }
     const trip = await TripOrder.findById(req.params.id).select(
-      "+poDocument.fileData",
+      "+poDocument.fileData +additionalPoDocuments.fileData",
     );
     if (!trip) {
       return sendError(res, 404, "Order not found.");
     }
-    if (!trip.poDocument?.fileData) {
+    const po = req.query.poId
+      ? trip.additionalPoDocuments.id(req.query.poId)
+      : trip.poDocument;
+    if (!po?.fileData) {
       return sendError(res, 404, "PO document file not found.");
     }
-    res.setHeader(
-      "Content-Type",
-      trip.poDocument.mimeType || "application/octet-stream",
-    );
+    res.setHeader("Content-Type", po.mimeType || "application/octet-stream");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="${String(
-        trip.poDocument.fileName || "po-document",
+      `${req.query.disposition === "inline" ? "inline" : "attachment"}; filename="${String(
+        po.fileName || "po-document",
       ).replace(/"/g, "")}"`,
     );
-    return res.send(trip.poDocument.fileData);
+    return res.send(po.fileData);
   } catch (error) {
     console.error("Download PO Document Error:", error);
     return sendError(res, 500, "Unable to download PO document.", error);
@@ -2247,11 +2298,36 @@ const reviewTransportReplacement = async (req, res) => {
       replacementRequest.replacementQuotationId = replacementQuotationId;
       replacementRequest.replacementConfirmationId = replacementConfirmationId;
       if (isProjectMovementOrder(trip)) {
-        const projectRequest = (trip.projectVehicleAllocationRequests || []).find(item => item.confirmationId === currentConfirmation.confirmationId);
-        if (!projectRequest || selection.remaining !== 0 || Number(replacementRequest.quantity) !== 1)
-          return sendError(res, 409, "Project replacement must match one approved vehicle request.");
+        const projectRequest = (
+          trip.projectVehicleAllocationRequests || []
+        ).find(
+          (item) => item.confirmationId === currentConfirmation.confirmationId,
+        );
+        if (
+          !projectRequest ||
+          selection.remaining !== 0 ||
+          Number(replacementRequest.quantity) !== 1
+        )
+          return sendError(
+            res,
+            409,
+            "Project replacement must match one approved vehicle request.",
+          );
         const vendorId = makeId("PVQ");
-        projectRequest.vendorQuotations = [{ quotationId: vendorId, vendorName: replacementRequest.proposedTransporter, vendorAmount: replacementRequest.proposedAmount, allocatedBy: replacementRequest.requestedBy, quotedBy: replacementRequest.requestedBy, quotedAt: now, status: "Approved", managementConfirmedBy: reviewedBy, managementConfirmedAt: now, managementRemarks: reviewRemarks }];
+        projectRequest.vendorQuotations = [
+          {
+            quotationId: vendorId,
+            vendorName: replacementRequest.proposedTransporter,
+            vendorAmount: replacementRequest.proposedAmount,
+            allocatedBy: replacementRequest.requestedBy,
+            quotedBy: replacementRequest.requestedBy,
+            quotedAt: now,
+            status: "Approved",
+            managementConfirmedBy: reviewedBy,
+            managementConfirmedAt: now,
+            managementRemarks: reviewRemarks,
+          },
+        ];
         projectRequest.selectedVendorQuotationId = vendorId;
         projectRequest.vendorName = replacementRequest.proposedTransporter;
         projectRequest.vendorAmount = replacementRequest.proposedAmount;
@@ -2269,7 +2345,9 @@ const reviewTransportReplacement = async (req, res) => {
         "trafficQuotations",
         "vehicleConfirmations",
         "transportReplacementRequests",
-        ...(status === "Approved" && isProjectMovementOrder(trip) ? ["projectVehicleAllocationRequests"] : []),
+        ...(status === "Approved" && isProjectMovementOrder(trip)
+          ? ["projectVehicleAllocationRequests"]
+          : []),
       ],
       status === "Approved"
         ? replacementRequest.selectedAllocationIds || []
@@ -3454,13 +3532,22 @@ const placeOrder = async (req, res) => {
          from the Tracking stage.
        - allocatedVehicles is intentionally NOT checked here.
     ===================================================== */
-    const isProjectMovement = cleanString(trip.movementType).toLowerCase().replace(/[\s_-]+/g, "") === "projectmovement";
-    const approvedProjectRequests = (trip.projectVehicleAllocationRequests || []).filter((request) => request.status === "Approved");
+    const isProjectMovement =
+      cleanString(trip.movementType)
+        .toLowerCase()
+        .replace(/[\s_-]+/g, "") === "projectmovement";
+    const approvedProjectRequests = (
+      trip.projectVehicleAllocationRequests || []
+    ).filter((request) => request.status === "Approved");
     const approvedConfirmations = getConfirmations(trip).filter(
       (confirmation) =>
         cleanString(confirmation?.status).trim().toLowerCase() === "approved",
     );
-    if (isProjectMovement ? approvedProjectRequests.length === 0 : approvedConfirmations.length === 0) {
+    if (
+      isProjectMovement
+        ? approvedProjectRequests.length === 0
+        : approvedConfirmations.length === 0
+    ) {
       return sendError(
         res,
         409,
@@ -3571,7 +3658,10 @@ const recordLifecycleChanges = (trip, previous, section, fields, updatedBy) => {
 };
 const requireLifecycleName = (req, res) => {
   const updatedBy = cleanString(
-    req.user?.name || req.user?.username || req.user?.email || req.body?.updatedBy,
+    req.user?.name ||
+      req.user?.username ||
+      req.user?.email ||
+      req.body?.updatedBy,
   );
   if (!updatedBy || updatedBy.length > 100) {
     sendError(
@@ -3638,9 +3728,8 @@ const correctLifecycleDetails = async (req, res) => {
       trip.distance = distance;
     }
     if (body.weight !== undefined) {
-      const weight = body.weight === "" || body.weight === null
-        ? null
-        : Number(body.weight);
+      const weight =
+        body.weight === "" || body.weight === null ? null : Number(body.weight);
       if (weight !== null && (!Number.isFinite(weight) || weight < 0))
         return sendError(res, 400, "Invalid weight.");
       trip.weight = weight;
@@ -4355,13 +4444,24 @@ const invoiceTripFilter = (req) => ({
 });
 const cents = (value) => Math.round(Number(value || 0) * 100);
 const isIntercartingInvoiceOrder = (trip) =>
-  cleanString(trip?.movementType).toLowerCase().replace(/[\s-]+/g, "") === "intercarting";
+  cleanString(trip?.movementType)
+    .toLowerCase()
+    .replace(/[\s-]+/g, "") === "intercarting";
 const getInvoiceRecordTotal = (invoice) => {
-  if (invoice?.totalAmount != null && Number.isFinite(Number(invoice.totalAmount)))
+  if (
+    invoice?.totalAmount != null &&
+    Number.isFinite(Number(invoice.totalAmount))
+  )
     return Number(invoice.totalAmount);
-  if (invoice?.invoiceAmount != null && Number.isFinite(Number(invoice.invoiceAmount))) {
+  if (
+    invoice?.invoiceAmount != null &&
+    Number.isFinite(Number(invoice.invoiceAmount))
+  ) {
     const base = cents(invoice.invoiceAmount);
-    return (base + Math.round(base * Number(invoice.gstPercentage || 0) / 100)) / 100;
+    return (
+      (base + Math.round((base * Number(invoice.gstPercentage || 0)) / 100)) /
+      100
+    );
   }
   return null;
 };
@@ -4373,33 +4473,49 @@ const updateInvoiceRecordSummary = (invoice) => {
   const total = getInvoiceRecordTotal(invoice);
   const received = getInvoiceRecordReceivedCents(invoice);
   invoice.totalReceived = received / 100;
-  invoice.remainingBalance = total === null ? null : Math.max(0, cents(total) - received) / 100;
-  invoice.paymentStatus = total !== null && received >= cents(total)
-    ? "Fully Paid" : received > 0 ? "Partially Paid" : "Pending";
+  invoice.remainingBalance =
+    total === null ? null : Math.max(0, cents(total) - received) / 100;
+  invoice.paymentStatus =
+    total !== null && received >= cents(total)
+      ? "Fully Paid"
+      : received > 0
+        ? "Partially Paid"
+        : "Pending";
 };
 const migrateLegacyIntercartingInvoice = (trip) => {
   const details = trip.invoicePayment || (trip.invoicePayment = {});
   if (!Array.isArray(details.invoices)) details.invoices = [];
   if (details.invoices.length || !cleanString(details.invoiceNumber)) return;
-  const legacyPayments = Array.isArray(details.payments) && details.payments.length
-    ? details.payments.map((payment) => ({
-        amount: payment.amount, paymentDate: payment.paymentDate,
-        remarks: payment.remarks || "", receivedBy: payment.receivedBy || "",
-        createdAt: payment.createdAt,
-      }))
-    : Number(details.receivedAmount) > 0 && details.paymentDate
-      ? [{ amount: details.receivedAmount, paymentDate: details.paymentDate,
-          remarks: details.paymentRemarks || "", receivedBy: details.updatedBy || "Previous Payment" }]
-      : [];
+  const legacyPayments =
+    Array.isArray(details.payments) && details.payments.length
+      ? details.payments.map((payment) => ({
+          amount: payment.amount,
+          paymentDate: payment.paymentDate,
+          remarks: payment.remarks || "",
+          receivedBy: payment.receivedBy || "",
+          createdAt: payment.createdAt,
+        }))
+      : Number(details.receivedAmount) > 0 && details.paymentDate
+        ? [
+            {
+              amount: details.receivedAmount,
+              paymentDate: details.paymentDate,
+              remarks: details.paymentRemarks || "",
+              receivedBy: details.updatedBy || "Previous Payment",
+            },
+          ]
+        : [];
   details.invoices.push({
     invoiceNumber: details.invoiceNumber,
     invoiceDate: details.invoiceDate,
-    invoiceAmount: details.invoiceAmount ?? details.amount ?? details.baseAmount,
+    invoiceAmount:
+      details.invoiceAmount ?? details.amount ?? details.baseAmount,
     gstPercentage: details.gstPercentage ?? 0,
     gstAmount: details.gstAmount ?? 0,
     totalAmount: details.totalAmount,
     payments: legacyPayments,
-    invoiceDocument: details.invoiceDocument?.toObject?.() || details.invoiceDocument || {},
+    invoiceDocument:
+      details.invoiceDocument?.toObject?.() || details.invoiceDocument || {},
     updatedBy: details.updatedBy || "",
     updatedAt: details.updatedAt || null,
   });
@@ -4407,76 +4523,131 @@ const migrateLegacyIntercartingInvoice = (trip) => {
 };
 const getInvoiceTotal = (trip) => {
   const invoice = trip?.invoicePayment;
-  if (isIntercartingInvoiceOrder(trip) && Array.isArray(invoice?.invoices))
-    return invoice.invoices.reduce((sum, item) => sum + (getInvoiceRecordTotal(item) ?? 0), 0);
-  if (invoice?.totalAmount != null && Number.isFinite(Number(invoice.totalAmount))) {
+  if (invoice?.invoices?.length)
+    return invoice.invoices.reduce(
+      (sum, item) => sum + (getInvoiceRecordTotal(item) ?? 0),
+      0,
+    );
+  if (
+    invoice?.totalAmount != null &&
+    Number.isFinite(Number(invoice.totalAmount))
+  ) {
     return Number(invoice.totalAmount);
   }
-  const raw = String(trip?.orderFinalization?.finalRate ?? trip?.finalRate ?? "")
-    .replace(/[₹,\s]/g, "");
+  const raw = String(
+    trip?.orderFinalization?.finalRate ?? trip?.finalRate ?? "",
+  ).replace(/[₹,\s]/g, "");
   const amount = Number(raw);
   return raw && Number.isFinite(amount) && amount > 0 ? amount : null;
 };
 const getReceivedCents = (details) => {
   if (Array.isArray(details?.payments) && details.payments.length) {
-    return details.payments.reduce((sum, payment) => sum + cents(payment.amount), 0);
+    return details.payments.reduce(
+      (sum, payment) => sum + cents(payment.amount),
+      0,
+    );
   }
   return cents(details?.receivedAmount);
 };
 const updatePaymentSummary = (trip) => {
   const details = trip.invoicePayment;
-  if (isIntercartingInvoiceOrder(trip) && Array.isArray(details.invoices)) {
+  if (details.invoices?.length) {
     details.invoices.forEach(updateInvoiceRecordSummary);
-    const received = details.invoices.reduce((sum, item) => sum + getInvoiceRecordReceivedCents(item), 0);
-    const total = details.invoices.reduce((sum, item) => sum + (getInvoiceRecordTotal(item) === null ? 0 : cents(getInvoiceRecordTotal(item))), 0);
+    const received = details.invoices.reduce(
+      (sum, item) => sum + getInvoiceRecordReceivedCents(item),
+      0,
+    );
+    const total = details.invoices.reduce(
+      (sum, item) =>
+        sum +
+        (getInvoiceRecordTotal(item) === null
+          ? 0
+          : cents(getInvoiceRecordTotal(item))),
+      0,
+    );
     details.totalReceived = received / 100;
     details.receivedAmount = received / 100;
     details.remainingBalance = details.invoices.length
-      ? Math.max(0, total - received) / 100 : null;
-    details.paymentStatus = total > 0 && received >= total
-      ? "Fully Paid" : received > 0 ? "Partially Paid" : "Pending";
+      ? Math.max(0, total - received) / 100
+      : null;
+    details.paymentStatus =
+      total > 0 && received >= total
+        ? "Fully Paid"
+        : received > 0
+          ? "Partially Paid"
+          : "Pending";
     return;
   }
   const received = getReceivedCents(details);
   const total = getInvoiceTotal(trip);
   details.totalReceived = received / 100;
   details.receivedAmount = received / 100;
-  details.remainingBalance = total === null ? null : Math.max(0, cents(total) - received) / 100;
-  details.paymentStatus = total !== null && received >= cents(total)
-    ? "Fully Paid" : received > 0 ? "Partially Paid" : "Pending";
+  details.remainingBalance =
+    total === null ? null : Math.max(0, cents(total) - received) / 100;
+  details.paymentStatus =
+    total !== null && received >= cents(total)
+      ? "Fully Paid"
+      : received > 0
+        ? "Partially Paid"
+        : "Pending";
 };
 // A zero balance is not sufficient without a saved, valid invoice.
 const isInvoiceFullyPaid = (trip) => {
   const details = trip?.invoicePayment;
-  if (isIntercartingInvoiceOrder(trip)) {
-    return Array.isArray(details?.invoices) && details.invoices.length > 0 &&
+  if (details?.invoices?.length) {
+    return (
+      Array.isArray(details?.invoices) &&
+      details.invoices.length > 0 &&
       details.invoices.every((invoice) => {
         const total = getInvoiceRecordTotal(invoice);
-        return cleanString(invoice?.invoiceNumber) && cleanString(invoice?.invoiceDate) &&
-          total !== null && total > 0 && getInvoiceRecordReceivedCents(invoice) >= cents(total);
-      });
+        return (
+          cleanString(invoice?.invoiceNumber) &&
+          cleanString(invoice?.invoiceDate) &&
+          total !== null &&
+          total > 0 &&
+          getInvoiceRecordReceivedCents(invoice) >= cents(total)
+        );
+      })
+    );
   }
   const total = getInvoiceTotal(trip);
   return Boolean(
     cleanString(details?.invoiceNumber) &&
     cleanString(details?.invoiceDate) &&
-    total !== null && Number.isFinite(total) && total > 0 &&
-    getReceivedCents(details) >= cents(total)
+    total !== null &&
+    Number.isFinite(total) &&
+    total > 0 &&
+    getReceivedCents(details) >= cents(total),
   );
 };
 // Reconcile trips previously completed by unloading alone, and automatically
 // finish payment-stage trips once their invoice balance becomes zero.
 const reconcileInvoiceLifecycle = (trip) => {
   const stage = cleanString(trip.stage).toLowerCase();
-  if (!["invoice & payment", "trip complete", "trip completed", "completed"].includes(stage)) return;
-  const required = Math.max(0, Math.floor(toNumber(trip?.totalVehicles, 0))) ||
-    getRequirements(trip).reduce((sum, item) =>
-      sum + Math.max(0, Math.floor(toNumber(item?.quantity, 0))), 0);
+  if (
+    ![
+      "invoice & payment",
+      "trip complete",
+      "trip completed",
+      "completed",
+    ].includes(stage)
+  )
+    return;
+  const required =
+    Math.max(0, Math.floor(toNumber(trip?.totalVehicles, 0))) ||
+    getRequirements(trip).reduce(
+      (sum, item) => sum + Math.max(0, Math.floor(toNumber(item?.quantity, 0))),
+      0,
+    );
   const activeVehicles = getAllocatedVehicles(trip).filter(isActiveAllocation);
-  const transportComplete = required > 0 && activeVehicles.length >= required &&
-    activeVehicles.every((vehicle) =>
-      cleanString(vehicle?.unloading?.status).toLowerCase() === "completed" &&
-      trackingDateUtc(vehicle?.unloading?.pointOutDate) !== null);
+  const transportComplete =
+    required > 0 &&
+    activeVehicles.length >= required &&
+    activeVehicles.every(
+      (vehicle) =>
+        cleanString(vehicle?.unloading?.status).toLowerCase() === "completed" &&
+        trackingDateUtc(vehicle?.unloading?.pointOutDate) !== null,
+    );
   if (!transportComplete) return;
   const fullyPaid = isInvoiceFullyPaid(trip);
   trip.stage = fullyPaid ? "Trip Complete" : "Invoice & Payment";
@@ -4486,7 +4657,9 @@ const addInvoicePayment = async (req, res) => {
   try {
     if (!isValidMongoId(req.params.id))
       return sendError(res, 400, "Invalid order ID.");
-    const trip = await TripOrder.findOne(invoiceTripFilter(req));
+    const trip = await TripOrder.findOne(invoiceTripFilter(req)).select(
+      "+invoicePayment.invoiceDocument.fileData",
+    );
     if (!trip) return sendError(res, 404, "Order not found.");
     const completed =
       cleanString(trip.stage).toLowerCase() === "trip complete" ||
@@ -4525,19 +4698,32 @@ const addInvoicePayment = async (req, res) => {
     const remarks = cleanString(req.body?.remarks);
     if (remarks.length > 2000)
       return sendError(res, 400, "Remarks exceed 2000 characters.");
-    if (isIntercartingInvoiceOrder(trip)) {
+    {
       migrateLegacyIntercartingInvoice(trip);
       const invoiceId = cleanString(req.body?.invoiceId);
-      const invoice = invoiceId === "legacy"
-        ? trip.invoicePayment?.invoices?.[0]
-        : trip.invoicePayment?.invoices?.id(invoiceId);
+      const invoice =
+        invoiceId === "legacy"
+          ? trip.invoicePayment?.invoices?.[0]
+          : trip.invoicePayment?.invoices?.id(invoiceId);
       if (!invoice) return sendError(res, 404, "Invoice not found.");
       const invoiceTotal = getInvoiceRecordTotal(invoice);
       if (invoiceTotal === null || invoiceTotal <= 0)
-        return sendError(res, 400, "Save a valid invoice amount before recording payment.");
-      if (getInvoiceRecordReceivedCents(invoice) + cents(amount) > cents(invoiceTotal))
-        return sendError(res, 400, "Payment exceeds this invoice's outstanding balance.");
-      const receivedBy = cleanString(req.user?.username || req.user?.name) || "Key Account";
+        return sendError(
+          res,
+          400,
+          "Save a valid invoice amount before recording payment.",
+        );
+      if (
+        getInvoiceRecordReceivedCents(invoice) + cents(amount) >
+        cents(invoiceTotal)
+      )
+        return sendError(
+          res,
+          400,
+          "Payment exceeds this invoice's outstanding balance.",
+        );
+      const receivedBy =
+        cleanString(req.user?.username || req.user?.name) || "Key Account";
       invoice.payments.push({ amount, paymentDate, remarks, receivedBy });
       invoice.updatedBy = receivedBy;
       invoice.updatedAt = new Date();
@@ -4546,49 +4732,13 @@ const addInvoicePayment = async (req, res) => {
       reconcileInvoiceLifecycle(trip);
       trip.markModified("invoicePayment");
       await trip.save();
-      return sendSuccess(res, 200, "Payment added successfully.",
-        await TripOrder.findOne(invoiceTripFilter(req)).lean());
+      return sendSuccess(
+        res,
+        200,
+        "Payment added successfully.",
+        await TripOrder.findOne(invoiceTripFilter(req)).lean(),
+      );
     }
-    if (!trip.invoicePayment) trip.invoicePayment = {};
-    const details = trip.invoicePayment;
-    if (!Array.isArray(details.payments)) details.payments = [];
-    if (
-      !details.payments.length &&
-      Number(details.receivedAmount) > 0 &&
-      details.paymentDate
-    ) {
-      details.payments.push({
-        amount: Number(details.receivedAmount),
-        paymentDate: details.paymentDate,
-        remarks: details.paymentRemarks || "",
-        receivedBy: details.updatedBy || "Previous Payment",
-      });
-    }
-    const paidCents = details.payments.reduce(
-      (sum, payment) => sum + Math.round(Number(payment.amount || 0) * 100),
-      0,
-    );
-    const amountCents = Math.round(amount * 100);
-    if (paidCents + amountCents > Math.round(total * 100))
-      return sendError(res, 400, "Payment exceeds the outstanding balance.");
-    const receivedBy =
-      cleanString(req.user?.username || req.user?.name) || "Key Account";
-    details.payments.push({ amount, paymentDate, remarks, receivedBy });
-    details.receivedAmount = (paidCents + amountCents) / 100;
-    details.paymentDate = paymentDate;
-    details.paymentRemarks = remarks;
-    details.updatedBy = receivedBy;
-    details.updatedAt = new Date();
-    updatePaymentSummary(trip);
-    reconcileInvoiceLifecycle(trip);
-    trip.markModified("invoicePayment");
-    await trip.save();
-    return sendSuccess(
-      res,
-      200,
-      "Payment added successfully.",
-      await TripOrder.findOne(invoiceTripFilter(req)).lean(),
-    );
   } catch (error) {
     return sendError(
       res,
@@ -4600,7 +4750,8 @@ const addInvoicePayment = async (req, res) => {
 };
 const saveInvoicePayment = async (req, res) => {
   try {
-    if (!isValidMongoId(req.params.id)) return sendError(res, 400, "Invalid order ID.");
+    if (!isValidMongoId(req.params.id))
+      return sendError(res, 400, "Invalid order ID.");
     const trip = await TripOrder.findOne(invoiceTripFilter(req)).select(
       "+invoicePayment.proFormaDocument.fileData +invoicePayment.invoiceDocument.fileData",
     );
@@ -4616,13 +4767,14 @@ const saveInvoicePayment = async (req, res) => {
       return sendError(res, 409, "Completed trips are read-only.");
 
     const body = req.body || {};
-    if (isIntercartingInvoiceOrder(trip)) {
+    {
       migrateLegacyIntercartingInvoice(trip);
       const details = trip.invoicePayment || (trip.invoicePayment = {});
       if (!Array.isArray(details.invoices)) details.invoices = [];
       const invoiceId = cleanString(body.invoiceId);
       let invoice = invoiceId ? details.invoices.id(invoiceId) : null;
-      if (invoiceId && !invoice) return sendError(res, 404, "Invoice not found.");
+      if (invoiceId && !invoice)
+        return sendError(res, 404, "Invoice not found.");
       const isNewInvoice = !invoice;
       if (!invoice) {
         invoice = {};
@@ -4632,26 +4784,51 @@ const saveInvoicePayment = async (req, res) => {
       const invoiceNumber = cleanString(body.invoiceNumber);
       const invoiceDate = cleanString(body.invoiceDate);
       if (!invoiceNumber || invoiceNumber.length > 100)
-        return sendError(res, 400, "Enter an invoice number up to 100 characters.");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(invoiceDate) ||
-          Number.isNaN(Date.parse(`${invoiceDate}T00:00:00.000Z`)) ||
-          new Date(`${invoiceDate}T00:00:00.000Z`).toISOString().slice(0, 10) !== invoiceDate)
+        return sendError(
+          res,
+          400,
+          "Enter an invoice number up to 100 characters.",
+        );
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(invoiceDate) ||
+        Number.isNaN(Date.parse(`${invoiceDate}T00:00:00.000Z`)) ||
+        new Date(`${invoiceDate}T00:00:00.000Z`).toISOString().slice(0, 10) !==
+          invoiceDate
+      )
         return sendError(res, 400, "Enter a valid invoice date.");
       const amountInput = body.invoiceAmount ?? body.amount;
       const amount = Number(amountInput);
       const gst = Number(body.gstPercentage ?? 0);
-      if (!Number.isFinite(amount) || amount <= 0 ||
-          Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001 ||
-          !Number.isFinite(gst) || gst < 0 || gst > 100)
+      if (
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001 ||
+        !Number.isFinite(gst) ||
+        gst < 0 ||
+        gst > 100
+      )
         return sendError(res, 400, "Amount or GST percentage is invalid.");
       const baseCents = cents(amount);
-      const gstCents = Math.round(baseCents * gst / 100);
+      const gstCents = Math.round((baseCents * gst) / 100);
       const totalCents = baseCents + gstCents;
       if (getInvoiceRecordReceivedCents(invoice) > totalCents)
-        return sendError(res, 400, "Invoice total cannot be less than payments already received.");
+        return sendError(
+          res,
+          400,
+          "Invoice total cannot be less than payments already received.",
+        );
       const invoiceRemarks = cleanString(body.remarks);
       if (invoiceRemarks.length > 2000)
         return sendError(res, 400, "Invoice remarks exceed 2000 characters.");
+      if (
+        details.invoices.some(
+          (x) =>
+            x !== invoice &&
+            cleanUpperString(x.invoiceNumber) ===
+              cleanUpperString(invoiceNumber),
+        )
+      )
+        return sendError(res, 409, "Invoice number already exists.");
       invoice.invoiceNumber = invoiceNumber;
       invoice.invoiceDate = invoiceDate;
       invoice.remarks = invoiceRemarks;
@@ -4660,116 +4837,37 @@ const saveInvoicePayment = async (req, res) => {
       invoice.gstAmount = gstCents / 100;
       invoice.totalAmount = totalCents / 100;
       const file = req.files?.invoiceDocument?.[0];
-      if (file) invoice.invoiceDocument = {
-        fileName: file.originalname, mimeType: file.mimetype,
-        fileSize: file.size, fileData: file.buffer,
-      };
-      invoice.updatedBy = cleanString(req.user?.username || req.user?.name) || "Key Account";
+      if (file)
+        invoice.invoiceDocument = {
+          fileName: file.originalname,
+          mimeType: file.mimetype,
+          fileSize: file.size,
+          fileData: file.buffer,
+        };
+      invoice.updatedBy =
+        cleanString(req.user?.username || req.user?.name) || "Key Account";
       invoice.updatedAt = new Date();
       updateInvoiceRecordSummary(invoice);
       updatePaymentSummary(trip);
       reconcileInvoiceLifecycle(trip);
       trip.markModified("invoicePayment");
       await trip.save();
-      return sendSuccess(res, 200, isNewInvoice ? "Invoice added successfully." : "Invoice updated successfully.",
-        await TripOrder.findOne(invoiceTripFilter(req)).lean());
-    }
-    const previous = trip.invoicePayment?.toObject?.() || {};
-    if (!trip.invoicePayment) trip.invoicePayment = {};
-    const details = trip.invoicePayment;
-    const changes = [];
-    for (const key of ["proFormaInvoiceNumber", "invoiceNumber"]) {
-      if (!Object.prototype.hasOwnProperty.call(body, key)) continue;
-      const value = cleanString(body[key]);
-      if (value.length > 100) return sendError(res, 400, "Invoice numbers allow 100 characters.");
-      if (cleanString(previous[key]) !== value) changes.push([key, previous[key], value]);
-      details[key] = value;
-    }
-
-    if (Object.prototype.hasOwnProperty.call(body, "invoiceDate")) {
-      const date = cleanString(body.invoiceDate);
-      if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date))
-        return sendError(res, 400, "Invoice date must be YYYY-MM-DD.");
-      if (date) {
-        const parsed = new Date(`${date}T00:00:00.000Z`);
-        if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date)
-          return sendError(res, 400, "Invoice date is invalid.");
-      }
-      if (cleanString(previous.invoiceDate) !== date)
-        changes.push(["invoiceDate", previous.invoiceDate, date]);
-      details.invoiceDate = date;
-    }
-
-    // Accept invoiceAmount or the existing form's amount field.
-    const amountInput = body.invoiceAmount ?? body.amount;
-    const hasAmount = amountInput !== undefined && amountInput !== null && amountInput !== "";
-    const hasGst = body.gstPercentage !== undefined && body.gstPercentage !== null && body.gstPercentage !== "";
-    const amount = hasAmount ? Number(amountInput) : details.invoiceAmount;
-    const gst = hasGst ? Number(body.gstPercentage) : Number(details.gstPercentage || 0);
-    if ((hasAmount && (!Number.isFinite(amount) || amount < 0 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001)) ||
-        !Number.isFinite(gst) || gst < 0 || gst > 100 ||
-        Math.abs(gst * 100 - Math.round(gst * 100)) > 0.000001) {
-      return sendError(res, 400, "Amount or GST percentage is invalid.");
-    }
-    if (hasAmount || hasGst || details.invoiceAmount !== null && details.invoiceAmount !== undefined) {
-      const baseCents = cents(amount);
-      const gstCents = Math.round(baseCents * gst / 100);
-      const totalCents = baseCents + gstCents;
-      if (getReceivedCents(details) > totalCents)
-        return sendError(res, 400, "Invoice total cannot be less than payments already received.");
-      const values = {
-        invoiceAmount: baseCents / 100,
-        gstPercentage: gst,
-        gstAmount: gstCents / 100,
-        totalAmount: totalCents / 100,
-      };
-      for (const [field, value] of Object.entries(values)) {
-        if (Number(previous[field] ?? 0) !== value)
-          changes.push([field, previous[field], value]);
-        details[field] = value;
-      }
-    }
-
-    for (const field of ["proFormaDocument", "invoiceDocument"]) {
-      const file = req.files?.[field]?.[0];
-      if (!file) continue;
-      details[field] = {
-        fileName: file.originalname,
-        mimeType: file.mimetype,
-        fileSize: file.size,
-        fileData: file.buffer,
-      };
-      if (cleanString(previous[field]?.fileName) !== file.originalname)
-        changes.push([field, previous[field]?.fileName, file.originalname]);
-    }
-
-    details.updatedBy =
-      cleanString(req.user?.username || req.user?.name) || "Key Account";
-    details.updatedAt = new Date();
-    updatePaymentSummary(trip);
-    reconcileInvoiceLifecycle(trip);
-    // Initial save is not a change; only record edits to existing invoice details.
-    const hadExistingInvoice = Boolean(
-      cleanString(previous?.invoiceNumber) ||
-      cleanString(previous?.proFormaInvoiceNumber) ||
-      cleanString(previous?.invoiceDocument?.fileName) ||
-      cleanString(previous?.proFormaDocument?.fileName) ||
-      previous?.invoiceAmount != null,
-    );
-    if (hadExistingInvoice && changes.length) {
-      recordLifecycleChanges(
-        trip, previous, "Invoice & Payment", changes, details.updatedBy,
+      return sendSuccess(
+        res,
+        200,
+        isNewInvoice
+          ? "Invoice added successfully."
+          : "Invoice updated successfully.",
+        await TripOrder.findOne(invoiceTripFilter(req)).lean(),
       );
     }
-    trip.markModified("invoicePayment");
-    await trip.save();
-    return sendSuccess(
-      res, 200, "Invoice & Payment saved successfully.",
-      await TripOrder.findOne(invoiceTripFilter(req)).lean(),
-    );
   } catch (error) {
-    return sendError(res, error.name === "ValidationError" ? 400 : 500,
-      "Unable to save Invoice & Payment.", error);
+    return sendError(
+      res,
+      error.name === "ValidationError" ? 400 : 500,
+      "Unable to save Invoice & Payment.",
+      error,
+    );
   }
 };
 const downloadInvoicePaymentDocument = async (req, res) => {
@@ -4779,21 +4877,29 @@ const downloadInvoicePaymentDocument = async (req, res) => {
     const field = req.params.documentType;
     if (!["proFormaDocument", "invoiceDocument"].includes(field))
       return sendError(res, 400, "Invalid document type.");
-    const invoiceId = cleanString(req.query?.invoiceId);
-    const selectFields = invoiceId && field === "invoiceDocument"
-      ? "+invoicePayment.invoices.invoiceDocument.fileData"
-      : `+invoicePayment.${field}.fileData`;
-    const trip = await TripOrder.findOne(invoiceTripFilter(req)).select(selectFields);
+    const invoiceId =
+      req.query?.invoiceId === "legacy"
+        ? ""
+        : cleanString(req.query?.invoiceId);
+    const selectFields =
+      invoiceId && field === "invoiceDocument"
+        ? "+invoicePayment.invoices.invoiceDocument.fileData"
+        : `+invoicePayment.${field}.fileData`;
+    const trip = await TripOrder.findOne(invoiceTripFilter(req)).select(
+      selectFields,
+    );
     if (!trip) return sendError(res, 404, "Order not found.");
-    const file = invoiceId && field === "invoiceDocument"
-      ? trip.invoicePayment?.invoices?.id(invoiceId)?.invoiceDocument
-      : trip.invoicePayment?.[field];
+    const file =
+      invoiceId && field === "invoiceDocument"
+        ? trip.invoicePayment?.invoices?.id(invoiceId)?.invoiceDocument
+        : trip.invoicePayment?.[field];
     if (!file?.fileData) return sendError(res, 404, "Document not found.");
     const filename = String(file.fileName || "invoice-document").replace(
       /[\r\n"\\]/g,
       "_",
     );
-    const disposition = req.query?.disposition === "inline" ? "inline" : "attachment";
+    const disposition =
+      req.query?.disposition === "inline" ? "inline" : "attachment";
     res.setHeader("Content-Type", file.mimeType || "application/octet-stream");
     res.setHeader(
       "Content-Disposition",
@@ -4806,7 +4912,6 @@ const downloadInvoicePaymentDocument = async (req, res) => {
   }
 };
 
-
 /* Approval Management: replace the current enquiry amounts, no history. */
 const saveEnquiryAmounts = async (req, res) => {
   try {
@@ -4814,24 +4919,45 @@ const saveEnquiryAmounts = async (req, res) => {
     if (result.error) return sendError(res, result.status, result.error);
     const trip = result.trip;
     const incoming = req.body?.amounts;
-    const requirements = Array.isArray(trip.vehicleRequirements) ? trip.vehicleRequirements : [];
-    if (!requirements.length || !Array.isArray(incoming) || incoming.length !== requirements.length) {
-      return sendError(res, 400, "Provide an amount for every vehicle requirement.");
+    const requirements = Array.isArray(trip.vehicleRequirements)
+      ? trip.vehicleRequirements
+      : [];
+    if (
+      !requirements.length ||
+      !Array.isArray(incoming) ||
+      incoming.length !== requirements.length
+    ) {
+      return sendError(
+        res,
+        400,
+        "Provide an amount for every vehicle requirement.",
+      );
     }
     const byId = new Map();
     for (const item of incoming) {
       const id = cleanString(item?.requirementId);
       const amount = Number(item?.amount);
-      if (!id || byId.has(id) || item?.amount === "" || item?.amount == null ||
-          !Number.isFinite(amount) || amount <= 0) {
-        return sendError(res, 400, "Each vehicle needs a unique, positive amount.");
+      if (
+        !id ||
+        byId.has(id) ||
+        item?.amount === "" ||
+        item?.amount == null ||
+        !Number.isFinite(amount) ||
+        amount <= 0
+      ) {
+        return sendError(
+          res,
+          400,
+          "Each vehicle needs a unique, positive amount.",
+        );
       }
       byId.set(id, Math.round(amount * 100) / 100);
     }
     let totalCents = 0;
     for (const requirement of requirements) {
       const id = cleanString(requirement.requirementId);
-      if (!byId.has(id)) return sendError(res, 400, "Unknown or missing vehicle requirement.");
+      if (!byId.has(id))
+        return sendError(res, 400, "Unknown or missing vehicle requirement.");
       const amount = byId.get(id);
       requirement.approvalAmount = amount;
       totalCents += Math.round(amount * 100);
@@ -4843,13 +4969,17 @@ const saveEnquiryAmounts = async (req, res) => {
     };
     trip.markModified("vehicleRequirements");
     await trip.save();
-    return sendSuccess(res, 200, "Enquiry amounts saved for Key Account.", trip);
+    return sendSuccess(
+      res,
+      200,
+      "Enquiry amounts saved for Key Account.",
+      trip,
+    );
   } catch (error) {
     console.error("Save Enquiry Amounts Error:", error);
     return sendError(res, 500, "Unable to save enquiry amounts.", error);
   }
 };
-
 
 /* =========================================================
    CRANE SUPPORTING FILES - ADD / VIEW / DOWNLOAD / REMOVE
@@ -4966,7 +5096,6 @@ const deleteCraneDocument = async (req, res) => {
   }
 };
 
-
 /* =========================================================
    PROJECT MOVEMENT - PARTIAL VEHICLE ALLOCATION REQUESTS
    This isolated workflow does not alter the standard quotation flow.
@@ -4981,51 +5110,146 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
     const result = await getTripDocument(req.params.id);
     if (result.error) return sendError(res, result.status, result.error);
     const trip = result.trip;
-    if (!isProjectMovementOrder(trip)) return sendError(res, 409, "This allocation request is available only for Project Movement.");
-    if (trip.orderApproval?.status !== "Approved") return sendError(res, 409, "Management must approve the order before requesting vehicles.");
+    if (!isProjectMovementOrder(trip))
+      return sendError(
+        res,
+        409,
+        "This allocation request is available only for Project Movement.",
+      );
+    if (trip.orderApproval?.status !== "Approved")
+      return sendError(
+        res,
+        409,
+        "Management must approve the order before requesting vehicles.",
+      );
     // PO document is optional for Project Movement vehicle allocation requests.
     const requirementId = cleanString(req.body.requirementId);
     const requestedQuantity = Number(req.body.requestedQuantity);
     const rawSetQty = req.body.setQty;
     let setQty = rawSetQty == null || rawSetQty === "" ? 0 : Number(rawSetQty);
-    if ((rawSetQty != null && !["string", "number"].includes(typeof rawSetQty)) ||
-        !Number.isSafeInteger(setQty) || setQty < 0) {
-      return sendError(res, 400, "Set Qty must be a non-negative whole number.");
+    if (
+      (rawSetQty != null && !["string", "number"].includes(typeof rawSetQty)) ||
+      !Number.isSafeInteger(setQty) ||
+      setQty < 0
+    ) {
+      return sendError(
+        res,
+        400,
+        "Set Qty must be a non-negative whole number.",
+      );
     }
     const vehicleDetails = req.body.vehicles;
-    if (!Array.isArray(vehicleDetails) || vehicleDetails.length !== requestedQuantity) return sendError(res, 400, "Provide placement details for every vehicle.");
-    if (vehicleDetails.some(v => v?.totalKm != null && v.totalKm !== "" && (!["number", "string"].includes(typeof v.totalKm) || !String(v.totalKm).trim() || !Number.isFinite(Number(v.totalKm)) || Number(v.totalKm) < 0))) return sendError(res, 400, "Total KM must be a non-negative number.");
-    const normalizedVehicles = vehicleDetails.map(v => ({ origin: cleanString(v?.origin), destination: cleanString(v?.destination), placementDate: cleanString(v?.placementDate), totalKm: toNullableNumber(v?.totalKm), setNumber: v?.setNumber == null || v.setNumber === "" ? null : Number(v.setNumber) }));
-    const validPlacementDate = value => { if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const date = new Date(value + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value; };
-    if (normalizedVehicles.some(v => !v.origin || !v.destination || !validPlacementDate(v.placementDate))) return sendError(res, 400, "Enter origin, destination and valid placement date for every vehicle.");
+    if (
+      !Array.isArray(vehicleDetails) ||
+      vehicleDetails.length !== requestedQuantity
+    )
+      return sendError(
+        res,
+        400,
+        "Provide placement details for every vehicle.",
+      );
+    if (
+      vehicleDetails.some(
+        (v) =>
+          v?.totalKm != null &&
+          v.totalKm !== "" &&
+          (!["number", "string"].includes(typeof v.totalKm) ||
+            !String(v.totalKm).trim() ||
+            !Number.isFinite(Number(v.totalKm)) ||
+            Number(v.totalKm) < 0),
+      )
+    )
+      return sendError(res, 400, "Total KM must be a non-negative number.");
+    const normalizedVehicles = vehicleDetails.map((v) => ({
+      origin: cleanString(v?.origin),
+      destination: cleanString(v?.destination),
+      placementDate: cleanString(v?.placementDate),
+      totalKm: toNullableNumber(v?.totalKm),
+      setNumber:
+        v?.setNumber == null || v.setNumber === "" ? null : Number(v.setNumber),
+    }));
+    const validPlacementDate = (value) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const date = new Date(value + "T00:00:00Z");
+      return (
+        Number.isFinite(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value
+      );
+    };
+    if (
+      normalizedVehicles.some(
+        (v) =>
+          !v.origin || !v.destination || !validPlacementDate(v.placementDate),
+      )
+    )
+      return sendError(
+        res,
+        400,
+        "Enter origin, destination and valid placement date for every vehicle.",
+      );
     const customerRequiredDate = normalizedVehicles[0]?.placementDate || "";
     // Customer required time is optional for Project Movement.
     const customerRequiredTime = cleanString(req.body.customerRequiredTime);
     const requirement = findRequirement(trip, requirementId);
-    if (!requirement) return sendError(res, 404, "Vehicle requirement not found.");
+    if (!requirement)
+      return sendError(res, 404, "Vehicle requirement not found.");
     setQty = Number(requirement.setQty || 0);
-    if (normalizedVehicles.some(v => setQty > 0 ? !Number.isSafeInteger(v.setNumber) || v.setNumber < 1 || v.setNumber > setQty : v.setNumber != null)) return sendError(res, 400, "Select a valid set from the original order for each vehicle.");
+    if (
+      normalizedVehicles.some((v) =>
+        setQty > 0
+          ? !Number.isSafeInteger(v.setNumber) ||
+            v.setNumber < 1 ||
+            v.setNumber > setQty
+          : v.setNumber != null,
+      )
+    )
+      return sendError(
+        res,
+        400,
+        "Select a valid set from the original order for each vehicle.",
+      );
 
-    if (!Number.isInteger(requestedQuantity) || requestedQuantity < 1) return sendError(res, 400, "Enter a valid vehicle quantity.");
+    if (!Number.isInteger(requestedQuantity) || requestedQuantity < 1)
+      return sendError(res, 400, "Enter a valid vehicle quantity.");
     const dateParts = customerRequiredDate.split("-").map(Number);
     const [requiredYear, requiredMonth, requiredDay] = dateParts;
-    const parsedRequiredDate = new Date(Date.UTC(requiredYear, requiredMonth - 1, requiredDay));
-    const validRequiredDate = /^\d{4}-\d{2}-\d{2}$/.test(customerRequiredDate) &&
+    const parsedRequiredDate = new Date(
+      Date.UTC(requiredYear, requiredMonth - 1, requiredDay),
+    );
+    const validRequiredDate =
+      /^\d{4}-\d{2}-\d{2}$/.test(customerRequiredDate) &&
       dateParts.length === 3 &&
       parsedRequiredDate.getUTCFullYear() === requiredYear &&
       parsedRequiredDate.getUTCMonth() === requiredMonth - 1 &&
       parsedRequiredDate.getUTCDate() === requiredDay;
     const validRequiredTime =
-      !customerRequiredTime || /^([01]\d|2[0-3]):[0-5]\d$/.test(customerRequiredTime);
+      !customerRequiredTime ||
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(customerRequiredTime);
     if (!validRequiredDate || !validRequiredTime) {
       return sendError(res, 400, "Enter a valid customer required date.");
     }
     const required = Math.max(0, Math.floor(toNumber(requirement.quantity, 0)));
-    const activeStatuses = ["Pending Traffic", "Pending Management", "Approved"];
+    const activeStatuses = [
+      "Pending Traffic",
+      "Pending Management",
+      "Approved",
+    ];
     const alreadyRequested = (trip.projectVehicleAllocationRequests || [])
-      .filter((item) => item.requirementId === requirementId && activeStatuses.includes(item.status))
-      .reduce((sum, item) => sum + Math.max(0, Number(item.requestedQuantity) || 0), 0);
-    if (requestedQuantity > required - alreadyRequested) return sendError(res, 409, `Only ${Math.max(0, required - alreadyRequested)} vehicle(s) remain available for this requirement.`);
+      .filter(
+        (item) =>
+          item.requirementId === requirementId &&
+          activeStatuses.includes(item.status),
+      )
+      .reduce(
+        (sum, item) => sum + Math.max(0, Number(item.requestedQuantity) || 0),
+        0,
+      );
+    if (requestedQuantity > required - alreadyRequested)
+      return sendError(
+        res,
+        409,
+        `Only ${Math.max(0, required - alreadyRequested)} vehicle(s) remain available for this requirement.`,
+      );
     // Project Movement: create one independent request record per vehicle.
     // This gives every vehicle its own request ID, vendor quotation and approval.
     const requestedBy =
@@ -5034,13 +5258,15 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
       "Key Account";
     const batchId = cleanString(req.body.batchId) || makeId("PB");
     const requestedAt = new Date();
-    const createdRequests = normalizedVehicles.map(vehicle => ({
+    const createdRequests = normalizedVehicles.map((vehicle) => ({
       requestId: makeId("PVAR"),
       batchId,
       requirementId,
       requestedQuantity: 1,
       setNumber: vehicle.setNumber,
-      setId: vehicle.setNumber ? `${requirementId}:SET:${vehicle.setNumber}` : "",
+      setId: vehicle.setNumber
+        ? `${requirementId}:SET:${vehicle.setNumber}`
+        : "",
       origin: vehicle.origin,
       destination: vehicle.destination,
       placementDate: vehicle.placementDate,
@@ -5059,11 +5285,13 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
       materialType: cleanString(requirement.materialType),
       requestedQuantity,
       setQty,
-      requestIds: createdRequests.map(item => item.requestId),
+      requestIds: createdRequests.map((item) => item.requestId),
       requestedAt,
     };
     trip.projectSetRequests.push(setRequest);
-    const alreadyInTracking = cleanString(trip?.orderPlaced?.status).toLowerCase() === "completed" || cleanString(trip?.stage).toLowerCase() === "tracking";
+    const alreadyInTracking =
+      cleanString(trip?.orderPlaced?.status).toLowerCase() === "completed" ||
+      cleanString(trip?.stage).toLowerCase() === "tracking";
     if (!alreadyInTracking) trip.stage = "Vehicle Allocation Request";
     trip.markModified("projectVehicleAllocationRequests");
     await trip.save();
@@ -5074,21 +5302,45 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
       {
         trip,
         setRequest,
-        createdRequests: createdRequests.map(({ requestId, batchId, requirementId, requestedQuantity: quantity, customerRequiredDate, customerRequiredTime, origin, destination, placementDate, status, setNumber, setId }) => ({
-          requestId,
-          batchId,
-          requirementId,
-          requestedQuantity: quantity,
-          origin, destination, placementDate, setNumber, setId,
-          customerRequiredDate,
-          customerRequiredTime,
-          status,
-        })),
+        createdRequests: createdRequests.map(
+          ({
+            requestId,
+            batchId,
+            requirementId,
+            requestedQuantity: quantity,
+            customerRequiredDate,
+            customerRequiredTime,
+            origin,
+            destination,
+            placementDate,
+            status,
+            setNumber,
+            setId,
+          }) => ({
+            requestId,
+            batchId,
+            requirementId,
+            requestedQuantity: quantity,
+            origin,
+            destination,
+            placementDate,
+            setNumber,
+            setId,
+            customerRequiredDate,
+            customerRequiredTime,
+            status,
+          }),
+        ),
       },
     );
   } catch (error) {
     console.error("Create Project Vehicle Allocation Request Error:", error);
-    return sendError(res, 500, "Unable to create Project vehicle allocation request.", error);
+    return sendError(
+      res,
+      500,
+      "Unable to create Project vehicle allocation request.",
+      error,
+    );
   }
 };
 
@@ -5097,66 +5349,111 @@ const submitProjectVehicleAllocationQuotation = async (req, res) => {
     const result = await getTripDocument(req.params.id);
     if (result.error) return sendError(res, result.status, result.error);
     const trip = result.trip;
-    if (!isProjectMovementOrder(trip)) return sendError(res, 409, "This action is available only for Project Movement.");
+    if (!isProjectMovementOrder(trip))
+      return sendError(
+        res,
+        409,
+        "This action is available only for Project Movement.",
+      );
     const bulk = req.params.requestId === "bulk";
-    const submissions = bulk ? req.body.submissions : [{ ...req.body, requestId: req.params.requestId }];
-    if (!Array.isArray(submissions) || !submissions.length) return sendError(res, 400, "Add at least one vehicle quotation.");
+    const submissions = bulk
+      ? req.body.submissions
+      : [{ ...req.body, requestId: req.params.requestId }];
+    if (!Array.isArray(submissions) || !submissions.length)
+      return sendError(res, 400, "Add at least one vehicle quotation.");
     const seen = new Set();
     let totalQuotations = 0;
     for (const submission of submissions) {
       const id = cleanString(submission?.requestId);
-      if (!id || seen.has(id)) return sendError(res, 400, "Invalid or duplicate vehicle request ID.");
+      if (!id || seen.has(id))
+        return sendError(res, 400, "Invalid or duplicate vehicle request ID.");
       seen.add(id);
-    const request = (trip.projectVehicleAllocationRequests || []).find(
-      (item) => item.requestId === cleanString(submission.requestId),
-    );
-    if (!request) return sendError(res, 404, "Project vehicle allocation request not found.");
-    if (!["Pending Traffic", "Pending Management"].includes(request.status)) return sendError(res, 409, "This request is no longer waiting for Traffic.");
+      const request = (trip.projectVehicleAllocationRequests || []).find(
+        (item) => item.requestId === cleanString(submission.requestId),
+      );
+      if (!request)
+        return sendError(
+          res,
+          404,
+          "Project vehicle allocation request not found.",
+        );
+      if (!["Pending Traffic", "Pending Management"].includes(request.status))
+        return sendError(
+          res,
+          409,
+          "This request is no longer waiting for Traffic.",
+        );
 
-    const quotedBy = cleanString(submission.quotedBy) || cleanString(req.user?.username) || "Traffic Team";
-    const incoming = Array.isArray(submission.vendorQuotations)
-      ? submission.vendorQuotations
-      : [{ vendorName: submission.vendorName, vendorAmount: submission.vendorAmount, trafficRemarks: submission.trafficRemarks }];
+      const quotedBy =
+        cleanString(submission.quotedBy) ||
+        cleanString(req.user?.username) ||
+        "Traffic Team";
+      const incoming = Array.isArray(submission.vendorQuotations)
+        ? submission.vendorQuotations
+        : [
+            {
+              vendorName: submission.vendorName,
+              vendorAmount: submission.vendorAmount,
+              trafficRemarks: submission.trafficRemarks,
+            },
+          ];
 
-    if (!incoming.length) return sendError(res, 400, "Add at least one vendor quotation.");
-    const vendorQuotations = [];
-    for (let index = 0; index < incoming.length; index += 1) {
-      const item = incoming[index] || {};
-      const vendorName = cleanString(item.vendorName);
-      const rawAmount = item.vendorAmount;
-      const vendorAmount = Number(rawAmount);
-      if (!vendorName) return sendError(res, 400, `Vendor ${index + 1}: vendor name is required.`);
-      if (rawAmount === "" || rawAmount === null || rawAmount === undefined ||
-          !Number.isFinite(vendorAmount) || vendorAmount < 0) {
-        return sendError(res, 400, `Vendor ${index + 1}: enter a valid vendor amount.`);
+      if (!incoming.length)
+        return sendError(res, 400, "Add at least one vendor quotation.");
+      const vendorQuotations = [];
+      for (let index = 0; index < incoming.length; index += 1) {
+        const item = incoming[index] || {};
+        const vendorName = cleanString(item.vendorName);
+        const rawAmount = item.vendorAmount;
+        const vendorAmount = Number(rawAmount);
+        if (!vendorName)
+          return sendError(
+            res,
+            400,
+            `Vendor ${index + 1}: vendor name is required.`,
+          );
+        if (
+          rawAmount === "" ||
+          rawAmount === null ||
+          rawAmount === undefined ||
+          !Number.isFinite(vendorAmount) ||
+          vendorAmount < 0
+        ) {
+          return sendError(
+            res,
+            400,
+            `Vendor ${index + 1}: enter a valid vendor amount.`,
+          );
+        }
+        vendorQuotations.push({
+          quotationId: makeId("PVQ"),
+          vendorName,
+          vendorAmount,
+          allocatedBy: cleanString(item.allocatedBy),
+          trafficRemarks: cleanString(item.trafficRemarks),
+          quotedBy,
+          quotedAt: new Date(),
+          status: "Pending",
+        });
       }
-      vendorQuotations.push({
-        quotationId: makeId("PVQ"),
-        vendorName,
-        vendorAmount,
-        allocatedBy: cleanString(item.allocatedBy),
-        trafficRemarks: cleanString(item.trafficRemarks),
-        quotedBy,
-        quotedAt: new Date(),
-        status: "Pending",
-      });
-    }
 
-    const existingVendors = request.status === "Pending Management" ? Array.from(request.vendorQuotations || []) : [];
-    request.vendorQuotations = [...existingVendors, ...vendorQuotations];
-    request.selectedVendorQuotationId = "";
-    request.vendorName = request.vendorQuotations[0].vendorName;
-    request.vendorAmount = request.vendorQuotations[0].vendorAmount;
-    request.trafficRemarks = request.vendorQuotations[0].trafficRemarks;
-    request.quotedBy = quotedBy;
-    request.quotedAt = new Date();
-    request.managementConfirmedBy = "";
-    request.managementConfirmedAt = null;
-    request.managementRemarks = "";
-    request.rejectionReason = "";
-    request.status = "Pending Management";
-    totalQuotations += vendorQuotations.length;
-
+      const existingVendors =
+        request.status === "Pending Management"
+          ? Array.from(request.vendorQuotations || [])
+          : [];
+      request.vendorQuotations = [...existingVendors, ...vendorQuotations];
+      request.selectedVendorQuotationId = "";
+      request.vendorName = request.vendorQuotations[0].vendorName;
+      request.vendorAmount = request.vendorQuotations[0].vendorAmount;
+      request.trafficRemarks = request.vendorQuotations[0].trafficRemarks;
+      request.quotedBy = quotedBy;
+      request.quotedAt = new Date();
+      request.managementConfirmedBy = "";
+      request.managementConfirmedAt = null;
+      request.managementRemarks = "";
+      request.rejectionReason = "";
+      request.status = "Pending Management";
+      totalQuotations += vendorQuotations.length;
     }
 
     const alreadyInTracking =
@@ -5165,9 +5462,12 @@ const submitProjectVehicleAllocationQuotation = async (req, res) => {
     if (!alreadyInTracking) trip.stage = "Vendor Finalization";
     trip.markModified("projectVehicleAllocationRequests");
     await trip.save();
-    return sendSuccess(res, 200,
+    return sendSuccess(
+      res,
+      200,
       `${totalQuotations} vendor quotation(s) submitted for Management comparison.`,
-      trip);
+      trip,
+    );
   } catch (error) {
     console.error("Submit Project Vehicle Allocation Quotation Error:", error);
     return sendError(res, 500, "Unable to submit vendor quotations.", error);
@@ -5179,27 +5479,56 @@ const decideProjectVehicleAllocationRequest = async (req, res) => {
     const result = await getTripDocument(req.params.id);
     if (result.error) return sendError(res, result.status, result.error);
     const trip = result.trip;
-    if (!isProjectMovementOrder(trip)) return sendError(res, 409, "This action is available only for Project Movement.");
+    if (!isProjectMovementOrder(trip))
+      return sendError(
+        res,
+        409,
+        "This action is available only for Project Movement.",
+      );
     const request = (trip.projectVehicleAllocationRequests || []).find(
       (item) => item.requestId === cleanString(req.params.requestId),
     );
-    if (!request) return sendError(res, 404, "Project vehicle allocation request not found.");
-    if (request.status !== "Pending Management") return sendError(res, 409, "This request is not waiting for Management confirmation.");
+    if (!request)
+      return sendError(
+        res,
+        404,
+        "Project vehicle allocation request not found.",
+      );
+    if (request.status !== "Pending Management")
+      return sendError(
+        res,
+        409,
+        "This request is not waiting for Management confirmation.",
+      );
 
     const status = cleanString(req.body.status);
-    const confirmedBy = cleanString(req.body.confirmedBy) || cleanString(req.user?.username) || "Approval Management";
+    const confirmedBy =
+      cleanString(req.body.confirmedBy) ||
+      cleanString(req.user?.username) ||
+      "Approval Management";
     const remarks = cleanString(req.body.remarks);
     const rejectionReason = cleanString(req.body.rejectionReason);
-    if (!["Approved", "Rejected"].includes(status)) return sendError(res, 400, "Decision must be Approved or Rejected.");
-    if (status === "Rejected" && !rejectionReason) return sendError(res, 400, "Rejection reason is required.");
+    if (!["Approved", "Rejected"].includes(status))
+      return sendError(res, 400, "Decision must be Approved or Rejected.");
+    if (status === "Rejected" && !rejectionReason)
+      return sendError(res, 400, "Rejection reason is required.");
 
-    const vendorQuotations = Array.isArray(request.vendorQuotations) ? request.vendorQuotations : [];
+    const vendorQuotations = Array.isArray(request.vendorQuotations)
+      ? request.vendorQuotations
+      : [];
     let selectedVendor = null;
     if (status === "Approved") {
       const selectedId = cleanString(req.body.selectedVendorQuotationId);
       if (vendorQuotations.length) {
-        selectedVendor = vendorQuotations.find((item) => item.quotationId === selectedId);
-        if (!selectedVendor) return sendError(res, 400, "Select one vendor quotation before approving this vehicle.");
+        selectedVendor = vendorQuotations.find(
+          (item) => item.quotationId === selectedId,
+        );
+        if (!selectedVendor)
+          return sendError(
+            res,
+            400,
+            "Select one vendor quotation before approving this vehicle.",
+          );
       } else {
         // Backward compatibility for existing one-vendor requests.
         selectedVendor = {
@@ -5209,8 +5538,16 @@ const decideProjectVehicleAllocationRequest = async (req, res) => {
           quotedBy: cleanString(request.quotedBy) || "Traffic Team",
           quotedAt: request.quotedAt || new Date(),
         };
-        if (!selectedVendor.vendorName || !Number.isFinite(selectedVendor.vendorAmount) || selectedVendor.vendorAmount < 0) {
-          return sendError(res, 409, "A valid vendor quotation is required before approval.");
+        if (
+          !selectedVendor.vendorName ||
+          !Number.isFinite(selectedVendor.vendorAmount) ||
+          selectedVendor.vendorAmount < 0
+        ) {
+          return sendError(
+            res,
+            409,
+            "A valid vendor quotation is required before approval.",
+          );
         }
       }
     }
@@ -5225,7 +5562,10 @@ const decideProjectVehicleAllocationRequest = async (req, res) => {
     if (status === "Approved") {
       if (vendorQuotations.length) {
         vendorQuotations.forEach((item) => {
-          item.status = item.quotationId === selectedVendor.quotationId ? "Approved" : "Not Selected";
+          item.status =
+            item.quotationId === selectedVendor.quotationId
+              ? "Approved"
+              : "Not Selected";
           item.managementConfirmedBy = confirmedBy;
           item.managementConfirmedAt = decidedAt;
           item.managementRemarks = remarks;
@@ -5251,7 +5591,10 @@ const decideProjectVehicleAllocationRequest = async (req, res) => {
         quantity: request.requestedQuantity,
         amount: selectedVendor.vendorAmount,
         quotedBy: selectedVendor.quotedBy || "Traffic Team",
-        allocatedBy: selectedVendor.allocatedBy || selectedVendor.quotedBy || "Traffic Team",
+        allocatedBy:
+          selectedVendor.allocatedBy ||
+          selectedVendor.quotedBy ||
+          "Traffic Team",
         quotedAt: selectedVendor.quotedAt || decidedAt,
         remarks: selectedVendor.trafficRemarks || "",
       });
@@ -5262,7 +5605,9 @@ const decideProjectVehicleAllocationRequest = async (req, res) => {
         status: "Approved",
         confirmedBy,
         confirmedAt: decidedAt,
-        remarks: remarks || `Project allocation request ${request.requestId} approved.`,
+        remarks:
+          remarks ||
+          `Project allocation request ${request.requestId} approved.`,
       });
       const alreadyInTracking =
         cleanString(trip?.orderPlaced?.status).toLowerCase() === "completed" ||
@@ -5276,7 +5621,9 @@ const decideProjectVehicleAllocationRequest = async (req, res) => {
         item.managementRemarks = rejectionReason || remarks;
       });
       request.rejectedQuotationHistory.push({
-        vendorQuotations: vendorQuotations.map(item => item.toObject ? item.toObject() : { ...item }),
+        vendorQuotations: vendorQuotations.map((item) =>
+          item.toObject ? item.toObject() : { ...item },
+        ),
         vendorName: request.vendorName,
         vendorAmount: request.vendorAmount,
         quotedBy: request.quotedBy,
@@ -5300,17 +5647,24 @@ const decideProjectVehicleAllocationRequest = async (req, res) => {
     trip.markModified("trafficQuotations");
     trip.markModified("vehicleConfirmations");
     await trip.save();
-    return sendSuccess(res, 200,
+    return sendSuccess(
+      res,
+      200,
       status === "Approved"
         ? `Project vehicle allocation approved with ${selectedVendor.vendorName}.`
         : "Project vehicle quotation rejected and returned to Traffic for resubmission.",
-      trip);
+      trip,
+    );
   } catch (error) {
     console.error("Decide Project Vehicle Allocation Request Error:", error);
-    return sendError(res, 500, "Unable to update Project vehicle allocation decision.", error);
+    return sendError(
+      res,
+      500,
+      "Unable to update Project vehicle allocation decision.",
+      error,
+    );
   }
 };
-
 
 module.exports = {
   MAX_CRANE_FILES,

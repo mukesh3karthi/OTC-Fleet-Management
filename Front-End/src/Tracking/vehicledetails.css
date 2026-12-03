@@ -1,3 +1,186 @@
+.vct-panel {
+  border: 1px solid #d6e4ed;
+  border-radius: 11px;
+  background: #fff;
+  overflow: hidden;
+  color: #163d50
+}
+
+.vct-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px
+}
+
+.vct-toolbar h2 {
+  font-size: 14px;
+  margin: 0;
+  font-weight: 700
+}
+
+.vct-toolbar h2 span {
+  display: inline-block;
+  padding: 2px 7px;
+  margin-left: 5px;
+  border-radius: 5px;
+  background: #e9f6f5;
+  color: #008780;
+  font-size: 11px
+}
+
+.vct-toolbar p {
+  font-size: 11px;
+  margin: 5px 0 0;
+  color: #708798
+}
+
+.vct-search input {
+  width: 270px;
+  max-width: 100%;
+  height: 35px;
+  padding: 8px 11px;
+  border: 1px solid #d5e3eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #23495d;
+  font: inherit;
+  font-size: 11px
+}
+
+.vct-search input:focus {
+  outline: 2px solid #72c5c0;
+  outline-offset: 1px
+}
+
+.vct-scroll {
+  max-height: 62vh;
+  overflow: auto
+}
+
+.vct-table {
+  width: 100%;
+  min-width: 1080px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 11px;
+  white-space: nowrap
+}
+
+.vct-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1
+}
+
+.vct-table th {
+  background: #edf5f8;
+  color: #507083;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 11px 12px;
+  border-top: 1px solid #dce9ef;
+  border-bottom: 1px solid #dce9ef;
+  text-transform: uppercase;
+  letter-spacing: .3px
+}
+
+.vct-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #edf2f6;
+  color: #355466
+}
+
+.vct-table tbody tr {
+  background: #fff;
+  cursor: pointer
+}
+
+.vct-table tbody tr:nth-child(even) {
+  background: #fafcfd
+}
+
+.vct-table tbody tr:hover {
+  background: #eaf7f5
+}
+
+.vct-table tbody tr:focus-visible {
+  outline: 2px solid #08978c;
+  outline-offset: -2px
+}
+
+.vct-table td strong {
+  color: #16495c;
+  font-weight: 700
+}
+
+.vct-table button,
+.vct-selected button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #b8dcd9;
+  background: #eef9f7;
+  color: #087e77;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer
+}
+
+.vct-table button:focus-visible,
+.vct-selected button:focus-visible {
+  outline: 2px solid #08978c;
+  outline-offset: 2px
+}
+
+.vct-table .vct-empty {
+  text-align: center;
+  padding: 30px;
+  color: #7d919e;
+  cursor: default
+}
+
+.vct-footer {
+  padding: 10px 16px;
+  font-size: 10px;
+  color: #7b8e9c;
+  background: #fbfdfe;
+  border-top: 1px solid #e2ecf2
+}
+
+.vct-selected {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fff;
+  padding: 10px 12px;
+  border: 1px solid #d6e4ed;
+  border-radius: 9px;
+  margin-bottom: 10px;
+  color: #174a5b;
+  font-size: 12px
+}
+
+@media(max-width:650px) {
+  .vct-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 12px
+  }
+
+  .vct-search input {
+    width: 100%
+  }
+
+  .vct-scroll {
+    max-height: 58vh
+  }
+}
+
 /* Vehicle Details: compact navy and teal design. Complete stylesheet. */
 .vdt-page {
   --vdt-bg: #f5f7fa;
@@ -1161,4 +1344,224 @@
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+
+/* Allocated vehicle list readability and Line Movement status cells */
+.vdt-page .vct-table tbody td {
+  font-weight: 500;
+  color: #23495d;
+}
+
+.vdt-page .vct-line-panel {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.vdt-page .vct-line-panel .vct-scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.vdt-page .vct-line-panel .vct-table {
+  min-width: 1120px;
+}
+
+.vdt-page .vct-line-panel .vct-table td {
+  padding: 9px 8px;
+}
+
+.vdt-page .vct-table td.vct-line-complete {
+  background: #fff18b;
+}
+
+.vdt-page .vct-table td.vct-line-hold {
+  background: #f2b0b0;
+}
+
+.vdt-page .vct-table td.vct-line-arrived {
+  background: #ffd3a2;
+}
+
+.vdt-page .vct-table td.vct-line-waiting {
+  background: #b3d5e8;
+}
+
+.vdt-page .vct-table td.vct-line-idle {
+  background: #e6ebef;
+}
+
+/* Consistent allocated vehicle table design */
+.vdt-page .vct-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  max-height: 62vh;
+}
+
+.vdt-page .vct-panel .vct-table {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+}
+
+.vdt-page .vct-panel .vct-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #eaf3f6;
+  color: #3d6880;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: left;
+  height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid #d7e8ed;
+}
+
+.vdt-page .vct-panel .vct-table tbody td {
+  height: 52px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #23495d;
+  text-align: left;
+  white-space: nowrap;
+  border: 0;
+  border-bottom: 1px solid #e5eef2;
+  overflow: visible;
+}
+
+.vdt-page .vct-panel .vct-table tbody tr {
+  background: #fff;
+  cursor: pointer;
+}
+
+.vdt-page .vct-panel .vct-table tbody tr:nth-child(even) {
+  background: #fff;
+}
+
+.vdt-page .vct-panel .vct-table tbody tr:hover {
+  background: #eaf8f6;
+}
+
+.vdt-page .vct-panel .vct-table th:last-child,
+.vdt-page .vct-panel .vct-table td:last-child {
+  position: sticky;
+  right: 0;
+  background: #fff;
+  min-width: 105px;
+  z-index: 1;
+  box-shadow: -1px 0 #d7e8ed;
+}
+
+.vdt-page .vct-panel .vct-table thead th:last-child {
+  background: #eaf3f6;
+  z-index: 3;
+}
+
+.vdt-page .vct-table button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid #b3ddd8;
+  border-radius: 7px;
+  background: #edf8f6;
+  color: #007b76;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Compact responsive allocated vehicle tables */
+.vdt-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.vdt-page .vct-line-panel .vct-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+}
+
+.vdt-page .vct-line-panel .vct-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
+}
+
+.vdt-page .vct-line-panel .vct-table thead th,
+.vdt-page .vct-line-panel .vct-table tbody td {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  padding: 7px 6px;
+  white-space: normal;
+  overflow-wrap: normal;
+  line-height: 1.35;
+}
+
+.vdt-page .vct-line-panel .vct-table thead th {
+  font-size: 10px;
+}
+
+.vdt-page .vct-line-panel .vct-table tbody td {
+  font-size: 12px;
+}
+
+.vdt-page .vct-line-panel .vct-table th:nth-child(2),
+.vdt-page .vct-line-panel .vct-table td:nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  white-space: nowrap;
+  box-shadow: 1px 0 #d7e8ed;
+}
+
+.vdt-page .vct-line-panel .vct-table thead th:nth-child(2) {
+  z-index: 4;
+  background: #eaf3f6;
+}
+
+.vdt-page .vct-line-panel .vct-table th:last-child,
+.vdt-page .vct-line-panel .vct-table td:last-child {
+  min-width: 92px;
+  white-space: nowrap;
+}
+
+.vdt-page .vct-line-panel .vct-table td[colspan] {
+  position: static;
+  white-space: normal;
+}
+
+.vdt-page .vct-line-panel .vct-table th:first-child,
+.vdt-page .vct-line-panel .vct-table td:first-child {
+  position: static;
+  min-width: 0;
+  box-shadow: none;
+}
+
+.vdt-page .vct-line-panel .vct-table tbody tr:hover td:not([class*="vct-line-"]) {
+  background: #eaf8f6;
+}
+
+.vdt-page .vct-line-panel .vct-table tbody button:hover {
+  background: #d5efeb;
+  border-color: #82cbc4;
+  color: #00645f;
 }

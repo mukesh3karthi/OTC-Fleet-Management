@@ -257,6 +257,8 @@ const getVehicleForSelectedDate = (vehicle, dateValue) => {
   );
   return {
     ...vehicle,
+    vehicleStatus: kmObject(vehicle.dailyVehicleStatusLogs)[selectedDateKey] || (selectedDateKey >= lastSavedDate ? vehicle.status || vehicle.vehicleStatus : "Not Recorded"),
+    maintenanceRemarks: kmObject(vehicle.dailyMaintenanceRemarksLogs)[selectedDateKey] || "",
     monthOpenKm: getMonthOpenKmForDate(vehicle, dateValue),
     startingKm: selectedStartingKm,
     closingKm: selectedClosingKm,
@@ -293,7 +295,7 @@ const isVehicleAvailableOnDate = (vehicle, selectedDate) => {
 };
 const getVehicleStatus = (vehicle) => {
   const status = normalizeText(
-    vehicle.status || vehicle.vehicleStatus
+    vehicle.vehicleStatus || vehicle.status
   );
   if (
     status === "under maintenance" ||
@@ -312,11 +314,11 @@ const getVehicleStatus = (vehicle) => {
     status === "off duty" ||
     status === "off-duty" ||
     status === "released" ||
-    vehicle.activeStatus === false
+    (!vehicle.vehicleStatus && vehicle.activeStatus === false)
   ) {
     return "Released";
   }
-  return "Active";
+  return status === "not recorded" ? "Not Recorded" : "Active";
 };
 const emptyToZero = (value) => {
   if (value === "" || value === null || value === undefined) {
@@ -367,6 +369,7 @@ const Dailylog = () => {
   const [downloadType, setDownloadType] = useState(null);
   const [showBulkEdit, setShowBulkEdit] = useState(false);
   const [showAbsent, setShowAbsent] = useState(false);
+  const [showMaintenance, setShowMaintenance] = useState(false);
   const [bulkRows, setBulkRows] = useState([]);
   const [savingBulk, setSavingBulk] = useState(false);
   const [bulkError, setBulkError] = useState("");
@@ -448,6 +451,7 @@ const Dailylog = () => {
         setShowBulkEdit(false);
       }
       setShowAbsent(false);
+      setShowMaintenance(false);
       if (downloadType) {
         setDownloadType(null);
       }
@@ -458,7 +462,7 @@ const Dailylog = () => {
     };
   }, [showBulkEdit, savingBulk, downloadType]);
   useEffect(() => {
-    const modalIsOpen = showBulkEdit || Boolean(downloadType) || showAbsent;
+    const modalIsOpen = showBulkEdit || Boolean(downloadType) || showAbsent || showMaintenance;
     document.documentElement.classList.toggle(
       "daily-modal-open",
       modalIsOpen
@@ -471,7 +475,7 @@ const Dailylog = () => {
       document.documentElement.classList.remove("daily-modal-open");
       document.body.classList.remove("daily-modal-open");
     };
-  }, [showBulkEdit, downloadType, showAbsent]);
+  }, [showBulkEdit, downloadType, showAbsent, showMaintenance]);
   const sites = useMemo(() => {
     return [
       ...new Set(
@@ -556,14 +560,15 @@ const Dailylog = () => {
   const activeVehicles = filteredVehicles.filter(
     (vehicle) => getVehicleStatus(vehicle) === "Active"
   ).length;
-  const maintenanceVehicles = filteredVehicles.filter(
+  const maintenanceRows = filteredVehicles.filter(
     (vehicle) => getVehicleStatus(vehicle) === "Under Maintenance"
-  ).length;
+  );
+  const maintenanceVehicles = maintenanceRows.length;
   const inductionVehicles = filteredVehicles.filter(
     (vehicle) => getVehicleStatus(vehicle) === "Under Induction"
   ).length;
   const inactiveVehicles = filteredVehicles.filter(
-    (vehicle) => getVehicleStatus(vehicle) === "Inactive"
+    (vehicle) => getVehicleStatus(vehicle) === "Released"
   ).length;
   const absentRows = filteredVehicles.filter(
     (vehicle) => normalizeText(vehicle.attendance) === "absent"
@@ -594,6 +599,7 @@ const Dailylog = () => {
     "Vehicle Status": getVehicleStatus(vehicle),
     Attendance: vehicle.attendance || "Not Recorded",
     "Absent Remarks": vehicle.absentRemarks || "-",
+    "Maintenance Remarks": vehicle.maintenanceRemarks || "-",
   }));
   const createFileName = (extension) => {
     const safeSite = (selectedSite || "All-Sites").replace(
@@ -604,7 +610,7 @@ const Dailylog = () => {
   };
   const downloadExcel = () => {
     const worksheet = XLSX.utils.json_to_sheet(exportRows);
-    worksheet["!cols"] = Array(15).fill({
+    worksheet["!cols"] = Array(16).fill({
       wch: 18,
     });
     const workbook = XLSX.utils.book_new();
@@ -650,6 +656,7 @@ const Dailylog = () => {
           "Vehicle Status",
           "Attendance",
           "Absent Remarks",
+          "Maintenance Remarks",
         ],
       ],
       body: exportRows.map((row) => Object.values(row)),
@@ -704,7 +711,8 @@ const Dailylog = () => {
             : Number(vehicle.todayKm),
         monthlyKm: zeroToEmpty(vehicle.monthlyKm),
         loadIdle: vehicle.loadIdle ?? "",
-        vehicleStatus: getVehicleStatus(vehicle),
+        vehicleStatus: getVehicleStatus(vehicle) === "Not Recorded" ? "Active" : getVehicleStatus(vehicle),
+        maintenanceRemarks: vehicle.maintenanceRemarks || "",
         attendance: vehicle.attendance === "Absent" ? "Absent" : "Present",
         absentRemarks: vehicle.absentRemarks || "",
         _dailyKmLogs: normalizeDailyKmLogs(vehicle),
@@ -715,7 +723,7 @@ const Dailylog = () => {
     setShowBulkEdit(true);
   };
   const handleBulkChange = (rowIndex, field, value) => {
-    if (!["monthOpenKm", "todayKm", "loadIdle", "vehicleStatus", "attendance", "absentRemarks"].includes(field)) return;
+    if (!["monthOpenKm", "todayKm", "loadIdle", "vehicleStatus", "attendance", "absentRemarks", "maintenanceRemarks"].includes(field)) return;
     const numericFields = [
       "monthOpenKm",
       "startingKm",
@@ -742,6 +750,7 @@ const Dailylog = () => {
               ? value.replace(/[^a-zA-Z0-9/]/g, "").toUpperCase()
               : value,
         };
+        if (field === "vehicleStatus" && value !== "Under Maintenance") updatedRow.maintenanceRemarks = "";
         if (field === "attendance" && value !== "Absent") updatedRow.absentRemarks = "";
         if (field === "monthOpenKm") {
           const monthKey = getMonthKey(selectedDate);
@@ -795,6 +804,10 @@ const Dailylog = () => {
     return;
   }
   for (const row of bulkRows) {
+    if (row.vehicleStatus === "Under Maintenance" && !String(row.maintenanceRemarks || "").trim()) {
+      setBulkError(`Enter maintenance remarks for ${row.vehicleNumber}.`);
+      return;
+    }
     if (row.attendance === "Absent" && !String(row.absentRemarks || "").trim()) {
       setBulkError(`Enter absent remarks for ${row.vehicleNumber}.`);
       return;
@@ -860,11 +873,9 @@ const Dailylog = () => {
         vehicleOutDate:
           row.vehicleOutDate || null,
         status:
-          row.status || "Active",
+          row.vehicleStatus === "Under Maintenance" ? "Maintenance" : row.vehicleStatus,
         activeStatus:
-          row.activeStatus !== undefined
-            ? Boolean(row.activeStatus)
-            : true,
+          row.vehicleStatus === "Active",
         vehicleStatus:
           row.vehicleStatus || "Active",
         driverName:
@@ -907,6 +918,7 @@ const Dailylog = () => {
           row.loadIdle?.trim() || "",
         attendance:
           row.attendance || "Present",
+        maintenanceRemarks: row.vehicleStatus === "Under Maintenance" ? String(row.maintenanceRemarks || "").trim() : "",
         absentRemarks: row.attendance === "Absent" ? String(row.absentRemarks || "").trim() : "",
         diesel:
           row.diesel === "" ||
@@ -1140,17 +1152,17 @@ const Dailylog = () => {
           <i className="status-dot active-dot" />
           Active: <strong>{activeVehicles}</strong>
         </span>
-        <span>
+        <button type="button" className="daily-absent-trigger daily-maintenance-trigger" onClick={() => setShowMaintenance(true)} aria-haspopup="dialog">
           <i className="status-dot maintenance-dot" />
           Under Maintenance: <strong>{maintenanceVehicles}</strong>
-        </span>
+        </button>
         <span>
           <i className="status-dot induction-dot" />
           Under Induction: <strong>{inductionVehicles}</strong>
         </span>
         <span>
           <i className="status-dot inactive-dot" />
-          Inactive: <strong>{inactiveVehicles}</strong>
+          Released: <strong>{inactiveVehicles}</strong>
         </span>
         <button type="button" className="daily-absent-trigger" onClick={() => setShowAbsent(true)} aria-haspopup="dialog">
           <i className="status-dot inactive-dot" />
@@ -1356,6 +1368,24 @@ const Dailylog = () => {
           </section>
         </div>
       )}
+      {showMaintenance && (
+        <div className="bulk-edit-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowMaintenance(false); }}>
+          <section className="daily-absent-modal" role="dialog" aria-modal="true" aria-labelledby="daily-maintenance-title">
+            <div className="bulk-edit-header">
+              <div><h2 id="daily-maintenance-title">Maintenance Vehicle Details</h2><p>{formatSelectedDate(selectedDate)} · {selectedSite || "All Sites"} · {maintenanceVehicles} maintenance vehicles</p></div>
+              <button type="button" autoFocus aria-label="Close maintenance vehicle details" onClick={() => setShowMaintenance(false)}><X size={18} /></button>
+            </div>
+            <div className="daily-absent-table-wrap">
+              <table className="daily-absent-table">
+                <thead><tr>{["Sr. No.", "Vehicle Number", "Vehicle Type", "Site", "Driver", "Driver Number", "Vehicle Status", "Maintenance Remarks"].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
+                <tbody>{maintenanceRows.length ? maintenanceRows.map((vehicle, index) => (
+                  <tr key={getVehicleId(vehicle)}><td>{index + 1}</td><td>{vehicle.vehicleNumber || "-"}</td><td>{vehicle.vehicleType || "-"}</td><td>{vehicle.siteName || "-"}</td><td>{vehicle.driverName || "-"}</td><td>{vehicle.driverNumber || "-"}</td><td><span className="vehicle-status-badge under-maintenance">Under Maintenance</span></td><td>{vehicle.maintenanceRemarks || "Not recorded"}</td></tr>
+                )) : <tr><td colSpan={8}>No maintenance vehicles found.</td></tr>}</tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
       {showBulkEdit && (
         <div
           className="bulk-edit-overlay"
@@ -1416,6 +1446,7 @@ const Dailylog = () => {
                     <th>Vehicle Status</th>
                     <th>Attendance</th>
                     <th className="absent-remarks-column">Absent Remarks</th>
+                    <th className="maintenance-remarks-column">Maintenance Remarks</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1586,6 +1617,9 @@ const Dailylog = () => {
                           required={row.attendance === "Absent"}
                           placeholder={row.attendance === "Absent" ? "Enter absence reason" : "Not applicable"}
                           onChange={event => handleBulkChange(rowIndex, "absentRemarks", event.target.value)} />
+                      </td>
+                      <td className="maintenance-remarks-column">
+                        <input type="text" value={row.maintenanceRemarks || ""} disabled={savingBulk || row.vehicleStatus !== "Under Maintenance"} required={row.vehicleStatus === "Under Maintenance"} placeholder={row.vehicleStatus === "Under Maintenance" ? "Enter maintenance reason" : "Not applicable"} onChange={event => handleBulkChange(rowIndex, "maintenanceRemarks", event.target.value)} />
                       </td>
                     </tr>
                   ))}

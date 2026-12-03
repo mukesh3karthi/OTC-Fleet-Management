@@ -58,7 +58,8 @@ const keyOf = (trip) => text(trip?._id) || text(trip?.tripId) || text(trip?.id);
 const movementPath = (trip) => {
   const movement = trip?.movementType || trip?.movement || trip?.movementName || trip?.movementCategory || trip?.orderFinalization?.movementType || trip?.enquiryDetails?.movementType || "";
   const project = ["projectmovement", "project", "other"].includes(String(movement).trim().toLowerCase().replace(/[\s_-]+/g, ""));
-  return `/${project ? "project-movement" : "vehicle-details"}/${encodeURIComponent(keyOf(trip))}`;
+  const crane = ["crane", "cranemovement"].includes(String(movement).trim().toLowerCase().replace(/[\s_-]+/g, ""));
+  return `/${project ? "project-movement" : crane ? "crane-tracking" : "vehicle-details"}/${encodeURIComponent(keyOf(trip))}`;
 };
 const dateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Kolkata",
@@ -91,10 +92,10 @@ const dateNumber = (key) => (key ? Date.parse(`${key}T00:00:00Z`) : NaN);
 const shortDate = (key) =>
   key
     ? new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        timeZone: "UTC",
-      })
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    })
     : "—";
 const normalizeSearch = (value) =>
   text(value).normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
@@ -171,8 +172,8 @@ const tripStatus = (trip, today) => {
       text(vehicle?.vehicleStatus).trim().toLowerCase() !== "replaced"
     )
     .map((vehicle) =>
-    vehicleStatus(vehicle, today),
-  );
+      vehicleStatus(vehicle, today),
+    );
   if (!statuses.length) return "Pending";
   if (statuses.every((status) => status === "Reached")) return "Reached";
   return (
@@ -378,8 +379,12 @@ const exportTrackingExcel = async (groups) => {
         cell.value = isKm && Number.isFinite(number) ? number : String(value ?? "—");
         cell.alignment = { vertical: "middle", horizontal: isKm ? "center" : "center", wrapText: true };
         cell.font = { name: "Calibri", bold: [1, 2, 3, 12].includes(i + 1), size: 10, color: { argb: `FF${navyText}` } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb:
-          i === 1 ? "FFFFF2CD" : i === 11 ? "FFF9CDB2" : i === 13 ? "FFCAF0D3" : "FFFFFFFF" } };
+        cell.fill = {
+          type: "pattern", pattern: "solid", fgColor: {
+            argb:
+              i === 1 ? "FFFFF2CD" : i === 11 ? "FFF9CDB2" : i === 13 ? "FFCAF0D3" : "FFFFFFFF"
+          }
+        };
         cell.border = { top: border, bottom: border, left: border, right: border };
         if (isKm && Number.isFinite(number)) cell.numFmt = "#,##0.##";
       });
@@ -442,9 +447,11 @@ const exportTrackingPdf = (groups) => {
     body: objectBody,
     theme: "grid",
     showHead: "everyPage",
-    styles: { font: "helvetica", fontSize: 7.1, cellPadding: 2.1,
+    styles: {
+      font: "helvetica", fontSize: 7.1, cellPadding: 2.1,
       textColor: [19, 53, 73], lineWidth: 0.15, lineColor: [142, 156, 168],
-      valign: "middle", halign: "center", overflow: "linebreak" },
+      valign: "middle", halign: "center", overflow: "linebreak"
+    },
     headStyles: { fillColor: [49, 84, 147], textColor: [255, 255, 255], fontStyle: "bold", minCellHeight: 13 },
     columnStyles: {
       "S.NO": { cellWidth: 10 }, Customer: { cellWidth: 36, fillColor: [255, 242, 205] },
@@ -611,8 +618,10 @@ const buildRecentTrackingUpdates = (trips) => trips.flatMap((trip) =>
       const candidateTime = trackingTimestamp(candidate.updatedAt) || trackingTimestamp(candidate.date);
       return candidateTime >= latestTime ? candidate : latest;
     });
-    return [{ trip, vehicle, vehicleIndex, entry,
-      timestamp: trackingTimestamp(entry.updatedAt) || trackingTimestamp(entry.date) }];
+    return [{
+      trip, vehicle, vehicleIndex, entry,
+      timestamp: trackingTimestamp(entry.updatedAt) || trackingTimestamp(entry.date)
+    }];
   }),
 ).sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
 
@@ -632,13 +641,13 @@ const RecentTrackingUpdates = ({ trips }) => {
               <li className="td-recent-row" key={`${id}-${vehicle.allocationId || vehicleIndex}`}>
                 <div className="td-recent-heading">
                   <div className="td-recent-identity">
-                  {id ? (
-                    <Link className="td-trip-link" to={movementPath(trip)}
-                      state={{ mongoId: id, tripId: trip.tripId }}>
-                      {text(trip.tripId) || id}<ArrowUpRight size={12} />
-                    </Link>
-                  ) : <strong>{text(trip.tripId) || "Missing trip ID"}</strong>}
-                  <span className="td-recent-vehicle">{vehicleNo || "Vehicle not specified"}</span>
+                    {id ? (
+                      <Link className="td-trip-link" to={movementPath(trip)}
+                        state={{ mongoId: id, tripId: trip.tripId }}>
+                        {text(trip.tripId) || id}<ArrowUpRight size={12} />
+                      </Link>
+                    ) : <strong>{text(trip.tripId) || "Missing trip ID"}</strong>}
+                    <span className="td-recent-vehicle">{vehicleNo || "Vehicle not specified"}</span>
                   </div>
                   <span className="td-recent-status">{text(entry.status) || "Not recorded"}</span>
                 </div>
@@ -779,7 +788,7 @@ const Tracking = () => {
         .sort(
           (a, b) =>
             (dateNumber(dateKey(b.createdAt || b.enquiryDate)) || 0) -
-              (dateNumber(dateKey(a.createdAt || a.enquiryDate)) || 0) ||
+            (dateNumber(dateKey(a.createdAt || a.enquiryDate)) || 0) ||
             text(b.tripId).localeCompare(text(a.tripId), undefined, {
               numeric: true,
             }),
@@ -1068,7 +1077,7 @@ const Tracking = () => {
                         <td>
                           <strong className="td-customer">
                             {text(trip.customer) || "—"}
-                          </strong>  
+                          </strong>
                         </td>
                         <td>
                           {movement ? (
@@ -1148,23 +1157,23 @@ const Tracking = () => {
                 <h2 id="td-export-title">Download Trip Report</h2>
                 <p>Export filtered trips or choose specific trips.</p>
               </div>
-              <button type="button" className="td-export-close" onClick={() => setExportOpen(false)} aria-label="Close download popup"><X size={18}/></button>
+              <button type="button" className="td-export-close" onClick={() => setExportOpen(false)} aria-label="Close download popup"><X size={18} /></button>
             </header>
             <div className="td-export-body">
               <div className="td-export-choices" role="radiogroup" aria-label="Which trips to export">
                 <label className={exportScope === "filtered" ? "selected" : ""}>
-                  <input type="radio" name="tdExportScope" value="filtered" checked={exportScope === "filtered"} onChange={() => setExportScope("filtered")}/>
+                  <input type="radio" name="tdExportScope" value="filtered" checked={exportScope === "filtered"} onChange={() => setExportScope("filtered")} />
                   <span><strong>Filtered Trips</strong><small>Use current search, date and status filters · {filteredTrips.length} trips</small></span>
                 </label>
                 <label className={exportScope === "selected" ? "selected" : ""}>
-                  <input type="radio" name="tdExportScope" value="selected" checked={exportScope === "selected"} onChange={() => setExportScope("selected")}/>
+                  <input type="radio" name="tdExportScope" value="selected" checked={exportScope === "selected"} onChange={() => setExportScope("selected")} />
                   <span><strong>Select Trips</strong><small>Choose individual trips from the filtered list</small></span>
                 </label>
               </div>
               {exportScope === "selected" && (
                 <div className="td-export-picker">
                   <div className="td-export-picker-top">
-                    <label><Search size={14}/><input type="search" value={exportQuery} onChange={(event) => setExportQuery(event.target.value)} placeholder="Find trip or customer"/></label>
+                    <label><Search size={14} /><input type="search" value={exportQuery} onChange={(event) => setExportQuery(event.target.value)} placeholder="Find trip or customer" /></label>
                     <button type="button" onClick={() => {
                       const ids = exportCandidates.map(keyOf).filter(Boolean);
                       setExportSelected((current) => ids.every((id) => current.includes(id))
@@ -1175,7 +1184,7 @@ const Tracking = () => {
                   <div className="td-export-trip-options">
                     {exportCandidates.map((trip) => (
                       <label key={keyOf(trip)}>
-                        <input type="checkbox" checked={exportSelected.includes(keyOf(trip))} onChange={() => toggleExportTrip(keyOf(trip))}/>
+                        <input type="checkbox" checked={exportSelected.includes(keyOf(trip))} onChange={() => toggleExportTrip(keyOf(trip))} />
                         <span><strong>{text(trip.tripId) || "Trip"}</strong><small>{text(trip.customer) || "—"} · {text(trip.origin) || "—"} → {text(trip.destination) || "—"}</small></span>
                         <em>{tripStatus(trip, today)}</em>
                       </label>
@@ -1197,7 +1206,7 @@ const Tracking = () => {
               <span>{selectedForExport.length} trip(s) selected</span>
               <div>
                 <button type="button" className="td-export-cancel" onClick={() => setExportOpen(false)}>Cancel</button>
-                <button type="button" className="td-export-submit" onClick={runTripExport} disabled={!selectedForExport.length}><Download size={15}/> Download {exportFormat === "pdf" ? "PDF" : "Excel"}</button>
+                <button type="button" className="td-export-submit" onClick={runTripExport} disabled={!selectedForExport.length}><Download size={15} /> Download {exportFormat === "pdf" ? "PDF" : "Excel"}</button>
               </div>
             </footer>
           </section>

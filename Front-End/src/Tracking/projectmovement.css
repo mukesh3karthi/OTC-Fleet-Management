@@ -710,3 +710,239 @@
 .pm-page .pm-summary-button svg {
   flex-shrink: 0;
 }
+
+/* Keep vehicle tables inside the available content width. */
+.pm-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.pm-page .pm-batch,
+.pm-page .pm-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.pm-page .pm-scroll {
+  overflow-x: auto;
+}
+
+.pm-page .pm-scroll .pm-movement-sheet {
+  min-width: 1120px;
+}
+
+.pm-page .pm-scroll .pm-movement-sheet th,
+.pm-page .pm-scroll .pm-movement-sheet td {
+  padding: 6px 5px;
+}
+
+.pm-page .pm-clickable-row {
+  cursor: pointer;
+}
+
+.pm-page .pm-clickable-row:focus-visible {
+  outline: 2px solid #087e77;
+  outline-offset: -2px;
+}
+
+/* Consistent allocated vehicle table design */
+.pm-page .pm-batch .pm-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  max-height: 62vh;
+}
+
+.pm-page .pm-batch .pm-scroll table {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+}
+
+.pm-page .pm-batch .pm-scroll table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #eaf3f6;
+  color: #3d6880;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: left;
+  height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid #d7e8ed;
+}
+
+.pm-page .pm-batch .pm-scroll table tbody td {
+  height: 52px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #23495d;
+  text-align: left;
+  white-space: nowrap;
+  border: 0;
+  border-bottom: 1px solid #e5eef2;
+  overflow: visible;
+}
+
+.pm-page .pm-batch .pm-scroll table tbody tr {
+  background: #fff;
+  cursor: pointer;
+}
+
+.pm-page .pm-batch .pm-scroll table tbody tr:nth-child(even) {
+  background: #fff;
+}
+
+.pm-page .pm-batch .pm-scroll table tbody tr:hover {
+  background: #eaf8f6;
+}
+
+.pm-page .pm-batch .pm-scroll table th:last-child,
+.pm-page .pm-batch .pm-scroll table td:last-child {
+  position: sticky;
+  right: 0;
+  background: #fff;
+  min-width: 105px;
+  z-index: 1;
+  box-shadow: -1px 0 #d7e8ed;
+}
+
+.pm-page .pm-batch .pm-scroll table thead th:last-child {
+  background: #eaf3f6;
+  z-index: 3;
+}
+
+.pm-page .pm-view-details {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid #b3ddd8;
+  border-radius: 7px;
+  background: #edf8f6;
+  color: #007b76;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pm-page .pm-batch .pm-scroll .pm-movement-sheet th {
+  background: #eaf3f6;
+  color: #3d6880;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #d7e8ed;
+}
+
+.pm-page .pm-batch .pm-scroll .pm-movement-sheet td {
+  padding: 8px 10px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #e5eef2;
+  white-space: nowrap;
+}
+
+.pm-page .pm-batch .pm-scroll .pm-movement-sheet {
+  min-width: 1320px;
+}
+
+/* Compact responsive allocated vehicle tables */
+.pm-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.pm-page .pm-batch .pm-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+}
+
+.pm-page .pm-batch .pm-scroll table {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
+}
+
+.pm-page .pm-batch .pm-scroll table thead th,
+.pm-page .pm-batch .pm-scroll table tbody td {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  padding: 7px 6px;
+  white-space: normal;
+  overflow-wrap: normal;
+  line-height: 1.35;
+}
+
+.pm-page .pm-batch .pm-scroll table thead th {
+  font-size: 10px;
+}
+
+.pm-page .pm-batch .pm-scroll table tbody td {
+  font-size: 12px;
+}
+
+.pm-page .pm-batch .pm-scroll table th:nth-child(2),
+.pm-page .pm-batch .pm-scroll table td:nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  white-space: nowrap;
+  box-shadow: 1px 0 #d7e8ed;
+}
+
+.pm-page .pm-batch .pm-scroll table thead th:nth-child(2) {
+  z-index: 4;
+  background: #eaf3f6;
+}
+
+.pm-page .pm-batch .pm-scroll table th:last-child,
+.pm-page .pm-batch .pm-scroll table td:last-child {
+  min-width: 92px;
+  white-space: nowrap;
+}
+
+.pm-page .pm-batch .pm-scroll table td[colspan] {
+  position: static;
+  white-space: normal;
+}
+
+.pm-page .pm-batch .pm-scroll table th:first-child,
+.pm-page .pm-batch .pm-scroll table td:first-child {
+  position: static;
+  min-width: 0;
+  box-shadow: none;
+}
+
+.pm-page .pm-batch .pm-scroll .pm-movement-sheet {
+  min-width: 0;
+}
+
+.pm-page .pm-batch .pm-scroll table tbody tr:hover td:not([class*="pm-sheet-"]) {
+  background: #eaf8f6;
+}
+
+.pm-page .pm-batch .pm-scroll table tbody button:hover {
+  background: #d5efeb;
+  border-color: #82cbc4;
+  color: #00645f;
+}

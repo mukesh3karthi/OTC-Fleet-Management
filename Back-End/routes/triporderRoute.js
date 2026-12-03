@@ -11,7 +11,8 @@ router.use(tripAccess);
 const {
   saveInvoicePayment,
   addInvoicePayment,
-  downloadInvoicePaymentDocument,  saveCraneJourney,
+  downloadInvoicePaymentDocument,
+  saveCraneJourney,
   saveCraneJourneyDocument,
   downloadCraneJourneyDocument,
   saveCraneJourneyPod,
@@ -434,9 +435,18 @@ router.put(
 );
 
 /* PROJECT MOVEMENT - PARTIAL VEHICLE ALLOCATION */
-router.post("/:id/project-vehicle-allocation-requests", createProjectVehicleAllocationRequest);
-router.put("/:id/project-vehicle-allocation-requests/:requestId/quotation", submitProjectVehicleAllocationQuotation);
-router.put("/:id/project-vehicle-allocation-requests/:requestId/decision", decideProjectVehicleAllocationRequest);
+router.post(
+  "/:id/project-vehicle-allocation-requests",
+  createProjectVehicleAllocationRequest,
+);
+router.put(
+  "/:id/project-vehicle-allocation-requests/:requestId/quotation",
+  submitProjectVehicleAllocationQuotation,
+);
+router.put(
+  "/:id/project-vehicle-allocation-requests/:requestId/decision",
+  decideProjectVehicleAllocationRequest,
+);
 
 /* =========================================================
 
@@ -713,21 +723,46 @@ router.get(
 );
 const invoiceUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 2, fields: 10, fieldSize: 16 * 1024 },
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 2,
+    fields: 10,
+    fieldSize: 16 * 1024,
+  },
   fileFilter: (req, file, callback) => {
     if (!["application/pdf", "image/jpeg", "image/png"].includes(file.mimetype))
-      return callback(new Error("Only PDF, JPG and PNG invoice documents are allowed."));
+      return callback(
+        new Error("Only PDF, JPG and PNG invoice documents are allowed."),
+      );
     return callback(null, true);
   },
-}).fields([{ name: "proFormaDocument", maxCount: 1 }, { name: "invoiceDocument", maxCount: 1 }]);
-router.put("/:id/invoice-payment", (req, res, next) => {
-  invoiceUpload(req, res, (error) => {
-    if (error) return res.status(400).json({ success: false,
-      message: error.code === "LIMIT_FILE_SIZE" ? "Each invoice document must be 5 MB or smaller." : error.message });
-    return next();
-  });
-}, saveInvoicePayment);
+}).fields([
+  { name: "proFormaDocument", maxCount: 1 },
+  { name: "invoiceDocument", maxCount: 1 },
+]);
+router.put(
+  "/:id/invoice-payment",
+  (req, res, next) => {
+    invoiceUpload(req, res, (error) => {
+      if (error)
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message:
+              error.code === "LIMIT_FILE_SIZE"
+                ? "Each invoice document must be 5 MB or smaller."
+                : error.message,
+          });
+      return next();
+    });
+  },
+  saveInvoicePayment,
+);
 router.post("/:id/invoice-payment/payments", addInvoicePayment);
-router.get("/:id/invoice-payment/:documentType/file", downloadInvoicePaymentDocument);
+router.get(
+  "/:id/invoice-payment/:documentType/file",
+  downloadInvoicePaymentDocument,
+);
 
 module.exports = router;

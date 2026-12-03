@@ -1617,3 +1617,8 @@ body.daily-modal-open {
 .bulk-edit-table { min-width: 2360px; }
 .bulk-edit-table input[readonly], .bulk-edit-table input:disabled { background: #eff4f5; color: #607d8b; cursor: default; }
 .daily-absent-table td:last-child { white-space: normal; overflow-wrap: anywhere; min-width: 180px; }
+
+.bulk-edit-table .maintenance-remarks-column { width: 260px; min-width: 260px; }
+.bulk-edit-table { min-width: 2620px; }
+.daily-maintenance-trigger:hover { color: #b54708; }
+.vehicle-status-badge.released { border: 1px solid #fecdca; background: #fef3f2; color: #b42318; }

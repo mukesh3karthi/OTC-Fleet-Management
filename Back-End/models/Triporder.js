@@ -216,6 +216,11 @@ const orderFinalizationSchema = new Schema(
 
 const poDocumentSchema = new Schema(
   {
+    poDate: { type: Date, default: null },
+    poAmount: { type: Number, min: 0, default: null },
+    gstPercentage: { type: Number, min: 0, max: 100, default: 0 },
+    netAmount: { type: Number, min: 0, default: null },
+    poType: { type: String, default: "Original PO" },
     poNumber: { type: String, trim: true, default: "" },
 
     poValidityPeriod: { type: Date, default: null },
@@ -2098,6 +2103,7 @@ const tripOrderSchema = new Schema(
 
     invoicePayment: { type: invoicePaymentSchema, default: () => ({}) },
 
+    additionalPoDocuments: { type: [new Schema({ ...poDocumentSchema.obj })], default: [] },
     poDocument: {
       type: poDocumentSchema,
 

@@ -1,13 +1,14 @@
+const isLineVehicleTrip = (trip) => ["linemovement", "line", "wtgmovement", "wtg"].includes(String(trip?.movementType || trip?.movement || trip?.movementName || trip?.movementCategory || trip?.orderFinalization?.movementType || trip?.enquiryDetails?.movementType || "").trim().toLowerCase().replace(/[\s_-]+/g, ""));
 const isCraneVehicleTrip = (trip) =>
   ["crane", "cranemovement"].includes(
     String(
       trip?.movementType ||
-        trip?.movement ||
-        trip?.movementName ||
-        trip?.movementCategory ||
-        trip?.orderFinalization?.movementType ||
-        trip?.enquiryDetails?.movementType ||
-        "",
+      trip?.movement ||
+      trip?.movementName ||
+      trip?.movementCategory ||
+      trip?.orderFinalization?.movementType ||
+      trip?.enquiryDetails?.movementType ||
+      "",
     )
       .trim()
       .toLowerCase()
@@ -39,6 +40,7 @@ import React, {
   useState,
 } from "react";
 import {
+  Navigate,
   useLocation,
   useNavigate,
   useParams,
@@ -147,11 +149,11 @@ const dateText = (value) => {
   const key = dateKey(value);
   return key
     ? new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC",
-      })
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    })
     : "—";
 };
 const dateNumber = (key) => (key ? Date.parse(`${key}T00:00:00Z`) : NaN);
@@ -161,14 +163,14 @@ const daysBetween = (start, end, inclusive = false) => {
   return !first || !last || last < first
     ? null
     : Math.round((dateNumber(last) - dateNumber(first)) / 86400000) +
-        (inclusive ? 1 : 0);
+    (inclusive ? 1 : 0);
 };
 const vehicleId = (vehicle) =>
   idText(
     vehicle?.allocationId ||
-      vehicle?._id ||
-      vehicle?.id ||
-      vehicle?.vehicleNumber,
+    vehicle?._id ||
+    vehicle?.id ||
+    vehicle?.vehicleNumber,
   );
 
 // Present saved per-journey Crane data using the existing read-only detail fields.
@@ -193,7 +195,7 @@ const craneVehicleView = (vehicle, selectedJourneyId = "") => {
       (a, b) =>
         String(a.date || "").localeCompare(String(b.date || "")) ||
         (new Date(a.updatedAt || 0).getTime() || 0) -
-          (new Date(b.updatedAt || 0).getTime() || 0),
+        (new Date(b.updatedAt || 0).getTime() || 0),
     );
   const allTracking = rows.map((entry, index) => {
     const previous = rows
@@ -330,20 +332,20 @@ const getRouteLocation = (trip, requirement, vehicle, field) => {
     field === "origin"
       ? ["origin", "from", "fromLocation", "loadingPoint", "loadingLocation"]
       : [
-          "destination",
-          "to",
-          "toLocation",
-          "unloadingPoint",
-          "unloadingLocation",
-        ];
+        "destination",
+        "to",
+        "toLocation",
+        "unloadingPoint",
+        "unloadingLocation",
+      ];
   const movement = String(
     trip?.movementType ||
-      trip?.movement ||
-      trip?.movementName ||
-      trip?.movementCategory ||
-      trip?.orderFinalization?.movementType ||
-      trip?.enquiryDetails?.movementType ||
-      "",
+    trip?.movement ||
+    trip?.movementName ||
+    trip?.movementCategory ||
+    trip?.orderFinalization?.movementType ||
+    trip?.enquiryDetails?.movementType ||
+    "",
   )
     .toLowerCase()
     .replace(/[\s_-]+/g, "");
@@ -423,11 +425,11 @@ const routePoints = (trip, requirement = {}, vehicle = {}) => {
     requirement && Object.keys(requirement).length
       ? requirement
       : array(trip?.vehicleRequirements).find(
-          (item) => item.requirementId === vehicle?.requirementId,
-        ) ||
-        (array(trip?.vehicleRequirements).length === 1
-          ? array(trip?.vehicleRequirements)[0]
-          : {});
+        (item) => item.requirementId === vehicle?.requirementId,
+      ) ||
+      (array(trip?.vehicleRequirements).length === 1
+        ? array(trip?.vehicleRequirements)[0]
+        : {});
   let raw = trip?.routeLocations;
   if (typeof raw === "string") {
     try {
@@ -487,9 +489,9 @@ const routePoints = (trip, requirement = {}, vehicle = {}) => {
     historyPoints.length >= 5
       ? historyPoints
       : [
-          ...configuredPoints.slice(0, 5 - historyPoints.length),
-          ...historyPoints,
-        ];
+        ...configuredPoints.slice(0, 5 - historyPoints.length),
+        ...historyPoints,
+      ];
   const currentLocation = String(vehicle?.currentLocation || "").trim();
   if (!middleStops.length && currentLocation) {
     middleStops = uniqueStops([currentLocation]);
@@ -599,30 +601,30 @@ const Card = ({
   </section>
 );
 
-const VehicleDetails = () => {
+const VehicleDetails = ({ CraneTable } = {}) => {
   const params = useParams(),
     location = useLocation(),
     navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const tripId = idText(
     params.id ||
-      params.tripId ||
-      searchParams.get("id") ||
-      searchParams.get("tripId") ||
-      location.state?.mongoId ||
-      location.state?.tripId,
+    params.tripId ||
+    searchParams.get("id") ||
+    searchParams.get("tripId") ||
+    location.state?.mongoId ||
+    location.state?.tripId,
   );
   const [trip, setTrip] = useState(null);
   const projectDetail =
     String(location.state?.returnTo || "").startsWith("/project-movement/") ||
     String(
       trip?.movementType ||
-        trip?.movement ||
-        trip?.movementName ||
-        trip?.movementCategory ||
-        trip?.orderFinalization?.movementType ||
-        trip?.enquiryDetails?.movementType ||
-        "",
+      trip?.movement ||
+      trip?.movementName ||
+      trip?.movementCategory ||
+      trip?.orderFinalization?.movementType ||
+      trip?.enquiryDetails?.movementType ||
+      "",
     )
       .toLowerCase()
       .replace(/[\s_-]+/g, "") === "projectmovement";
@@ -733,7 +735,7 @@ const VehicleDetails = () => {
             (item._id || item.tripId) &&
             (getCurrentVehicles(item).length ||
               display(item.orderPlaced?.status, "").toLowerCase() ===
-                "completed" ||
+              "completed" ||
               [
                 "tracking",
                 "trip complete",
@@ -775,15 +777,15 @@ const VehicleDetails = () => {
   }, []);
   useEffect(() => {
     const vehicles = getCurrentVehicles(trip).map((item) =>
-        isCraneVehicleTrip(trip) ? craneVehicleView(item) : item,
-      ),
+      isCraneVehicleTrip(trip) ? craneVehicleView(item) : item,
+    ),
       preferred =
         searchParams.get("allocationId") || location.state?.allocationId;
     setSelectedVehicle((current) =>
       vehicleId(
         vehicles.find((item) => vehicleId(item) === preferred) ||
-          vehicles.find((item) => vehicleId(item) === current) ||
-          vehicles[0],
+        vehicles.find((item) => vehicleId(item) === current) ||
+        vehicles[0],
       ),
     );
     setDocumentError("");
@@ -791,9 +793,9 @@ const VehicleDetails = () => {
   const vehicles = getCurrentVehicles(trip).map((item) =>
     isCraneVehicleTrip(trip)
       ? craneVehicleView(
-          item,
-          vehicleId(item) === selectedVehicle ? selectedCraneJourney : "",
-        )
+        item,
+        vehicleId(item) === selectedVehicle ? selectedCraneJourney : "",
+      )
       : item,
   );
   const craneReportRows = () =>
@@ -828,9 +830,9 @@ const VehicleDetails = () => {
       reportDate(unloading.pointInAt || unloading.pointInDate),
       reportDate(unloading.completedAt || unloading.unloadingDate),
       journey?.currentLocation ||
-        vehicle.currentLocation ||
-        vehicle.latestTracking?.currentLocation ||
-        "",
+      vehicle.currentLocation ||
+      vehicle.latestTracking?.currentLocation ||
+      "",
       journey ? reportStatus(journey) : "Not Started",
     ];
   };
@@ -1082,27 +1084,27 @@ const VehicleDetails = () => {
     ) || {};
   const dimensionValues = [
     vehicle?.dimensions?.length ??
-      vehicle?.length ??
-      quotation.dimensions?.length ??
-      requirement.dimensions?.length ??
-      requirement.length,
+    vehicle?.length ??
+    quotation.dimensions?.length ??
+    requirement.dimensions?.length ??
+    requirement.length,
     vehicle?.dimensions?.height ??
-      vehicle?.height ??
-      quotation.dimensions?.height ??
-      requirement.dimensions?.height ??
-      requirement.height,
+    vehicle?.height ??
+    quotation.dimensions?.height ??
+    requirement.dimensions?.height ??
+    requirement.height,
     vehicle?.dimensions?.width ??
-      vehicle?.width ??
-      quotation.dimensions?.width ??
-      requirement.dimensions?.width ??
-      requirement.width,
+    vehicle?.width ??
+    quotation.dimensions?.width ??
+    requirement.dimensions?.width ??
+    requirement.width,
   ];
   const coveredKm = vehicle?._craneJourneyId
     ? vehicle._craneCoveredKm
     : array(vehicle?.dailyTracking).reduce(
-        (sum, entry) => sum + Math.max(0, number(entry.runningKm)),
-        0,
-      );
+      (sum, entry) => sum + Math.max(0, number(entry.runningKm)),
+      0,
+    );
   const configuredTotalKm = [
     trip?.totalKm,
     trip?.distance,
@@ -1394,7 +1396,7 @@ const VehicleDetails = () => {
         const payload = await response.json().catch(() => ({}));
         throw new Error(
           payload?.message ||
-            "The document is unavailable. Check that the file was uploaded.",
+          "The document is unavailable. Check that the file was uploaded.",
         );
       }
       const blob = await response.blob();
@@ -1485,13 +1487,12 @@ const VehicleDetails = () => {
 
   return (
     <main className="vdt-page">
-      <style>{`.vct-panel{border:1px solid #d6e4ed;border-radius:11px;background:#fff;overflow:hidden;color:#163d50}.vct-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px}.vct-toolbar h2{font-size:14px;margin:0;font-weight:700}.vct-toolbar h2 span{display:inline-block;padding:2px 7px;margin-left:5px;border-radius:5px;background:#e9f6f5;color:#008780;font-size:11px}.vct-toolbar p{font-size:11px;margin:5px 0 0;color:#708798}.vct-search input{width:270px;max-width:100%;height:35px;padding:8px 11px;border:1px solid #d5e3eb;border-radius:7px;background:#fff;color:#23495d;font:inherit;font-size:11px}.vct-search input:focus{outline:2px solid #72c5c0;outline-offset:1px}.vct-scroll{max-height:62vh;overflow:auto}.vct-table{width:100%;min-width:1080px;border-collapse:collapse;text-align:left;font-size:11px;white-space:nowrap}.vct-table thead{position:sticky;top:0;z-index:1}.vct-table th{background:#edf5f8;color:#507083;font-size:10px;font-weight:700;padding:11px 12px;border-top:1px solid #dce9ef;border-bottom:1px solid #dce9ef;text-transform:uppercase;letter-spacing:.3px}.vct-table td{padding:10px 12px;border-bottom:1px solid #edf2f6;color:#355466}.vct-table tbody tr{background:#fff;cursor:pointer}.vct-table tbody tr:nth-child(even){background:#fafcfd}.vct-table tbody tr:hover{background:#eaf7f5}.vct-table tbody tr:focus-visible{outline:2px solid #08978c;outline-offset:-2px}.vct-table td strong{color:#16495c;font-weight:700}.vct-table button,.vct-selected button{display:inline-flex;align-items:center;gap:6px;border:1px solid #b8dcd9;background:#eef9f7;color:#087e77;border-radius:6px;padding:6px 9px;font:inherit;font-size:10px;font-weight:600;cursor:pointer}.vct-table button:focus-visible,.vct-selected button:focus-visible{outline:2px solid #08978c;outline-offset:2px}.vct-table .vct-empty{text-align:center;padding:30px;color:#7d919e;cursor:default}.vct-footer{padding:10px 16px;font-size:10px;color:#7b8e9c;background:#fbfdfe;border-top:1px solid #e2ecf2}.vct-selected{display:flex;align-items:center;gap:14px;background:#fff;padding:10px 12px;border:1px solid #d6e4ed;border-radius:9px;margin-bottom:10px;color:#174a5b;font-size:12px}@media(max-width:650px){.vct-toolbar{align-items:stretch;flex-direction:column;padding:12px}.vct-search input{width:100%}.vct-scroll{max-height:58vh}}`}</style>
       <header className="vdt-page-heading">
         <button
           type="button"
           className="vdt-button vdt-back"
           onClick={() => {
-            if (isCraneVehicleTrip(trip) && craneDetailOpen) {
+            if ((isCraneVehicleTrip(trip) || isLineVehicleTrip(trip)) && craneDetailOpen) {
               setCraneDetailOpen(false);
               return;
             }
@@ -1505,7 +1506,7 @@ const VehicleDetails = () => {
           <h1>
             {isCraneVehicleTrip(trip) && !craneDetailOpen
               ? "Crane Vehicles"
-              : "Vehicle Details"}
+              : isLineVehicleTrip(trip) && !craneDetailOpen ? "Line Movement Vehicles" : "Vehicle Details"}
           </h1>
           <p>{trip ? display(trip.tripId) : "Trip vehicle information"}</p>
         </div>
@@ -1616,180 +1617,33 @@ const VehicleDetails = () => {
       )}
       {trip && (
         <>
-          {isCraneVehicleTrip(trip) && !craneDetailOpen ? (
-            <section className="vct-panel" aria-label="Crane vehicle list">
-              <div className="vct-toolbar">
-                <div>
-                  <h2>
-                    Allocated vehicles <span>{vehicles.length}</span>
-                  </h2>
-                  <p>Select a row to view the vehicle’s details.</p>
-                </div>
-                <div className="vct-toolbar-actions">
-                  <label className="vct-search">
-                    <span className="vdt-sr-only">Search vehicles</span>
-                    <input
-                      value={craneSearch}
-                      onChange={(event) => setCraneSearch(event.target.value)}
-                      placeholder="Search vehicle, LSP, loaded material, TG…"
-                    />
-                  </label>
-                </div>
-              </div>
-              {documentError && (
-                <p className="vdt-error" role="alert">
-                  {documentError}
-                </p>
-              )}
-              <div className="vct-scroll">
-                <table className="vct-table">
-                  <thead>
-                    <tr>
-                      {[
-                        "Vehicle number",
-                        "Type",
-                        "LSP",
-                        "Loaded Material",
-                        "TG No",
-                        "Current Location",
-                        "Trip",
-                        "Loading",
-                        "Unloading",
-                        "Weight (tons)",
-                        "Details",
-                      ].map((label) => (
-                        <th key={label} scope="col">
-                          {label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {vehicles
-                      .filter((item) =>
-                        [
-                          item.vehicleNumber,
-                          item.vehicleNo,
-                          item.vehicleType,
-                          item.type,
-                          item.lsp,
-                          item.loadedMaterial,
-                          item.tgNo,
-                          item.currentLocation,
-                          item._craneTripNumber,
-                          item.loading?.status,
-                          item.unloading?.status,
-                        ]
-                          .filter(Boolean)
-                          .join(" ")
-                          .toLowerCase()
-                          .includes(craneSearch.trim().toLowerCase()),
-                      )
-                      .map((item, index) => {
-                        const openDetails = () => {
-                          setSelectedVehicle(vehicleId(item));
-                          setDocumentError("");
-                          setActiveTab("overview");
-                          setCraneDetailOpen(true);
-                        };
-                        return (
-                          <tr
-                            key={vehicleId(item) || index}
-                            tabIndex={0}
-                            aria-label={`View ${display(item.vehicleNumber || item.vehicleNo)}`}
-                            onClick={openDetails}
-                            onKeyDown={(event) => {
-                              if (
-                                event.target === event.currentTarget &&
-                                (event.key === "Enter" || event.key === " ")
-                              ) {
-                                event.preventDefault();
-                                openDetails();
-                              }
-                            }}
-                          >
-                            <td>
-                              <strong>
-                                {display(item.vehicleNumber || item.vehicleNo)}
-                              </strong>
-                            </td>
-                            <td>{display(item.vehicleType || item.type)}</td>
-                            <td>{display(item.lsp)}</td>
-                            <td>{display(item.loadedMaterial)}</td>
-                            <td>{display(item.tgNo)}</td>
-                            <td>{display(item.currentLocation)}</td>
-                            <td>
-                              {item._craneTripNumber
-                                ? `Trip ${item._craneTripNumber}`
-                                : "—"}
-                            </td>
-                            <td>
-                              {item._craneJourneyId
-                                ? display(item.loading?.status)
-                                : "—"}
-                            </td>
-                            <td>
-                              {item._craneJourneyId
-                                ? display(item.unloading?.status)
-                                : "—"}
-                            </td>
-                            <td>
-                              {(item.loadedWeightTons ?? item.weight) == null ||
-                              (item.loadedWeightTons ?? item.weight) === ""
-                                ? "—"
-                                : `${item.loadedWeightTons ?? item.weight} TON`}
-                            </td>
-                            <td>
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  openDetails();
-                                }}
-                              >
-                                View details
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    {!vehicles.some((item) =>
-                      [
-                        item.vehicleNumber,
-                        item.vehicleNo,
-                        item.vehicleType,
-                        item.type,
-                        item.lsp,
-                        item.loadedMaterial,
-                        item.tgNo,
-                        item.currentLocation,
-                        item._craneTripNumber,
-                        item.loading?.status,
-                        item.unloading?.status,
-                      ]
-                        .filter(Boolean)
-                        .join(" ")
-                        .toLowerCase()
-                        .includes(craneSearch.trim().toLowerCase()),
-                    ) && (
-                      <tr>
-                        <td colSpan={11} className="vct-empty">
-                          {vehicles.length
-                            ? "No matching vehicles."
-                            : "No vehicles allocated to this trip."}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <div className="vct-footer">
-                {vehicles.length} allocated vehicles · Click a row to view
-                details
-              </div>
-            </section>
-          ) : null}
-          {(!isCraneVehicleTrip(trip) || craneDetailOpen) && (
+          {isLineVehicleTrip(trip) && !craneDetailOpen && (() => {
+            const rows = vehicles.map((item, index) => {
+              const latest = latestEntry(item) || {};
+              const confirmation = array(trip.vehicleConfirmations).find(c => item.confirmationId && idText(c.confirmationId) === idText(item.confirmationId));
+              const requirement = array(trip.vehicleRequirements).find(r => (item.requirementId || confirmation?.requirementId) && idText(r.requirementId || r._id) === idText(item.requirementId || confirmation?.requirementId)) || {};
+              const total = [item.totalKm, requirement.distance, trip.totalKm, trip.distance, trip.totalKM, trip.totalDistanceKm, trip.routeDistance, trip.distanceKm, trip.orderFinalization?.distance, trip.enquiryDetails?.distance].map(number).find(n => n > 0);
+              const entries = array(item.dailyTracking).filter(e => e.runningKm != null && e.runningKm !== "");
+              const running = entries.length ? entries.reduce((sum, e) => sum + Math.max(0, number(e.runningKm)), 0) : latest.runningKm != null && latest.runningKm !== "" ? number(latest.runningKm) : null;
+              const fmt = n => n == null ? "—" : Number(n.toFixed(2));
+              const unloading = String(item.unloading?.status || "").toLowerCase();
+              const loading = String(item.loading?.status || "").toLowerCase();
+              const status = unloading === "completed" ? "Unloaded" : unloading === "in progress" ? "Waiting for Unloading" : loading === "in progress" ? "Loading Point / Loading" : display(latest.status || item.status);
+              const tone = /unloaded/i.test(status) ? "complete" : /breakdown|hold/i.test(status) ? "hold" : /waiting.*unload|reached/i.test(status) ? "arrived" : /loading/i.test(status) ? "waiting" : "idle";
+              const values = [index + 1, display(item.vehicleNumber || item.vehicleNo), display(item.vehicleType || item.type || requirement.vehicleType), display(item.materialType || requirement.materialType || trip.materialType), display(getRouteLocation(trip, requirement, item, "origin")), display(getRouteLocation(trip, requirement, item, "destination")), display(latest.currentLocation || item.currentLocation), display(item.driver?.contactNumber || item.driverNumber), fmt(total), fmt(running), fmt(total != null && running != null ? Math.max(0, total - running) : null), status];
+              return { item, values, tone };
+            }).filter(row => row.values.join(" ").toLowerCase().includes(craneSearch.trim().toLowerCase()));
+            return <section className="vct-panel vct-line-panel" aria-label="Line Movement vehicle list">
+              <div className="vct-toolbar"><div><h2>Allocated vehicles <span>{vehicles.length}</span></h2><p>Select a row to view the vehicle’s details.</p></div><label className="vct-search"><span className="vdt-sr-only">Search vehicles</span><input value={craneSearch} onChange={e => setCraneSearch(e.target.value)} placeholder="Search vehicles, material, location…" /></label></div>
+              <div className="vct-scroll"><table className="vct-table"><thead><tr>{["#", "Vehicle Number", "Vehicle Type", "Material Type", "Origin", "Destination", "Current Location", "Driver No.", "Total KM", "Running KM", "Balance KM", "Current Status", "Details"].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
+                {rows.map(({ item, values, tone }, i) => <tr key={vehicleId(item) || i} tabIndex={0} onClick={() => { setSelectedVehicle(vehicleId(item)); setDocumentError(""); setActiveTab("overview"); setCraneDetailOpen(true); }} onKeyDown={e => { if (e.target === e.currentTarget && ["Enter", " "].includes(e.key)) { e.preventDefault(); e.currentTarget.click(); } }}>{values.map((v, j) => <td key={j} className={j === 11 ? `vct-line-${tone}` : undefined}>{j === 1 ? <strong>{v}</strong> : v}</td>)}<td><button type="button" onClick={e => { e.stopPropagation(); setSelectedVehicle(vehicleId(item)); setDocumentError(""); setActiveTab("overview"); setCraneDetailOpen(true); }}>View details</button></td></tr>)}
+                {!rows.length && <tr><td colSpan={13} className="vct-empty">No matching allocated vehicles.</td></tr>}
+              </tbody></table></div><div className="vct-footer">{rows.length} of {vehicles.length} allocated vehicles · Click a row to view details</div>
+            </section>;
+          })()}
+          {isCraneVehicleTrip(trip) && !craneDetailOpen && CraneTable && <CraneTable {...{ vehicles, craneSearch, setCraneSearch, documentError, vehicleId, display, setSelectedVehicle, setDocumentError, setActiveTab, setCraneDetailOpen }} />}
+          {isCraneVehicleTrip(trip) && !craneDetailOpen && !CraneTable && <Navigate replace to={`/crane-tracking/${encodeURIComponent(tripId)}`} state={location.state} />}
+          {(!(isCraneVehicleTrip(trip) || isLineVehicleTrip(trip)) || craneDetailOpen) && (
             <>
               {isCraneVehicleTrip(trip) ? (
                 <div className="vct-selected">
@@ -1850,7 +1704,7 @@ const VehicleDetails = () => {
                   aria-label="Select vehicle"
                 >
                   <div className="vdt-vehicle-options">
-                    {(projectDetail
+                    {((projectDetail || isLineVehicleTrip(trip))
                       ? vehicle
                         ? [vehicle]
                         : []
@@ -1874,7 +1728,7 @@ const VehicleDetails = () => {
                       </button>
                     ))}
                   </div>
-                  {!projectDetail && (
+                  {!projectDetail && !isLineVehicleTrip(trip) && (
                     <span className="vdt-vehicle-total">
                       {vehicles.length}{" "}
                       {vehicles.length === 1 ? "vehicle" : "vehicles"}
@@ -1949,7 +1803,7 @@ const VehicleDetails = () => {
                             >
                               <span className="vdt-route-icon">
                                 {index === currentIndex ||
-                                index === points.length - 1 ? (
+                                  index === points.length - 1 ? (
                                   <Truck size={13} />
                                 ) : (
                                   <MapPin size={13} />
@@ -2011,7 +1865,7 @@ const VehicleDetails = () => {
                                 "Loaded Material",
                                 display(
                                   latest?.loadedMaterial ||
-                                    vehicle.loadedMaterial,
+                                  vehicle.loadedMaterial,
                                 ),
                               ],
                               [
@@ -2023,11 +1877,11 @@ const VehicleDetails = () => {
                               ],
                               ...(isCraneVehicleTrip(trip)
                                 ? [
-                                    [
-                                      "TG No",
-                                      display(latest?.tgNo || vehicle.tgNo),
-                                    ],
-                                  ]
+                                  [
+                                    "TG No",
+                                    display(latest?.tgNo || vehicle.tgNo),
+                                  ],
+                                ]
                                 : []),
                               [
                                 "Current Day",
@@ -2049,15 +1903,15 @@ const VehicleDetails = () => {
                                 "Vehicle Type",
                                 display(
                                   vehicle.vehicleType ||
-                                    vehicle.type ||
-                                    requirement.vehicleType,
+                                  vehicle.type ||
+                                  requirement.vehicleType,
                                 ),
                               ],
                               [
                                 "Configuration",
                                 display(
                                   requirement.configuration ||
-                                    vehicle.configuration,
+                                  vehicle.configuration,
                                 ),
                               ],
                               [
@@ -2070,8 +1924,8 @@ const VehicleDetails = () => {
                                 "Transporter",
                                 display(
                                   quotation.transporter ||
-                                    vehicle.transporter ||
-                                    trip.lsp,
+                                  vehicle.transporter ||
+                                  trip.lsp,
                                 ),
                               ],
                               [
@@ -2080,7 +1934,7 @@ const VehicleDetails = () => {
                                   (value) => value != null && value !== "",
                                 )
                                   ? dimensionValues.map(display).join(" × ") +
-                                    " FT"
+                                  " FT"
                                   : "—",
                               ],
                               [
@@ -2136,7 +1990,7 @@ const VehicleDetails = () => {
                                 "File Name",
                                 display(
                                   vehicle.lr?.originalName ||
-                                    vehicle.lr?.fileName,
+                                  vehicle.lr?.fileName,
                                 ),
                               ],
                               ["Remarks", display(vehicle.lr?.remarks)],
@@ -2164,7 +2018,7 @@ const VehicleDetails = () => {
                                 "File Name",
                                 display(
                                   vehicle.ewayBill?.originalName ||
-                                    vehicle.ewayBill?.fileName,
+                                  vehicle.ewayBill?.fileName,
                                 ),
                               ],
                               ["Remarks", display(vehicle.ewayBill?.remarks)],
@@ -2186,7 +2040,7 @@ const VehicleDetails = () => {
                                 "File Name",
                                 display(
                                   vehicle.pod?.originalName ||
-                                    vehicle.pod?.fileName,
+                                  vehicle.pod?.fileName,
                                 ),
                               ],
                               [
@@ -2222,7 +2076,7 @@ const VehicleDetails = () => {
                                 "Contact",
                                 display(
                                   vehicle.driver?.contactNumber ||
-                                    vehicle.driverNumber,
+                                  vehicle.driverNumber,
                                 ),
                               ],
                             ]}
@@ -2362,7 +2216,7 @@ const VehicleDetails = () => {
                                   </td>
                                   <td>
                                     {entry.missing ||
-                                    entry.loadedWeightTons == null
+                                      entry.loadedWeightTons == null
                                       ? "—"
                                       : `${entry.loadedWeightTons} TON`}
                                   </td>
@@ -2447,7 +2301,7 @@ const VehicleDetails = () => {
                                       <td>
                                         {display(
                                           entry.replacementSource ||
-                                            entry.source,
+                                          entry.source,
                                         )}
                                       </td>
                                       <td>
@@ -2482,15 +2336,15 @@ const VehicleDetails = () => {
                                 "Material",
                                 display(
                                   trip.materialType ||
-                                    trip.materialName ||
-                                    trip.material ||
-                                    trip.orderFinalization?.materialType ||
-                                    trip.enquiryDetails?.materialType ||
-                                    requirement.materialType ||
-                                    requirement.material ||
-                                    latest?.loadedMaterial ||
-                                    latest?.movementMaterial ||
-                                    vehicle.loadedMaterial,
+                                  trip.materialName ||
+                                  trip.material ||
+                                  trip.orderFinalization?.materialType ||
+                                  trip.enquiryDetails?.materialType ||
+                                  requirement.materialType ||
+                                  requirement.material ||
+                                  latest?.loadedMaterial ||
+                                  latest?.movementMaterial ||
+                                  vehicle.loadedMaterial,
                                 ),
                               ],
                               [
@@ -2520,11 +2374,11 @@ const VehicleDetails = () => {
                                 "Required Vehicles",
                                 display(
                                   trip.totalVehicles ??
-                                    array(trip.vehicleRequirements).reduce(
-                                      (sum, item) =>
-                                        sum + number(item.quantity),
-                                      0,
-                                    ),
+                                  array(trip.vehicleRequirements).reduce(
+                                    (sum, item) =>
+                                      sum + number(item.quantity),
+                                    0,
+                                  ),
                                 ),
                               ],
                               ["Stage", display(trip.stage)],
@@ -2539,7 +2393,7 @@ const VehicleDetails = () => {
                                 "Contact Person",
                                 display(
                                   trip.clientContactPerson ||
-                                    trip.contactPerson,
+                                  trip.contactPerson,
                                 ),
                               ],
                               [
@@ -2551,24 +2405,24 @@ const VehicleDetails = () => {
                                 "Transporter",
                                 display(
                                   quotation.transporter ||
-                                    vehicle.transporter ||
-                                    trip.transporter,
+                                  vehicle.transporter ||
+                                  trip.transporter,
                                 ),
                               ],
                               [
                                 "Transport Contact",
                                 display(
                                   vehicle.transporterContactPerson ||
-                                    quotation.transporterContactPerson ||
-                                    trip.transporterContactPerson,
+                                  quotation.transporterContactPerson ||
+                                  trip.transporterContactPerson,
                                 ),
                               ],
                               [
                                 "Transport Phone",
                                 display(
                                   vehicle.transporterPhone ||
-                                    quotation.transporterPhone ||
-                                    trip.transporterPhone,
+                                  quotation.transporterPhone ||
+                                  trip.transporterPhone,
                                 ),
                               ],
                               ["Assigned KAM", display(trip.assignedKam)],

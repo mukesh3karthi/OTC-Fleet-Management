@@ -1,4 +1,5 @@
 const Vehicle = require("../models/Vehicle");
+const VALID_VEHICLE_STATUSES = ["Active", "Maintenance", "Under Induction", "Released"];
 
 /* =========================================
    Helpers
@@ -579,6 +580,10 @@ const bulkUpdateDailyLog = async (req, res) => {
     }
 
     for (const row of incomingRows) {
+      const status = normalizeVehicleStatus(row.vehicleStatus);
+      if (!status || (status === "Maintenance" && !toTrimmedString(row.maintenanceRemarks))) {
+        return res.status(400).json({ success: false, message: `Valid status and maintenance remarks required for vehicle ${row.id}.` });
+      }
       if (
         !["Present", "Absent"].includes(row.attendance) ||
         (row.attendance === "Absent" && !toTrimmedString(row.absentRemarks))
@@ -644,6 +649,7 @@ const bulkUpdateDailyLog = async (req, res) => {
       const dailyAbsentRemarksLogs = mapToObject(
         existingVehicle.dailyAbsentRemarksLogs,
       );
+      const dailyMaintenanceRemarksLogs = mapToObject(existingVehicle.dailyMaintenanceRemarksLogs);
       const dailyDieselLogs = mapToObject(existingVehicle.dailyDieselLogs);
 
       const dailyDieselConsumptionLogs = mapToObject(
@@ -711,7 +717,9 @@ const bulkUpdateDailyLog = async (req, res) => {
 
       const attendance = toTrimmedString(row.attendance, "Present");
 
-      const vehicleStatus = toTrimmedString(row.vehicleStatus, "Active");
+      const status = normalizeVehicleStatus(row.vehicleStatus);
+      const vehicleStatus = status === "Maintenance" ? "Under Maintenance" : status;
+      dailyMaintenanceRemarksLogs[selectedDate] = status === "Maintenance" ? toTrimmedString(row.maintenanceRemarks) : "";
 
       dailyKmLogs[selectedDate] = todayKm;
 
@@ -759,6 +767,8 @@ const bulkUpdateDailyLog = async (req, res) => {
         loadIdle,
         attendance,
         vehicleStatus,
+        status,
+        activeStatus: status === "Active",
         diesel,
         dieselConsumption,
 
@@ -769,6 +779,7 @@ const bulkUpdateDailyLog = async (req, res) => {
         dailyVehicleStatusLogs,
         dailyAttendanceLogs,
         dailyAbsentRemarksLogs,
+        dailyMaintenanceRemarksLogs,
         dailyDieselLogs,
         dailyDieselConsumptionLogs,
         monthlyOpenKmLogs,
@@ -786,6 +797,8 @@ const bulkUpdateDailyLog = async (req, res) => {
           "loadIdle",
           "attendance",
           "vehicleStatus",
+          "status",
+          "activeStatus",
           "diesel",
           "dieselConsumption",
           "dailyLogDate",
