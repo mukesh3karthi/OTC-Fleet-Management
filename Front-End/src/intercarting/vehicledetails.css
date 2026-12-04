@@ -1095,55 +1095,79 @@ body.modal-open {
     }
 }
 
-.vehicle-stat-card.clickable { cursor: pointer; }
-.vehicle-stat-card.clickable:hover { box-shadow: 0 4px 14px rgba(0,0,0,.12); }
-.released-panel { background:#fff; border-radius:12px; padding:20px; max-width:900px; width:100%; }
-.released-panel-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
-.released-panel-header button { border:0; background:none; font-size:24px; cursor:pointer; }
+.vehicle-stat-card.clickable {
+    cursor: pointer;
+}
 
-/* Size the modal to the Released popup */
-.vehicle-modal-container:has(.released-panel) {
-  width: min(900px, 94vw);
-  max-width: none;
-  background: #fff;
-  border-radius: 12px;
+.vehicle-stat-card.clickable:hover {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
 }
 
 .released-panel {
-  width: 100%;
-  padding: 20px;
-  box-sizing: border-box;
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 900px;
+    width: 100%;
 }
 
 .released-panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
 }
 
 .released-panel-header button {
-  border: 0;
-  background: none;
-  font-size: 24px;
-  cursor: pointer;
+    border: 0;
+    background: none;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+/* Size the modal to the Released popup */
+.vehicle-modal-container:has(.released-panel) {
+    width: min(900px, 94vw);
+    max-width: none;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.released-panel {
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.released-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.released-panel-header button {
+    border: 0;
+    background: none;
+    font-size: 24px;
+    cursor: pointer;
 }
 
 /* Override the 18-column min-width so the table fits the popup */
 .released-table-wrapper {
-  overflow-x: auto;
-  max-height: 60vh;
+    overflow-x: auto;
+    max-height: 60vh;
 }
 
 .released-table {
-  width: 100%;
-  min-width: 0 !important;
-  table-layout: auto;
+    width: 100%;
+    min-width: 0 !important;
+    table-layout: auto;
 }
 
 .released-table th,
 .released-table td {
-  white-space: nowrap;
+    white-space: nowrap;
 }
 
 /* In & Out register */
@@ -1313,31 +1337,32 @@ body.modal-open {
 }
 
 .released-restore-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 7px 15px;
-  border: 1px solid #078982;
-  border-radius: 6px;
-  background: #e8f7f5;
-  color: #078982;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 15px;
+    border: 1px solid #078982;
+    border-radius: 6px;
+    background: #e8f7f5;
+    color: #078982;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
 }
 
 .released-restore-btn:hover:not(:disabled) {
-  background: #078982;
-  color: #ffffff;
+    background: #078982;
+    color: #ffffff;
 }
 
 .released-restore-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+    opacity: 0.6;
+    cursor: not-allowed;
 }
-/* Inventory header only: leave the separate In & Out page unchanged. */
-.vehicle-page .vehicle-header:not(.inout-page-header) {
+
+/* Shared header for inventory and all vehicle reports. */
+.vehicle-page .vehicle-header {
     padding: 10px 12px;
     gap: 10px 16px;
     margin-bottom: 8px;
@@ -1345,15 +1370,356 @@ body.modal-open {
     background: linear-gradient(110deg, #0b3044, #10465e 55%, #106574);
     flex-wrap: wrap;
 }
-.vehicle-page .vehicle-header:not(.inout-page-header) .vehicle-title-section h1 { color: #fff; font-size: 18px; line-height: 1.25; }
-.vehicle-page .vehicle-header:not(.inout-page-header) .vehicle-header-subtitle { color: #c6e1f3; font-size: 11px; }
-.vehicle-page .vehicle-header:not(.inout-page-header) .vehicle-back-button { color: #fff; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.28); }
-.vehicle-page .vehicle-header:not(.inout-page-header) .vehicle-back-button:hover { color: #fff; background: rgba(255,255,255,.16); }
-.vehicle-page .vehicle-header:not(.inout-page-header) .vehicle-header-actions { gap: 8px; flex-wrap: wrap; min-width: 0; }
-.vehicle-page .vehicle-header:not(.inout-page-header) .vehicle-search-box { width: 260px; }
-@media (max-width: 900px) {
-    .vehicle-page .vehicle-header:not(.inout-page-header) .vehicle-search-box { width: auto; flex: 1 1 180px; }
+
+.vehicle-page .vehicle-header .vehicle-title-section h1 {
+    color: #fff;
+    font-size: 18px;
+    line-height: 1.25;
 }
+
+.vehicle-page .vehicle-header .vehicle-header-subtitle {
+    color: #c6e1f3;
+    font-size: 11px;
+}
+
+.vehicle-page .vehicle-header .vehicle-back-button {
+    color: #fff;
+    background: rgba(255, 255, 255, .07);
+    border-color: rgba(255, 255, 255, .28);
+}
+
+.vehicle-page .vehicle-header .vehicle-back-button:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, .16);
+}
+
+.vehicle-page .vehicle-header .vehicle-header-actions {
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.vehicle-page .vehicle-header .vehicle-search-box {
+    width: 260px;
+}
+
+@media (max-width: 900px) {
+    .vehicle-page .vehicle-header .vehicle-search-box {
+        width: auto;
+        flex: 1 1 180px;
+    }
+}
+
 @media (max-width: 768px) {
-    .vehicle-page .vehicle-header:not(.inout-page-header) .vehicle-search-box { width: 100%; flex: 0 0 auto; }
+    .vehicle-page .vehicle-header .vehicle-search-box {
+        width: 100%;
+        flex: 0 0 auto;
+    }
+}
+
+/* Vehicle report navigation and separate daily registers */
+.vehicle-report-dropdown {
+    position: relative;
+    gap: 7px;
+}
+
+.vehicle-report-dropdown select {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    padding: 0 16px 0 0;
+    outline-offset: 3px;
+}
+
+.vehicle-report-dropdown>svg:last-child {
+    position: absolute;
+    right: 9px;
+    pointer-events: none;
+}
+
+.vehicle-report-dropdown select option {
+    color: #07364a;
+    background: white;
+}
+
+.daily-report-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+    background: white;
+    padding: 12px;
+    border: 1px solid #dbe5eb;
+    border-radius: 9px;
+    margin-bottom: 12px;
+}
+
+.daily-report-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #34566a;
+}
+
+.daily-report-filters label:nth-child(3) {
+    flex: 1;
+    min-width: 180px;
+}
+
+.daily-report-filters input,
+.daily-report-filters select,
+.daily-report-select,
+.vehicle-daily-report .vehicle-header-actions select {
+    min-height: 34px;
+    border: 1px solid #d1e1e7;
+    border-radius: 7px;
+    padding: 6px 10px;
+    background: white;
+    color: #07364a;
+    font: inherit;
+    font-size: 12px;
+}
+
+.daily-report-count {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    color: #07364a;
+    font-size: 12px;
+    padding: 7px 12px;
+    background: #e7f7f5;
+    border-radius: 7px;
+}
+
+.daily-report-count strong {
+    font-size: 20px;
+}
+
+.vehicle-daily-report .daily-report-table th {
+    background: #d5eeee;
+    color: #07364a;
+}
+
+.vehicle-daily-report .daily-report-table th,
+.vehicle-daily-report .daily-report-table td {
+    border-color: #dce6eb;
+    padding: 10px;
+    text-align: left;
+}
+
+.vehicle-daily-report .daily-report-table .daily-report-remarks {
+    white-space: normal;
+    min-width: 180px;
+    overflow-wrap: anywhere;
+}
+
+/* Inventory report selector: neutral default, full button clickable. */
+.vehicle-report-dropdown {
+    min-width: 140px;
+    box-sizing: border-box;
+}
+
+.vehicle-report-dropdown select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0 28px 0 36px;
+    border-radius: inherit;
+}
+
+.vehicle-report-dropdown>svg:first-child {
+    position: absolute;
+    left: 12px;
+    pointer-events: none;
+}
+
+.vehicle-report-dropdown:hover {
+    color: #087f78;
+    background: #e7f7f5;
+    border-color: #0aa39a;
+}
+
+.vehicle-report-dropdown select:focus-visible {
+    outline: 2px solid #0aa39a;
+    outline-offset: 2px;
+}
+
+/* Combined issue register only */
+.issue-register {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 110px);
+    min-height: 0;
+    box-sizing: border-box;
+    overflow: hidden
+}
+
+.issue-register .vehicle-header {
+    flex-shrink: 0;
+    background: linear-gradient(110deg, #0c3043, #105e70);
+    padding: 12px;
+    border-radius: 10px
+}
+
+.issue-register .vehicle-header h1,
+.issue-register .vehicle-header-subtitle {
+    color: white
+}
+
+.issue-filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 0
+}
+
+.issue-filters label,
+.issue-dialog label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600
+}
+
+.issue-filters input,
+.issue-filters select,
+.issue-dialog input,
+.issue-dialog textarea {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 7px;
+    background: white;
+    color: #12364a;
+    font: inherit
+}
+
+.issue-sheet {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: white;
+    border: 1px solid #475569
+}
+
+.issue-sheet table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    min-width: 1100px;
+    font-size: 12px;
+    color: #111827
+}
+
+.issue-sheet th,
+.issue-sheet td {
+    border-right: 1px solid #475569;
+    border-bottom: 1px solid #475569;
+    padding: 6px 8px;
+    text-align: left;
+    background: white
+}
+
+.issue-sheet thead {
+    position: sticky;
+    top: 0;
+    z-index: 2
+}
+
+.issue-sheet th {
+    background: #ffff00;
+    color: #111;
+    text-align: center
+}
+
+.issue-sheet th.issue-sheet-title {
+    background: #e5e7eb;
+    font-size: 14px
+}
+
+.issue-sheet td.issue-closed {
+    background: #00b050;
+    color: #052e16;
+    text-align: center
+}
+
+.issue-sheet td.issue-open {
+    background: #ffdf9a;
+    text-align: center
+}
+
+.issue-sheet button,
+.issue-dialog footer button {
+    cursor: pointer;
+    border: 1px solid #b7d5d8;
+    border-radius: 5px;
+    padding: 5px 12px;
+    background: white;
+    color: #087f78
+}
+
+.issue-footer {
+    padding: 8px;
+    font-size: 11px
+}
+
+.issue-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: grid;
+    place-items: center;
+    background: #102d40aa;
+    padding: 16px
+}
+
+.issue-dialog {
+    width: min(520px, 100%);
+    background: white;
+    border-radius: 12px;
+    overflow: auto;
+    max-height: 90dvh;
+    box-shadow: 0 20px 50px #0004;
+    font-family: inherit
+}
+
+.issue-dialog header {
+    background: linear-gradient(110deg, #0c3043, #0a9691);
+    color: white;
+    padding: 18px
+}
+
+.issue-dialog h2,
+.issue-dialog p {
+    margin: 0 0 6px
+}
+
+.issue-dialog section {
+    padding: 18px;
+    display: grid;
+    gap: 12px
+}
+
+.issue-dialog footer {
+    padding: 12px 18px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: #eaf4f5
+}
+
+.issue-dialog footer .register-btn {
+    background: #078c85;
+    color: white
+}
+
+.issue-dialog button:disabled {
+    opacity: .5;
+    cursor: not-allowed
 }

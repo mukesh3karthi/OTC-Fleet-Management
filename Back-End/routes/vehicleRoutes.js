@@ -6,18 +6,16 @@ const {
   updateVehicle,
   deleteVehicle,
   bulkUpdateDailyLog,
+  getIssueReport,
+  closeIssue,
 } = require("../controllers/vehicleController");
-
-// Existing route module reused for Intercarting Vehicle registration.
-// Keep the server's /api/vehicles mount until its other callers are migrated.
 const router = express.Router();
-
 router.get("/", getVehicles);
-// Declare static routes before /:id.
 router.put("/daily-log/bulk", bulkUpdateDailyLog);
+router.get("/issues", getIssueReport);
+router.put("/issues/:id/close", closeIssue);
 router.get("/:id", getVehicleById);
 router.post("/", addVehicle);
 router.put("/:id", updateVehicle);
 router.delete("/:id", deleteVehicle);
-
 module.exports = router;

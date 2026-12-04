@@ -7,6 +7,23 @@ const optionalEmail = {
   default: "",
 };
 const STATUS_OPTIONS = ["Active", "Maintenance", "Under Induction", "Released"];
+const issueSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true },
+    date: String,
+    type: { type: String, enum: ["Absent", "Maintenance"] },
+    vehicleId: Number,
+    vehicleNumber: String,
+    site: String,
+    transporter: String,
+    observation: String,
+    status: { type: String, enum: ["Closed"] },
+    lastDate: String,
+    closingDate: { type: String, required: true },
+    remarks: { type: String, required: true, trim: true },
+  },
+  { _id: false },
+);
 const vehicleSchema = new mongoose.Schema(
   {
     id: { type: Number, required: true, unique: true, index: true },
@@ -24,46 +41,33 @@ const vehicleSchema = new mongoose.Schema(
       default: "Active",
       trim: true,
     },
-    vehicleType: optionalText,
-    vehicleModel: optionalText,
-    manufacturingYear: optionalText,
-    dieselScope: optionalText,
-    vendorName: optionalText,
-    vendorContact: optionalText,
-    hireAmount: optionalText,
-    period: optionalText,
-    transportProvider: optionalText,
-    vehicleInDate: optionalText,
-    vehicleOutDate: optionalText,
-    customerName: optionalText,
-    siteName: optionalText,
-    driverName: optionalText,
-    driverNumber: optionalText,
-    remarks: optionalText,
-    loadIdle: optionalText,
-    dailyLogDate: optionalText,
+    ...Object.fromEntries(
+      "vehicleType vehicleModel manufacturingYear dieselScope vendorName vendorContact hireAmount period transportProvider vehicleInDate vehicleOutDate customerName siteName driverName driverNumber remarks loadIdle dailyLogDate"
+        .split(" ")
+        .map((k) => [k, optionalText]),
+    ),
     vendorEmail: optionalEmail,
     customerEmail: optionalEmail,
-    startingKm: { type: Number, default: 0 },
-    closingKm: { type: Number, default: 0 },
-    todayKm: { type: Number, default: 0 },
-    monthlyKm: { type: Number, default: 0 },
-    diesel: { type: Number, default: 0 },
-    dieselConsumption: { type: Number, default: 0 },
+    ...Object.fromEntries(
+      "startingKm closingKm todayKm monthlyKm diesel dieselConsumption"
+        .split(" ")
+        .map((k) => [k, { type: Number, default: 0 }]),
+    ),
     activeStatus: { type: Boolean, default: true },
     monthOpenKm: { type: mongoose.Schema.Types.Mixed, default: "" },
     attendance: { type: String, trim: true, default: "Present" },
     vehicleStatus: { type: String, trim: true, default: "Active" },
-    dailyKmLogs: { type: Map, of: Number, default: {} },
-    dailyStartingKmLogs: { type: Map, of: Number, default: {} },
-    dailyClosingKmLogs: { type: Map, of: Number, default: {} },
-    dailyDieselLogs: { type: Map, of: Number, default: {} },
-    dailyDieselConsumptionLogs: { type: Map, of: Number, default: {} },
-    monthlyOpenKmLogs: { type: Map, of: Number, default: {} },
-    dailyLoadIdleLogs: { type: Map, of: String, default: {} },
-    dailyVehicleStatusLogs: { type: Map, of: String, default: {} },
-    dailyAttendanceLogs: { type: Map, of: String, default: {} },
-    dailyAbsentRemarksLogs: { type: Map, of: String, default: {} },
+    ...Object.fromEntries(
+      "dailyKmLogs dailyStartingKmLogs dailyClosingKmLogs dailyDieselLogs dailyDieselConsumptionLogs monthlyOpenKmLogs"
+        .split(" ")
+        .map((k) => [k, { type: Map, of: Number, default: {} }]),
+    ),
+    ...Object.fromEntries(
+      "dailyLoadIdleLogs dailyVehicleStatusLogs dailyAttendanceLogs dailyAbsentRemarksLogs dailyMaintenanceRemarksLogs"
+        .split(" ")
+        .map((k) => [k, { type: Map, of: String, default: {} }]),
+    ),
+    closedIssues: { type: [issueSchema], default: [] },
   },
   {
     timestamps: true,

@@ -19,10 +19,12 @@ const isIntercartingOrder = (order) => {
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -240,23 +242,6 @@ const extractTrips = (payload) => {
     if (Array.isArray(value)) return value;
   throw new Error("The server returned an unexpected trip list.");
 };
-const buildActivity = (trips, endDate) => {
-  const end = dateNumber(endDate);
-  const days = Array.from({ length: 7 }, (_, index) => ({
-    date: new Date(end - (6 - index) * 86400000).toISOString().slice(0, 10),
-    count: 0,
-  }));
-  trips.forEach((trip) => {
-    const key = dateKey(
-      trip.createdAt || trip.enquiryDate || trip.placementDate,
-    );
-    const entry = days.find((day) => day.date === key);
-    if (entry) entry.count += 1;
-  });
-  return days;
-};
-
-
 /* Tracking register: each vehicle has its own row, grouped by trip. */
 const trackingRegisterFields = [
   "S.NO", "Customer", "Vehicle NO", "Origin", "Destination",
@@ -478,130 +463,6 @@ const StatusBadge = ({ status }) => (
   </span>
 );
 
-const TripActivity = ({ data }) => {
-  const container = useRef(null);
-  const [width, setWidth] = useState(300);
-  const [hoverIndex, setHoverIndex] = useState(null);
-  useEffect(() => {
-    const element = container.current;
-    if (!element) return undefined;
-    const measure = () => setWidth(Math.max(180, element.clientWidth));
-    measure();
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", measure);
-      return () => window.removeEventListener("resize", measure);
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const max = Math.max(
-    3,
-    Math.ceil(Math.max(...data.map((day) => day.count), 0) / 3) * 3,
-  );
-  const left = 28,
-    right = width - 15,
-    top = 17,
-    bottom = 142;
-  const points = data.map((day, index) => ({
-    ...day,
-    x: left + (index * (right - left)) / 6,
-    y: bottom - (day.count / max) * (bottom - top),
-  }));
-  const line = points
-    .map((point, index) => `${index ? "L" : "M"}${point.x},${point.y}`)
-    .join(" ");
-  const selected = points[hoverIndex ?? 6];
-  return (
-    <section className="td-panel td-activity">
-      <header className="td-panel-heading">
-        <div>
-          <h2>Trip activity</h2>
-          <p>New trips · Last 7 days</p>
-        </div>
-        <span className="td-chart-total">
-          {data.reduce((sum, day) => sum + day.count, 0)} trips
-        </span>
-      </header>
-      <div className="td-chart-container" ref={container}>
-        <svg
-          className="td-chart-svg"
-          viewBox={`0 0 ${width} 174`}
-          role="img"
-          aria-label={`Daily new trip counts: ${data.map((day) => `${shortDate(day.date)}: ${day.count}`).join(", ")}`}
-        >
-          {[0, 1, 2, 3].map((index) => {
-            const y = bottom - (index / 3) * (bottom - top);
-            return (
-              <g key={index}>
-                <line
-                  x1={left}
-                  x2={right}
-                  y1={y}
-                  y2={y}
-                  className="td-chart-grid"
-                />
-                <text x={left - 9} y={y + 4} textAnchor="end">
-                  {(index * max) / 3}
-                </text>
-              </g>
-            );
-          })}
-          <path
-            d={`${line} L${right},${bottom} L${left},${bottom} Z`}
-            className="td-chart-area"
-          />
-          <path d={line} className="td-chart-line" />
-          {points.map((point, index) => (
-            <g key={point.date}>
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r={hoverIndex === index ? 4 : 3}
-                className="td-chart-point"
-              />
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r="12"
-                fill="transparent"
-                tabIndex="0"
-                role="img"
-                aria-label={`${shortDate(point.date)}: ${point.count} trips`}
-                onMouseEnter={() => setHoverIndex(index)}
-                onMouseLeave={() => setHoverIndex(null)}
-                onFocus={() => setHoverIndex(index)}
-                onBlur={() => setHoverIndex(null)}
-              >
-                <title>
-                  {shortDate(point.date)}: {point.count} trips
-                </title>
-              </circle>
-              {[0, 3, 6].includes(index) && (
-                <text
-                  x={point.x}
-                  y="166"
-                  textAnchor={
-                    index === 0 ? "start" : index === 6 ? "end" : "middle"
-                  }
-                >
-                  {shortDate(point.date)}
-                </text>
-              )}
-            </g>
-          ))}
-        </svg>
-      </div>
-      <div className="td-chart-caption">
-        {shortDate(selected.date)}
-        <strong>
-          {selected.count} {selected.count === 1 ? "trip" : "trips"}
-        </strong>
-      </div>
-    </section>
-  );
-};
-
 const trackingTimestamp = (value) => {
   const raw = value?.$date ?? value;
   const parsed = new Date(raw?.$numberLong ? Number(raw.$numberLong) : raw).getTime();
@@ -623,7 +484,7 @@ const buildRecentTrackingUpdates = (trips) => trips.flatMap((trip) =>
       timestamp: trackingTimestamp(entry.updatedAt) || trackingTimestamp(entry.date)
     }];
   }),
-).sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
+).sort((a, b) => b.timestamp - a.timestamp);
 
 const RecentTrackingUpdates = ({ trips }) => {
   const updates = useMemo(() => buildRecentTrackingUpdates(trips), [trips]);
@@ -633,7 +494,7 @@ const RecentTrackingUpdates = ({ trips }) => {
         <div><h2>Recent tracking updates</h2></div>
       </header>
       {updates.length ? (
-        <ul className="td-recent-list">
+        <ul className="td-recent-list" tabIndex={0} aria-label="Scrollable recent tracking updates">
           {updates.map(({ trip, vehicle, vehicleIndex, entry, timestamp }) => {
             const id = keyOf(trip);
             const vehicleNo = text(vehicle.vehicleNumber || vehicle.vehicleNo);
@@ -668,6 +529,36 @@ const RecentTrackingUpdates = ({ trips }) => {
 
 const Tracking = () => {
   const navigate = useNavigate();
+  const dashboardRef = useRef(null);
+  const [documentPopup, setDocumentPopup] = useState(null);
+  const [documentQuery, setDocumentQuery] = useState("");
+  const documentDialog = useRef(null);
+  useEffect(() => {
+    if (!documentPopup) return;
+    const previous = document.activeElement;
+    documentDialog.current?.showModal();
+    return () => { previous?.focus(); };
+  }, [documentPopup]);
+
+  // Fit the dashboard below the existing application header.
+  useLayoutEffect(() => {
+    const element = dashboardRef.current;
+    if (!element) return;
+    const measure = () => {
+      const top = Math.max(0, element.getBoundingClientRect().top);
+      const height = Math.max(0, Math.floor(window.innerHeight - top - 8));
+      element.style.setProperty("--td-viewport-height", `${height}px`);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(measure) : null;
+    if (element.parentElement) observer?.observe(element.parentElement);
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, []);
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -765,14 +656,18 @@ const Tracking = () => {
     });
     return result;
   }, [scopedTrips, today]);
-  const vehicles = useMemo(
-    () => scopedTrips.flatMap((trip) => list(trip.allocatedVehicles)),
-    [scopedTrips],
+  const documentRows = useMemo(() => scopedTrips.flatMap((trip) =>
+    list(trip.allocatedVehicles).map((vehicle, index) => ({ trip, vehicle, index }))
+  ), [scopedTrips]);
+  const podRows = documentRows.filter(({ vehicle }) => podPending(vehicle));
+  const ewayRows = documentRows.filter(({ vehicle }) => ewayExpiring(vehicle, today));
+  const podCount = podRows.length;
+  const ewayCount = ewayRows.length;
+  const popupRows = documentPopup === "pod" ? podRows : ewayRows;
+  const visibleDocumentRows = popupRows.filter(({ trip, vehicle }) =>
+    normalizeSearch([trip.tripId, trip.customer, vehicle.vehicleNumber, vehicle.vehicleNo,
+      vehicle.ewayBill?.number].map(text).join(" ")).includes(normalizeSearch(documentQuery))
   );
-  const podCount = vehicles.filter(podPending).length;
-  const ewayCount = vehicles.filter((vehicle) =>
-    ewayExpiring(vehicle, today),
-  ).length;
   const filteredTrips = useMemo(
     () =>
       scopedTrips
@@ -832,10 +727,6 @@ const Tracking = () => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [exportOpen]);
-  const activity = useMemo(
-    () => buildActivity(scopedTrips, selectedDate || today),
-    [scopedTrips, selectedDate, today],
-  );
   const selectStatus = (status) => {
     setStatusFilter(status);
   };
@@ -891,7 +782,7 @@ const Tracking = () => {
   };
 
   return (
-    <main className="tracking-dashboard">
+    <main className="tracking-dashboard" ref={dashboardRef}>
       <header className="td-page-heading">
         <div>
           <h1>Tracking overview</h1>
@@ -925,24 +816,6 @@ const Tracking = () => {
           </button>
         </div>
       )}
-      <section className="td-metrics" aria-label="Tracking summary">
-        {cards.map(({ id, label, value, description, icon: Icon }) => (
-          <div
-            className={`td-metric td-metric-${id}`}
-            key={id}
-            title={`${description}: ${value}`}
-          >
-            <span className="td-metric-top">
-              <span>{label}</span>
-              <span className="td-metric-icon">
-                <Icon size={17} />
-              </span>
-            </span>
-            <strong>{loading ? "—" : value.toLocaleString("en-IN")}</strong>
-            <small>{description}</small>
-          </div>
-        ))}
-      </section>
       <div className="td-dashboard-row">
         <section
           className="td-panel td-trip-panel"
@@ -1005,7 +878,7 @@ const Tracking = () => {
               )}
             </div>
           </div>
-          <div className="td-trip-list" aria-busy={loading}>
+          <div className="td-trip-list" aria-busy={loading} tabIndex={0} aria-label="Scrollable trip records">
             <table className="td-table">
               <thead>
                 <tr>
@@ -1141,11 +1014,58 @@ const Tracking = () => {
             </span>
           </footer>
         </section>
-        <aside className="td-graphs" aria-label="Trip graphs">
-          <TripActivity data={activity} />
+        <aside className="td-graphs" aria-label="Tracking summary and updates">
+          <section className="td-panel td-summary" aria-label="Tracking summary">
+            <header className="td-panel-heading">
+              <div><h2>Tracking Summary</h2></div>
+            </header>
+            <div className="td-summary-list">
+              {cards.map(({ id, label, value, icon: Icon }) => {
+                const clickable = id === "pod" || id === "eway";
+                const Tag = clickable ? "button" : "div";
+                return (
+                  <Tag className={`td-summary-row td-metric-${id}${clickable ? " td-summary-clickable" : ""}`} key={id}
+                    {...(clickable ? { type: "button", "aria-haspopup": "dialog", disabled: loading,
+                      onClick: () => { setDocumentQuery(""); setDocumentPopup(id); } } : {})}>
+                    <span className="td-summary-icon"><Icon size={18} /></span>
+                    <span className="td-summary-label"><span>{label}</span></span>
+                    <strong>{loading ? "—" : value.toLocaleString("en-IN")}</strong>
+                    {clickable && <ArrowUpRight size={13} />}
+                  </Tag>
+                );
+              })}
+            </div>
+          </section>
           <RecentTrackingUpdates trips={scopedTrips} />
         </aside>
       </div>
+      {documentPopup && createPortal(
+        <dialog ref={documentDialog} className="td-document-dialog" aria-labelledby="td-document-title"
+          onCancel={(event) => { event.preventDefault(); setDocumentPopup(null); }}
+          onClick={(event) => { if (event.target === event.currentTarget) setDocumentPopup(null); }}>
+          <div className="td-document-inner">
+            <header className="td-document-head">
+              <div><h2 id="td-document-title">{documentPopup === "pod" ? "POD Pending" : "E-way Bill Expiry"}</h2>
+              <p>{documentPopup === "pod" ? "Delivered vehicles awaiting POD" : "E-way bills expiring within 2 days"} · {popupRows.length} vehicles</p></div>
+              <button type="button" onClick={() => setDocumentPopup(null)} aria-label="Close popup"><X size={20}/></button>
+            </header>
+            <label className="td-document-search"><Search size={16}/><input autoFocus type="search" value={documentQuery} onChange={(event) => setDocumentQuery(event.target.value)} placeholder="Search trip, customer or vehicle..." aria-label="Search document records"/></label>
+            <div className="td-document-scroll">
+              <table><thead><tr><th>Trip ID</th><th>Customer</th><th>Vehicle No.</th>
+                {documentPopup === "pod" ? <th>POD status</th> : <><th>E-way Bill No.</th><th>Valid up to</th><th>Days left</th></>}
+              </tr></thead><tbody>
+              {visibleDocumentRows.map(({ trip, vehicle, index }) => <tr key={`${keyOf(trip)}-${index}`}>
+                <td>{keyOf(trip) ? <Link to={movementPath(trip)} state={{ mongoId: keyOf(trip), tripId: trip.tripId }} onClick={() => setDocumentPopup(null)}>{text(trip.tripId) || keyOf(trip)} <ArrowUpRight size={12}/></Link> : "—"}</td>
+                <td>{text(trip.customer) || "—"}</td><td>{text(vehicle.vehicleNumber || vehicle.vehicleNo) || "—"}</td>
+                {documentPopup === "pod" ? <td><span className="td-document-pending">Pending</span></td> : <><td>{text(vehicle.ewayBill?.number) || "—"}</td><td>{dateKey(vehicle.ewayBill?.validUpto) || "—"}</td><td>{(dateNumber(dateKey(vehicle.ewayBill?.validUpto)) - dateNumber(today)) / 86400000}</td></>}
+              </tr>)}
+              </tbody></table>
+              {!visibleDocumentRows.length && <div className="td-document-empty">{documentQuery ? "No matching records." : documentPopup === "pod" ? "No pending POD records." : "No E-way bills expiring within 2 days."}</div>}
+            </div>
+            <footer className="td-document-footer"><span>Showing {visibleDocumentRows.length} of {popupRows.length} vehicles</span><button type="button" onClick={() => setDocumentPopup(null)}>Close</button></footer>
+          </div>
+        </dialog>, document.body
+      )}
       {exportOpen && (
         <div className="td-export-overlay" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setExportOpen(false);

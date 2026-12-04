@@ -8,6 +8,7 @@ import axios from "axios";
 
 import {
   ArrowLeft,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
@@ -179,9 +180,9 @@ const Vehicletable = ({
   const getVehicleKey = (vehicle, index) => {
     return String(
       vehicle?._id ??
-        vehicle?.id ??
-        vehicle?.vehicleId ??
-        `${vehicle?.vehicleNumber || "vehicle"}-${indexOfFirst + index}`,
+      vehicle?.id ??
+      vehicle?.vehicleId ??
+      `${vehicle?.vehicleNumber || "vehicle"}-${indexOfFirst + index}`,
     );
   };
 
@@ -457,12 +458,10 @@ const Vehicletable = ({
                       <button
                         ref={openMenuKey === vehicleKey ? menuButtonRef : null}
                         type="button"
-                        className={`menu-btn ${
-                          openMenuKey === vehicleKey ? "menu-btn-active" : ""
-                        }`}
-                        aria-label={`Open actions for ${
-                          vehicle.vehicleNumber || "vehicle"
-                        }`}
+                        className={`menu-btn ${openMenuKey === vehicleKey ? "menu-btn-active" : ""
+                          }`}
+                        aria-label={`Open actions for ${vehicle.vehicleNumber || "vehicle"
+                          }`}
                         aria-haspopup="menu"
                         aria-expanded={openMenuKey === vehicleKey}
                         onClick={(event) =>
@@ -497,9 +496,8 @@ const Vehicletable = ({
               left: `${menuPosition.left}px`,
             }}
             role="menu"
-            aria-label={`Actions for ${
-              selectedVehicle.vehicleNumber || "vehicle"
-            }`}
+            aria-label={`Actions for ${selectedVehicle.vehicleNumber || "vehicle"
+              }`}
             onMouseDown={(event) => event.stopPropagation()}
           >
             <button type="button" role="menuitem" onClick={handleEdit}>
@@ -525,6 +523,46 @@ const Vehicletable = ({
   );
 };
 
+const localDateKey = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+};
+
+const VehicleDailyReport = ({ onBack, onChangeMode }) => {
+  const [rows, setRows] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [type, setType] = useState("");
+  const [status, setStatus] = useState("");
+  const [site, setSite] = useState("");
+  const [query, setQuery] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const refresh = async () => {
+    setBusy(true); setError("");
+    try { const { data } = await axios.get(`${API_URL}/issues`, API_OPTIONS); setRows(data.issues || []); }
+    catch (e) { setError(e.response?.data?.message || "Unable to load report."); }
+    finally { setBusy(false); }
+  };
+  useEffect(() => { refresh(); }, []);
+  const filtered = rows.filter(r => (!type || r.type === type) && (!status || r.status === status) && (!site || r.site === site) && (!from || r.date >= from) && (!to || r.date <= to) && [r.vehicleNumber, r.transporter, r.observation, r.remarks].some(x => String(x || "").toLowerCase().includes(query.toLowerCase())));
+  const headers = ["Sl No", "Open Date", "Site", "Veh No", "Transporter", "Issue Type", "Open Remarks", "Status", "Close Date", "Close Remarks"];
+  const values = (r, i) => [i + 1, r.date, r.site, r.vehicleNumber, r.transporter, r.type, r.observation, r.status, r.closingDate, r.remarks];
+  const download = () => {
+    const escapeCell = v => { let s = String(v ?? ""); if (/^[=+@-]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const blob = new Blob(["\uFEFF" + [headers, ...filtered.map(values)].map(r => r.map(escapeCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "Intercarting-Issue-Report.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return <main className="vehicle-page inout-page vehicle-daily-report issue-register">
+    <div className="vehicle-breadcrumb">Fleet Management / Intercarting / Absent &amp; Maintenance</div>
+    <header className="vehicle-header inout-page-header"><div className="vehicle-title-section"><button className="vehicle-back-button" onClick={onBack}><ArrowLeft size={20} /></button><div><h1>Absent &amp; Maintenance Report</h1><p className="vehicle-header-subtitle">Intercarting vehicle issue register</p></div></div><div className="vehicle-header-actions"><select value="issues" onChange={e => onChangeMode(e.target.value)}><option value="issues">Absent &amp; Maintenance</option><option value="inout">In &amp; Out</option></select><button className="inout-refresh-btn" onClick={refresh} disabled={busy}>Refresh</button><button className="register-btn" onClick={download}>Download CSV</button></div></header>
+    <div className="issue-filters"><label>From<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label><label>To<input type="date" value={to} onChange={e => setTo(e.target.value)} /></label><label>Site<select value={site} onChange={e => setSite(e.target.value)}><option value="">All sites</option>{[...new Set(rows.map(r => r.site).filter(Boolean))].sort().map(s => <option key={s}>{s}</option>)}</select></label><label>Issue<select value={type} onChange={e => setType(e.target.value)}><option value="">All types</option><option>Absent</option><option>Maintenance</option></select></label><label>Status<select value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option>Open</option><option>Closed</option></select></label><label>Search<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Vehicle, transporter, remarks" /></label></div>
+    {error && <div className="vehicle-page-error">{error}</div>}
+    <div className="issue-sheet"><table><thead><tr><th colSpan={10} className="issue-sheet-title">Intercarting Vehicle Breakdown &amp; Absent Reports</th></tr><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{busy ? <tr><td colSpan={10}>Loading...</td></tr> : !filtered.length ? <tr><td colSpan={10}>No records found</td></tr> : filtered.map((r, i) => <tr key={`${r.vehicleId}-${r.key}`}>{values(r, i).map((v, k) => <td key={k} className={k === 7 ? (r.status === "Closed" ? "issue-closed" : "issue-open") : ""}>{v ?? "-"}</td>)}</tr>)}</tbody></table></div><div className="issue-footer">Showing {filtered.length} of {rows.length} records</div>
+
+  </main>;
+};
+
 const Vehicledetails = () => {
   const navigate = useNavigate();
 
@@ -542,6 +580,12 @@ const Vehicledetails = () => {
 
   const [showReleased, setShowReleased] = useState(false);
   const [showInOutPage, setShowInOutPage] = useState(false);
+  const [reportMode, setReportMode] = useState("");
+  const openReport = (mode) => {
+    setInOutSearch("");
+    setShowInOutPage(mode === "inout");
+    setReportMode(mode === "inout" ? "" : mode);
+  };
   const [inOutSearch, setInOutSearch] = useState("");
 
   const [loading, setLoading] = useState(false);
@@ -580,8 +624,8 @@ const Vehicledetails = () => {
 
       setPageError(
         error.response?.data?.message ||
-          error.message ||
-          "Unable to load vehicles.",
+        error.message ||
+        "Unable to load vehicles.",
       );
     } finally {
       setLoading(false);
@@ -724,8 +768,8 @@ const Vehicledetails = () => {
 
       setPageError(
         error.response?.data?.message ||
-          error.message ||
-          "Unable to delete vehicle.",
+        error.message ||
+        "Unable to delete vehicle.",
       );
     } finally {
       setDeletingVehicleId(null);
@@ -770,8 +814,8 @@ const Vehicledetails = () => {
 
       setPageError(
         error.response?.data?.message ||
-          error.message ||
-          "Unable to restore vehicle.",
+        error.message ||
+        "Unable to restore vehicle.",
       );
     } finally {
       setRestoringVehicleId(null);
@@ -938,6 +982,9 @@ const Vehicledetails = () => {
     [vehicles, releasedThisMonth, currentMonthLabel],
   );
 
+  if (reportMode) {
+    return <VehicleDailyReport key={reportMode} mode={reportMode} vehicles={vehicles} loading={loading} error={pageError} refresh={fetchVehicles} onBack={() => setReportMode("")} onChangeMode={openReport} />;
+  }
   if (showInOutPage) {
     return (
       <main className="vehicle-page inout-page">
@@ -964,6 +1011,7 @@ const Vehicledetails = () => {
           </div>
 
           <div className="vehicle-header-actions">
+            <select className="daily-report-select" aria-label="Report type" value="inout" onChange={e => openReport(e.target.value)}><option value="inout">In &amp; Out</option><option value="issues">Absent &amp; Maintenance</option></select>
             <label className="vehicle-search-box">
               <Search size={18} />
               <input
@@ -1127,17 +1175,15 @@ const Vehicledetails = () => {
 
             <span>Add Intercarting Vehicle</span>
           </button>
-          <button
-            type="button"
-            className="inout-open-btn"
-            onClick={() => {
-              setInOutSearch("");
-              setShowInOutPage(true);
-            }}
-          >
+          <label className="inout-open-btn vehicle-report-dropdown">
             <LogOut size={17} />
-            <span>In &amp; Out</span>
-          </button>
+            <select aria-label="Open vehicle report" value="" onChange={e => openReport(e.target.value)}>
+              <option value="" disabled hidden>Reports</option>
+              <option value="inout">In &amp; Out</option>
+              <option value="issues">Absent &amp; Maintenance</option>
+            </select>
+            <ChevronDown size={14} />
+          </label>
         </div>
       </header>
 

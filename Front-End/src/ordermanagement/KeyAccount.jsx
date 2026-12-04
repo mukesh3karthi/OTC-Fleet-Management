@@ -80,9 +80,9 @@ const invoiceIsFullyPaid = (order) => {
   const payments = Array.isArray(invoice.payments) ? invoice.payments : [];
   const receivedCents = payments.length
     ? payments.reduce(
-        (sum, payment) => sum + Math.round(Number(payment.amount || 0) * 100),
-        0,
-      )
+      (sum, payment) => sum + Math.round(Number(payment.amount || 0) * 100),
+      0,
+    )
     : Math.round(Number(invoice.receivedAmount || 0) * 100);
   return receivedCents >= Math.round(total * 100);
 };
@@ -144,8 +144,8 @@ const displayPaymentInvoiceDate = (order) => {
 const getPaymentInvoiceNumber = (order) =>
   String(
     order?.invoicePayment?.invoiceNumber ||
-      order?.invoicePayment?.invoiceNo ||
-      "—",
+    order?.invoicePayment?.invoiceNo ||
+    "—",
   );
 
 const getInvoicePendingDays = (order, now = new Date()) => {
@@ -431,8 +431,8 @@ const getDisplayStage = (order = {}) => {
         .reduce((total, confirmation) => {
           const quotation = Array.isArray(order?.trafficQuotations)
             ? order.trafficQuotations.find(
-                (item) => item?.quotationId === confirmation?.quotationId,
-              )
+              (item) => item?.quotationId === confirmation?.quotationId,
+            )
             : null;
           return total + Math.max(1, Number(quotation?.quantity) || 1);
         }, 0);
@@ -454,12 +454,12 @@ const getDisplayStage = (order = {}) => {
   /* VENDOR FINALIZATION */
   const vendorCompleted =
     !Array.isArray(order?.transportReplacementRequests) ||
-    !order.transportReplacementRequests.some(
-      (request) =>
-        String(request?.status || "")
-          .trim()
-          .toLowerCase() === "pending",
-    )
+      !order.transportReplacementRequests.some(
+        (request) =>
+          String(request?.status || "")
+            .trim()
+            .toLowerCase() === "pending",
+      )
       ? vehicleApprovalCompleted
       : false;
   /* ORDER PLACED */
@@ -721,8 +721,8 @@ const apiRequest = async (url, options = {}) => {
   if (!response.ok) {
     throw new Error(
       data?.message ||
-        data?.error ||
-        `Request failed with status ${response.status}`,
+      data?.error ||
+      `Request failed with status ${response.status}`,
     );
   }
   return getResponseData(data);
@@ -762,539 +762,191 @@ const loadPdfLibraries = async () => {
 
 const downloadOrderPdf = async (order = {}) => {
   const { jsPDF, autoTable } = await loadPdfLibraries();
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const W = 210, H = 297, M = 14, CW = W - 2 * M;
+  const navy = [16, 47, 68], teal = [13, 124, 115], muted = [95, 116, 130];
+  const arr = v => Array.isArray(v) ? v : [];
+  const present = v => v !== null && v !== undefined && v !== "";
+  const label = k => k.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/^./, c => c.toUpperCase());
+  const text = v => !present(v) ? "Not recorded" : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v).replace(/₹/g, "INR ").replace(/—/g, "-");
+  const skip = /^(?:_id|__v|password|passwordHash|token|secret|authorization|buffer|base64|fileData|documentData|binary|data|filePath|storagePath)$/i;
+  const fields = (obj, prefix = "") => Object.entries(obj || {}).flatMap(([k, v]) => {
+    if (skip.test(k) || !present(v)) return [];
+    const name = prefix + label(k);
+    if (typeof v === "string" && (/^data:/i.test(v) || /(?:url|path)$/i.test(k))) return [[name, "Reference available"]];
+    if (v && typeof v === "object" && v.$date) return [[name, pdfDate(v.$date)]];
+    if (Array.isArray(v)) return v.flatMap((item, i) => typeof item === "object" && item !== null ? fields(item, `${name} ${i + 1} / `) : [[`${name} ${i + 1}`, text(item)]]);
+    if (typeof v === "object") return fields(v, name + " / ");
+    return [[name, /(?:date|At)$/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? pdfDate(v) : text(v)]];
   });
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 14;
-  const contentWidth = pageWidth - margin * 2;
-  let y = 18;
-  const requirements = Array.isArray(order.vehicleRequirements)
-    ? order.vehicleRequirements
-    : [];
-  const quotations = Array.isArray(order.trafficQuotations)
-    ? order.trafficQuotations
-    : [];
-  const confirmations = Array.isArray(order.vehicleConfirmations)
-    ? order.vehicleConfirmations
-    : [];
-  const allocatedVehicles = Array.isArray(order.allocatedVehicles)
-    ? order.allocatedVehicles
-    : [];
-  const approvedConfirmations = confirmations.filter(
-    (item) =>
-      String(
-        item?.status || item?.approvalStatus || item?.confirmationStatus || "",
-      ).toLowerCase() === "approved",
-  );
-  const getRequirementForPdf = (requirementId) =>
-    requirements.find(
-      (item) =>
-        String(item?.requirementId || "") === String(requirementId || ""),
-    ) || {};
-  const getQuotationForPdf = (confirmation = {}) => {
-    const quotationId =
-      confirmation?.quotationId ||
-      confirmation?.trafficQuotationId ||
-      confirmation?.selectedQuotationId;
-    if (quotationId) {
-      const byId = quotations.find(
-        (item) =>
-          String(item?.quotationId || item?._id || "") === String(quotationId),
-      );
-      if (byId) return byId;
-    }
-    return (
-      quotations.find(
-        (item) =>
-          String(item?.requirementId || "") ===
-            String(confirmation?.requirementId || "") &&
-          String(item?.status || item?.approvalStatus || "").toLowerCase() ===
-            "approved",
-      ) ||
-      quotations.find(
-        (item) =>
-          String(item?.requirementId || "") ===
-          String(confirmation?.requirementId || ""),
-      ) ||
-      {}
-    );
+  let y = 34, section = 0;
+  const header = () => {
+    doc.setFillColor(...navy); doc.rect(0, 0, W, 25, "F");
+    doc.setFillColor(...teal); doc.rect(0, 25, W, 1.2, "F");
+    doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text("OTC GROUPS", M, 11);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text("Thinking the way forward...", M, 17);
+    doc.text("ORDER LIFECYCLE REPORT", W - M, 10, { align: "right" });
+    doc.text("Internal / Confidential", W - M, 17, { align: "right" });
   };
-  const addPageHeader = () => {
-    doc.setFillColor(10, 55, 72);
-    doc.rect(0, 0, pageWidth, 25, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(15);
-    doc.setTextColor(255, 255, 255);
-    doc.text("OTC GROUPS", margin, 10);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(208, 231, 235);
-    doc.text("TRANSPORTATION & PROJECT LOGISTICS", margin, 16);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(255, 255, 255);
-    doc.text("TRIP ORDER REPORT", pageWidth - margin, 10, { align: "right" });
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.5);
-    doc.setTextColor(208, 231, 235);
-    doc.text(`Order ID: ${pdfText(order.tripId)}`, pageWidth - margin, 16, {
-      align: "right",
-    });
-    doc.setDrawColor(16, 151, 143);
-    doc.setLineWidth(1.2);
-    doc.line(0, 25, pageWidth, 25);
-    doc.setTextColor(30, 41, 59);
-    y = 33;
+  const space = n => { if (y + n > H - 19) { doc.addPage(); y = 34; } };
+  const heading = title => { space(26); doc.setFillColor(231, 245, 242); doc.roundedRect(M, y, CW, 9, 1, 1, "F"); doc.setTextColor(...teal); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text(`${String(++section).padStart(2, "0")} / ${title}`, M + 3, y + 6); y += 12; };
+  const table = (head, body, widths) => {
+    autoTable(doc, { startY: y, head: [head], body: body.length ? body : [["No records available", ...head.slice(1).map(() => "")]], margin: { top: 34, bottom: 19, left: M, right: M }, tableWidth: CW, theme: "grid", showHead: "everyPage", rowPageBreak: "avoid", styles: { font: "helvetica", fontSize: 9, cellPadding: 2.5, overflow: "linebreak", textColor: navy, lineColor: [220, 230, 234], lineWidth: 0.15 }, headStyles: { fillColor: teal, textColor: 255, fontStyle: "bold" }, alternateRowStyles: { fillColor: [247, 250, 251] }, columnStyles: widths || {} });
+    y = doc.lastAutoTable.finalY + 5;
   };
-  const ensureSpace = (needed = 22) => {
-    if (y + needed > pageHeight - 19) {
-      doc.addPage();
-      addPageHeader();
-    }
-  };
-  const addSectionTitle = (title, subtitle = "") => {
-    ensureSpace(subtitle ? 17 : 13);
-    doc.setFillColor(239, 248, 248);
-    doc.roundedRect(margin, y, contentWidth, subtitle ? 11 : 8, 1.4, 1.4, "F");
-    doc.setFillColor(12, 143, 136);
-    doc.roundedRect(margin, y, 2.2, subtitle ? 11 : 8, 1, 1, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9.5);
-    doc.setTextColor(10, 75, 83);
-    doc.text(title, margin + 5, y + 5.2);
-    if (subtitle) {
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(6.8);
-      doc.setTextColor(100, 116, 139);
-      doc.text(subtitle, margin + 5, y + 8.7);
-    }
-    doc.setTextColor(30, 41, 59);
-    y += subtitle ? 14 : 11;
-  };
-  const addKeyValueGrid = (title, rows, subtitle = "") => {
-    const cleanRows = rows.filter(([, value]) => hasPdfValue(value));
-    if (!cleanRows.length) return;
-    addSectionTitle(title, subtitle);
-    const tableRows = [];
-    for (let index = 0; index < cleanRows.length; index += 2) {
-      const first = cleanRows[index];
-      const second = cleanRows[index + 1];
-      tableRows.push([
-        first?.[0] || "",
-        pdfText(first?.[1]),
-        second?.[0] || "",
-        second ? pdfText(second[1]) : "",
-      ]);
-    }
-    autoTable(doc, {
-      startY: y,
-      body: tableRows,
-      theme: "plain",
-      margin: {
-        left: margin,
-        right: margin,
-      },
-      tableWidth: contentWidth,
-      styles: {
-        font: "helvetica",
-        fontSize: 8,
-        cellPadding: {
-          top: 2.3,
-          right: 2.2,
-          bottom: 2.3,
-          left: 2.2,
-        },
-        textColor: [38, 56, 69],
-        lineColor: [225, 233, 237],
-        lineWidth: {
-          bottom: 0.15,
-        },
-        valign: "middle",
-        overflow: "linebreak",
-      },
-      columnStyles: {
-        0: {
-          cellWidth: 31,
-          fontStyle: "bold",
-          textColor: [100, 116, 139],
-        },
-        1: {
-          cellWidth: 58,
-          fontStyle: "bold",
-          textColor: [22, 50, 67],
-        },
-        2: {
-          cellWidth: 31,
-          fontStyle: "bold",
-          textColor: [100, 116, 139],
-        },
-        3: {
-          cellWidth: 58,
-          fontStyle: "bold",
-          textColor: [22, 50, 67],
-        },
-      },
-    });
-    y = doc.lastAutoTable.finalY + 6;
-  };
-  const addDataTable = (title, headers, body, options = {}) => {
-    const cleanBody = Array.isArray(body)
-      ? body.filter(
-          (row) =>
-            Array.isArray(row) && row.some((value) => hasPdfValue(value)),
-        )
-      : [];
-    if (!cleanBody.length) return;
-    addSectionTitle(title, options.subtitle || "");
-    autoTable(doc, {
-      startY: y,
-      head: [headers],
-      body: cleanBody,
-      theme: "grid",
-      margin: {
-        left: margin,
-        right: margin,
-      },
-      tableWidth: contentWidth,
-      headStyles: {
-        fillColor: [10, 96, 101],
-        textColor: [255, 255, 255],
-        fontStyle: "bold",
-        fontSize: options.headFontSize || 7,
-        cellPadding: 2.1,
-        halign: "left",
-        valign: "middle",
-      },
-      styles: {
-        font: "helvetica",
-        fontSize: options.fontSize || 7.2,
-        cellPadding: 2,
-        textColor: [38, 56, 69],
-        lineColor: [220, 229, 233],
-        lineWidth: 0.12,
-        overflow: "linebreak",
-        valign: "middle",
-      },
-      alternateRowStyles: {
-        fillColor: [248, 251, 252],
-      },
-      columnStyles: options.columnStyles || {},
-      didDrawPage: () => {},
-    });
-    y = doc.lastAutoTable.finalY + 6;
-  };
-  addPageHeader();
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(17);
-  doc.setTextColor(15, 47, 63);
-  doc.text("Trip Order & Logistics Report", margin, y);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  doc.text(
-    "Operational summary from enquiry through vehicle execution and tracking",
-    margin,
-    y + 5,
-  );
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.setTextColor(12, 143, 136);
-  doc.text(
-    `Generated ${new Date().toLocaleString("en-IN")}`,
-    pageWidth - margin,
-    y,
-    { align: "right" },
-  );
-  y += 12;
-  addKeyValueGrid(
-    "ORDER SUMMARY",
-    [
-      ["Order ID", order.tripId],
-      ["Current Stage", getDisplayStage(order)],
-      ["Customer", order.customer],
-      ["Movement Type", order.movementType],
-      ["Material", order.materialType],
-      ["Order Status", getDisplayOrderStatus(order)],
-      ["Assigned KAM", order.assignedKam],
-      ["Total Vehicles", order.totalVehicles],
-      ["Enquiry Date", pdfDate(order.enquiryDate)],
-      ["Placement Date", pdfDate(order.placementDate)],
-    ],
-    "Core commercial and operational order information",
-  );
-  addKeyValueGrid("CUSTOMER & CONTACT", [
-    ["Contact Person", order.contactPerson],
-    ["Contact Number", order.contactNumber],
-    ["Email", order.email],
-    ["Remarks", order.remark],
-  ]);
-  const routeText =
-    Array.isArray(order.routeLocations) && order.routeLocations.length
-      ? order.routeLocations.join("  >  ")
-      : "";
-  addKeyValueGrid("ROUTE & MOVEMENT", [
-    ["Origin", order.origin],
-    ["Destination", order.destination],
-    ["Route", routeText],
-    [
-      "Planned Distance",
-      hasPdfValue(order.distance) ? `${order.distance} KM` : "",
-    ],
-    ["Site Location", order.siteLocation],
-    ["Period", order.period],
-    ["Diesel Scope", order.dieselScope],
-  ]);
-  addDataTable(
-    "VEHICLE REQUIREMENTS",
-    [
-      "#",
-      "Vehicle Type",
-      "Configuration",
-      "Class",
-      "Qty",
-      "Weight",
-      "Dimensions",
-    ],
-    requirements.map((item, index) => [
-      index + 1,
-      pdfText(item.vehicleType),
-      pdfText(item.configuration),
-      pdfText(item.classification),
-      pdfText(item.quantity),
-      hasPdfValue(item.weight) ? `${item.weight} Ton` : "—",
-      [
-        item.dimensions?.length,
-        item.dimensions?.width,
-        item.dimensions?.height,
-      ].some(hasPdfValue)
-        ? `${pdfText(item.dimensions?.length)} × ${pdfText(
-            item.dimensions?.width,
-          )} × ${pdfText(item.dimensions?.height)}`
-        : "—",
-    ]),
-    {
-      columnStyles: {
-        0: { cellWidth: 8 },
-        1: { cellWidth: 35 },
-        2: { cellWidth: 34 },
-        3: { cellWidth: 25 },
-        4: { cellWidth: 13 },
-        5: { cellWidth: 22 },
-        6: { cellWidth: 41 },
-      },
-    },
-  );
-  if (order.orderApproval && Object.keys(order.orderApproval).length) {
-    addKeyValueGrid("ORDER APPROVAL", [
-      ["Status", order.orderApproval?.status],
-      ["Approved By", order.orderApproval?.approvedBy],
-      [
-        "Approval Date",
-        pdfDate(
-          order.orderApproval?.approvedAt || order.orderApproval?.updatedAt,
-        ),
-      ],
-      [
-        "Remarks",
-        order.orderApproval?.remarks || order.orderApproval?.rejectionReason,
-      ],
-    ]);
-  }
-  const approvedVendorRows = approvedConfirmations.map(
-    (confirmation, index) => {
-      const requirement = getRequirementForPdf(confirmation?.requirementId);
-      const quotation = getQuotationForPdf(confirmation);
-      return [
-        index + 1,
-        pdfText(
-          requirement?.vehicleType ||
-            confirmation?.vehicleType ||
-            confirmation?.type,
-        ),
-        pdfText(requirement?.configuration || confirmation?.configuration),
-        pdfText(
-          quotation?.transporter ||
-            quotation?.selectedTransport ||
-            quotation?.transportProvider ||
-            quotation?.vendorAssigned ||
-            quotation?.vendorName ||
-            confirmation?.selectedTransport ||
-            confirmation?.transportProvider ||
-            confirmation?.vendorName,
-        ),
-        pdfText(
-          quotation?.quantity ??
-            quotation?.vehicleQuantity ??
-            requirement?.quantity ??
-            1,
-        ),
-        pdfAmount(
-          quotation?.amount ??
-            quotation?.finalRate ??
-            quotation?.rate ??
-            quotation?.quotedRate,
-        ),
-        pdfText(confirmation?.confirmedBy || confirmation?.approvedBy),
-      ];
-    },
-  );
-  addDataTable(
-    "FINALIZED TRANSPORT & COMMERCIAL",
-    [
-      "#",
-      "Vehicle Type",
-      "Configuration",
-      "Transporter",
-      "Qty",
-      "Final Amount",
-      "Confirmed By",
-    ],
-    approvedVendorRows,
-    {
-      subtitle: "Only approved / finalized transporter details are shown",
-      columnStyles: {
-        0: { cellWidth: 8 },
-        1: { cellWidth: 31 },
-        2: { cellWidth: 30 },
-        3: { cellWidth: 39 },
-        4: { cellWidth: 13 },
-        5: { cellWidth: 30 },
-        6: { cellWidth: 27 },
-      },
-    },
-  );
-  const poRows = [
-    ["PO Number", order.poDocument?.poNumber],
-    ["PO Status", order.poDocument?.status],
-    ["PO File", order.poDocument?.fileName],
-    [
-      "PO Uploaded",
-      pdfDate(order.poDocument?.uploadedAt || order.poDocument?.updatedAt),
-    ],
-    ["Vendor Status", order.vendorFinalization?.status],
-    ["Order Placed", order.orderPlaced?.status],
-    [
-      "Placed Date",
-      pdfDate(order.orderPlaced?.placedAt || order.orderPlaced?.updatedAt),
-    ],
+  const kv = (title, rows) => { heading(title); table(["Information", "Details"], rows.map(([k, v]) => [k, text(v)]), { 0: { cellWidth: 60, fontStyle: "bold" }, 1: { cellWidth: 122 } }); };
+  const records = (title, items, name) => { heading(title); if (!items.length) { table(["Information", "Details"], []); return; } items.forEach((item, i) => { space(24); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...navy); doc.text(doc.splitTextToSize(`${i + 1}. ${text(name(item, i))}`, CW), M, y + 4); y += 10; table(["Information", "Details"], fields(item), { 0: { cellWidth: 66 }, 1: { cellWidth: 116 } }); }); };
+  const vehicles = arr(order.allocatedVehicles), active = vehicles.filter(v => String(v.vehicleStatus || "").toLowerCase() !== "replaced");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(...navy); doc.text("Order Lifecycle Report", M, y + 5); y += 13;
+  doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(...muted); doc.text(`Order ${text(order.tripId)}  |  Generated ${new Date().toLocaleDateString("en-IN")}`, M, y); y += 7;
+  const metrics = [["Required vehicles", getTotalVehicles(order)], ["Allocated (active)", active.length], ["Unloaded", active.filter(v => String(v.unloading?.status || "").toLowerCase() === "completed").length]];
+  metrics.forEach(([k, v], i) => { const w = (CW - 6) / 3, x = M + i * (w + 3); doc.setFillColor(240, 247, 248); doc.roundedRect(x, y, w, 23, 2, 2, "F"); doc.setTextColor(...muted); doc.setFontSize(8); doc.text(k, x + 3, y + 6); doc.setTextColor(...navy); doc.setFont("helvetica", "bold"); doc.setFontSize(19); doc.text(String(v), x + 3, y + 17); }); y += 29;
+  kv("Order overview", [["Order ID", order.tripId], ["Customer", order.customer], ["Movement", order.movementType], ["Current stage", getDisplayStage(order)], ["Approval", getDisplayOrderStatus(order)], ["Assigned KAM", order.assignedKam], ["Enquiry date", pdfDate(order.enquiryDate)], ["Placement date", pdfDate(order.placementDate)]]);
+  kv("Customer and route", [["Contact person", order.contactPerson], ["Contact number", order.contactNumber], ["Email", order.email], ["Origin", order.origin], ["Origin pincode", order.originPincode], ["Destination", order.destination], ["Destination pincode", order.destinationPincode], ["Distance (KM)", order.distance], ["Material", order.materialType], ["Site", order.siteLocation], ["Period", order.period], ["Diesel scope", order.dieselScope], ["Remarks", order.remark], ...fields({ routeLocations: order.routeLocations })]);
+  records("Vehicle requirements", arr(order.vehicleRequirements), v => v.materialType || v.vehicleType || "Requirement");
+  kv("Order finalization", fields(order.orderFinalization));
+  kv("Management approval", fields(order.orderApproval));
+  kv("Purchase order", fields(order.poDocument));
+  records("Transport quotations", arr(order.trafficQuotations), v => v.transporter || v.vendorName || "Quotation");
+  records("Vehicle confirmations", arr(order.vehicleConfirmations), v => v.status || "Confirmation");
+  const requests = arr(order.projectVehicleAllocationRequests).slice().sort((a, b) => String(a.batchId || a.requestBatchId || "").localeCompare(String(b.batchId || b.requestBatchId || ""), undefined, { numeric: true }));
+  if (requests.length || String(order.movementType).toLowerCase() === "project movement") records("Project allocation requests - batch order", requests, v => `Batch ${v.batchId || v.requestBatchId || "Not recorded"} / ${v.materialType || "Vehicle request"}`);
+  kv("Vendor finalization and placement", fields({ vendorFinalization: order.vendorFinalization, orderPlaced: order.orderPlaced }));
+  if (arr(order.transportReplacementRequests).length) records("Transport replacements", order.transportReplacementRequests, () => "Replacement request");
+  heading("Allocated vehicle register"); table(["Vehicle no.", "Material / type", "Transporter", "Driver", "Status"], vehicles.map(v => [v.vehicleNumber, v.materialType || v.vehicleType, v.transportProvider || v.selectedTransport || v.vendorName, v.driverName, v.vehicleStatus || v.dailyTracking?.at(-1)?.status || v.status].map(text)));
+  vehicles.forEach((v, i) => { const { dailyTracking, ...details } = v; kv(`Vehicle ${i + 1} - ${text(v.vehicleNumber)}`, fields(details)); const tracks = arr(dailyTracking); if (tracks.length) { heading(`Tracking history - ${text(v.vehicleNumber)}`); table(["Date", "Location", "Today KM", "Status", "Remarks"], tracks.map(t => [pdfDate(t.date || t.trackingDate || t.createdAt), text(t.currentLocation || t.todayLocation), text(t.todayKm), text(t.status), text(t.remarks || t.remark)])); records("Detailed tracking entries", tracks, t => pdfDate(t.date || t.trackingDate || t.createdAt)); } });
+  kv("Invoice and payment", [...fields(order.invoicePayment), ["Outstanding (INR)", getOutstandingPayment(order) ?? (invoiceIsFullyPaid(order) ? 0 : "Not established")]]);
+  const extra = Object.fromEntries(Object.entries(order).filter(([k]) => /document|pod|eway|crane|journey/i.test(k) && k !== "poDocument")); if (Object.keys(extra).length) kv("Additional documents and movement details", fields(extra));
+  const pages = doc.getNumberOfPages(); for (let i = 1; i <= pages; i++) { doc.setPage(i); header(); doc.setDrawColor(220, 230, 234); doc.line(M, H - 13, W - M, H - 13); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...muted); doc.text("OTC Groups | Internal operational report", M, H - 8); doc.text(`Page ${i} of ${pages}`, W - M, H - 8, { align: "right" }); }
+  doc.save(`OTC-Order-Report-${String(order.tripId || "order").replace(/[^a-z0-9_-]/gi, "-")}.pdf`);
+};
+const buildMovementReport = (order) => {
+  const pick = (...values) => values.find(v => v !== undefined && v !== null && v !== "") ?? "";
+  const str = v => Array.isArray(v) ? v.map(str).join(", ") : typeof v === "object" && v !== null ? "" : v ?? "";
+  const date = v => v ? pdfDate(v) : "";
+  const num = v => v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v);
+  const days = (a, b) => { const x = Date.parse(a), y = Date.parse(b); return Number.isFinite(x) && Number.isFinite(y) && y >= x ? Math.round((y - x) / 86400000) : ""; };
+  const vehicles = (order.allocatedVehicles || []).filter(v => String(v.vehicleStatus || "").toLowerCase() !== "replaced");
+  const tracks = v => (v.dailyTracking || []).slice().sort((a, b) => String(a.date || a.trackingDate || a.createdAt || "").localeCompare(String(b.date || b.trackingDate || b.createdAt || "")));
+  const dayCount = Math.max(10, ...vehicles.map(v => tracks(v).length));
+  const groups = [
+    ["Vehicle information", ["Batch No", "Set No", "Vehicle No", "Vehicle Type", "Configuration", "Component Description", "Transporter", "Driver", "Driver Mobile"]],
+    ["Documents", ["Invoice Number", "Invoice Date", "E-Way Bill No", "E-Way Bill Expiry", "LR No", "LR Date", "LR Remark", "POD Status", "POD Date"]],
+    ["Route and loading", ["From", "To", "Request Date", "Loading In Date", "Loaded Date", "Loading Out Date", "Loading Delay Reason", "Loading Halting Days"]],
+    ["Daily status and unloading", ["Today's Position", "Yesterday's Position", "Daily Status", "Last Updated", "Unloading In Date", "Unloading Out Date", "Unloading Status", "Unloading Halting Days", "Unloading Delay Reason"]],
+    ["Detention", ["Total Halting Days", "Loading Free Days", "Unloading Free Days", "Total Free Days", "After Free Days", "Detention Rate / Day", "Days Paid / Recovered", "Detention Amount"]],
+    ["KM tracking", ["Planned KM", ...Array.from({ length: dayCount }, (_, i) => `Day ${i + 1} KM`), "Total KM Covered", "Remaining KM", "Remarks"]]
   ];
-  if (poRows.some(([, value]) => hasPdfValue(value))) {
-    addKeyValueGrid("PO & ORDER PLACEMENT", poRows);
-  }
-  addDataTable(
-    "ALLOCATED VEHICLES",
-    [
-      "#",
-      "Vehicle No.",
-      "Vehicle Type",
-      "Transporter",
-      "Driver",
-      "Driver Contact",
-      "Loading",
-      "Unloading",
-      "Status",
-    ],
-    allocatedVehicles.map((vehicle, index) => [
-      index + 1,
-      pdfText(vehicle.vehicleNumber),
-      pdfText(vehicle.vehicleType || vehicle.type),
-      pdfText(
-        vehicle.transportProvider ||
-          vehicle.selectedTransport ||
-          vehicle.vendorName,
-      ),
-      pdfText(vehicle.driverName),
-      pdfText(vehicle.driverNumber || vehicle.contactNumber),
-      pdfText(vehicle.loadingPoint || vehicle.loading?.status),
-      pdfText(vehicle.unloadingPoint || vehicle.unloading?.status),
-      pdfText(vehicle.status || vehicle.movementStatus),
-    ]),
-    {
-      fontSize: 6.6,
-      headFontSize: 6.5,
-      columnStyles: {
-        0: { cellWidth: 7 },
-        1: { cellWidth: 22 },
-        2: { cellWidth: 25 },
-        3: { cellWidth: 28 },
-        4: { cellWidth: 22 },
-        5: { cellWidth: 23 },
-        6: { cellWidth: 22 },
-        7: { cellWidth: 22 },
-        8: { cellWidth: 17 },
-      },
-    },
-  );
-  allocatedVehicles.forEach((vehicle) => {
-    const tracking = Array.isArray(vehicle.dailyTracking)
-      ? vehicle.dailyTracking
-      : [];
-    if (!tracking.length) return;
-    addDataTable(
-      `MOVEMENT HISTORY - ${pdfText(vehicle.vehicleNumber)}`,
-      [
-        "#",
-        "Date",
-        "Current Location",
-        "Previous Location",
-        "Today KM",
-        "Day KM",
-        "Status",
-        "Remarks",
-      ],
-      tracking.map((track, trackIndex) => [
-        trackIndex + 1,
-        pdfDate(track.date || track.trackingDate || track.createdAt),
-        pdfText(track.currentLocation || track.todayLocation),
-        pdfText(track.yesterdayLocation),
-        pdfText(track.todayKm),
-        pdfText(track.dayKm),
-        pdfText(track.status),
-        pdfText(track.remarks || track.remark),
-      ]),
-      {
-        fontSize: 6.7,
-        headFontSize: 6.5,
-        columnStyles: {
-          0: { cellWidth: 7 },
-          1: { cellWidth: 22 },
-          2: { cellWidth: 34 },
-          3: { cellWidth: 34 },
-          4: { cellWidth: 18 },
-          5: { cellWidth: 18 },
-          6: { cellWidth: 20 },
-          7: { cellWidth: 25 },
-        },
-      },
-    );
+  const rows = vehicles.map(v => {
+    const l = v.loading || {}, u = v.unloading || {}, lr = v.lr || {}, e = v.ewayBill || {}, inv = v.invoice || v.invoiceDetails || {}, p = v.pod || {}, d = v.detention || {};
+    const t = tracks(v), last = t.at(-1) || {}, prev = t.at(-2) || {};
+    const li = pick(l.inDate, l.loadingInDate, v.loadingInDate), lo = pick(l.outDate, l.loadingOutDate, v.loadingOutDate), ui = pick(u.inDate, u.unloadingInDate, v.unloadingInDate), uo = pick(u.outDate, u.unloadingOutDate, v.unloadingOutDate);
+    const lh = pick(l.haltingDays, v.loadingHaltingDays, days(li, lo)), uh = pick(u.haltingDays, v.unloadingHaltingDays, days(ui, uo));
+    const sum = (a, b) => num(a) !== null && num(b) !== null ? num(a) + num(b) : "";
+    const total = pick(d.totalHaltingDays, sum(lh, uh)), lf = pick(d.loadingFreeDays, l.freeDays), uf = pick(d.unloadingFreeDays, u.freeDays), free = pick(d.totalFreeDays, sum(lf, uf));
+    const charge = pick(d.chargeableDays, num(total) !== null && num(free) !== null ? Math.max(0, num(total) - num(free)) : ""), rate = pick(d.ratePerDay, d.detentionChargesPerDay, v.detentionChargesPerDay);
+    const km = t.map(x => pick(x.todayKm, x.km)), covered = km.length && km.every(x => num(x) !== null) ? km.reduce((a, b) => a + num(b), 0) : "", planned = pick(v.distance, v.totalKm, order.distance);
+    return [pick(v.batchId, v.requestBatchId), pick(v.setNo, v.setNumber, v.setId), v.vehicleNumber, v.vehicleType, pick(v.configurationModel, v.configuration), pick(v.materialType, v.componentDescription, order.materialType), pick(v.transportProvider, v.selectedTransport, v.vendorName), v.driverName, pick(v.driverMobile, v.driverNumber, v.driverContact), pick(inv.number, inv.invoiceNumber, v.invoiceNumber), date(pick(inv.date, inv.invoiceDate, v.invoiceDate)), e.number, date(e.validUpto), lr.number, date(lr.date), pick(lr.remark, lr.remarks), pick(p.status, p.fileName || p.fileUrl || p.filePath ? "Available" : ""), date(pick(p.receivedDate, p.date)), pick(v.origin, order.origin), pick(v.destination, order.destination), date(pick(l.requestDate, v.requestDate)), date(li), date(pick(l.loadedDate, v.loadedDate)), date(lo), pick(l.delayReason, l.reasonForDelay), lh, pick(last.currentLocation, last.todayLocation), pick(last.yesterdayLocation, prev.currentLocation, prev.todayLocation), pick(last.status, v.status, v.vehicleStatus), date(pick(last.date, last.updatedAt)), date(ui), date(uo), u.status, uh, pick(u.delayReason, u.reasonForDelay), total, lf, uf, free, charge, rate, pick(d.daysPaid, d.daysRecovered), pick(d.totalAmount, num(charge) !== null && num(rate) !== null ? num(charge) * num(rate) : ""), planned, ...Array.from({ length: dayCount }, (_, i) => km[i] ?? ""), covered, num(planned) !== null && num(covered) !== null ? Math.max(0, num(planned) - num(covered)) : "", pick(last.remarks, last.remark, v.remarks)].map(str);
   });
-  const totalPages = doc.getNumberOfPages();
-  for (let page = 1; page <= totalPages; page += 1) {
-    doc.setPage(page);
-    doc.setDrawColor(220, 228, 232);
-    doc.setLineWidth(0.2);
-    doc.line(margin, pageHeight - 13, pageWidth - margin, pageHeight - 13);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
-    doc.setTextColor(100, 116, 139);
-    doc.text(
-      "OTC Groups  |  Confidential Operational Report",
-      margin,
-      pageHeight - 8,
-    );
-    doc.text(
-      `Order ${pdfText(order.tripId)}  |  Page ${page} of ${totalPages}`,
-      pageWidth - margin,
-      pageHeight - 8,
-      { align: "right" },
-    );
+  const overview = [["Order ID", order.tripId], ["Customer", order.customer], ["Contact person", order.contactPerson], ["Contact number", order.contactNumber], ["Email", order.email], ["Movement", order.movementType], ["Origin", order.origin], ["Destination", order.destination], ["Stage", getDisplayStage(order)], ["Order status", getDisplayOrderStatus(order)], ["Required vehicles", getTotalVehicles(order)], ["Allocated vehicles", vehicles.length], ["Placement date", date(order.placementDate)], ["Report date", new Date().toLocaleDateString("en-IN")], ["Remarks", order.remark]].map(r => r.map(str));
+  return { groups, rows, overview };
+};
+const movementFilename = order => `OTC-Movement-${String(order.tripId || "order").replace(/[^a-z0-9_-]/gi, "-")}`;
+const downloadMovementExcel = async order => {
+  const mod = await import("exceljs"), ExcelJS = mod.default || mod;
+  const wb = new ExcelJS.Workbook(), { groups, rows, overview } = buildMovementReport(order);
+  const headers = groups.flatMap(g => g[1]);
+  const materialIndex = headers.indexOf("Component Description");
+  const buckets = new Map();
+  const canonical = value => {
+    const raw = String(value || "").trim();
+    const key = raw.toLowerCase().replace(/\s*\([^)]*\)\s*$/g, "").trim();
+    return ({ hub: "Hub", "drive train": "Drive-Train", "drive-train": "Drive-Train", drivetrain: "Drive-Train", nacelle: "Nacelle", blade: "Blade", tower: "Tower", accessories: "Accessories" })[key] || raw || "Unspecified";
+  };
+  rows.forEach(r => { const name = canonical(r[materialIndex]); if (!buckets.has(name)) buckets.set(name, []); buckets.get(name).push(r); });
+  const used = new Set(["summary"]);
+  const styleHeader = (row, color = "FF10384B") => { row.height = 30; row.eachCell({ includeEmpty: true }, cell => { cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color } }; cell.font = { bold: true, color: { argb: color === "FF9FC5E3" ? "FF10384B" : "FFFFFFFF" } }; cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; }); };
+  const preferred = ["Hub", "Drive-Train", "Nacelle", "Blade", "Tower", "Accessories"];
+  const names = [...buckets.keys()].sort((a, b) => (preferred.includes(a) ? preferred.indexOf(a) : 99) - (preferred.includes(b) ? preferred.indexOf(b) : 99) || a.localeCompare(b));
+  names.forEach(name => {
+    const base = name.replace(/[\\/?:*\[\]]/g, "-").replace(/^'+|'+$/g, "").slice(0, 31) || "Material";
+    let sheetName = base, n = 2; while (used.has(sheetName.toLowerCase())) { const suffix = `-${n++}`; sheetName = base.slice(0, 31 - suffix.length) + suffix; } used.add(sheetName.toLowerCase());
+    const ws = wb.addWorksheet(sheetName, { views: [{ state: "frozen", xSplit: 2, ySplit: 8 }] });
+    const spec = [
+      ["Set No", "Set No", 6], ["Vehicle no", "Vehicle No", 19], ["Vehicle Type", "Vehicle Type", 19], ["Component description", "Component Description", 19],
+      ["Invoice Number", "Invoice Number", 33], ["Invoice Date", "Invoice Date", 14], ["E-Waybill no", "E-Way Bill No", 33], ["E-Way Bill expire date", "E-Way Bill Expiry", 15],
+      ["LR NO", "LR No", 16], ["LR Date", "LR Date", 14], ["From (Place)", "From", 17], ["To (Place)", "To", 17],
+      ["Request date", "Request Date", 14], ["In date", "Loading In Date", 14], ["Loaded Date", "Loaded Date", 14], ["Out date", "Loading Out Date", 14],
+      ["Reason for delay at loading point", "Loading Delay Reason", 18], ["Loading Point Halting(Days)", "Loading Halting Days", 16],
+      ["Today's Position", "Today's Position", 30], ["Yesterday's Position", "Yesterday's Position", 30],
+      ["In date", "Unloading In Date", 14], ["Out Date", "Unloading Out Date", 14], ["Unloading Point Halting(Days)", "Unloading Halting Days", 16],
+      ["Reason for delay at unloading point", "Unloading Delay Reason", 19], ["Total no. of days Halting", "Total Halting Days", 13],
+      ["Total Free days LP & UP", "Total Free Days", 13], ["After Free Days", "After Free Days", 12], ["Detention charges per day", "Detention Rate / Day", 15],
+      ["Total Days to be paid/recovered", "Days Paid / Recovered", 16], ["LR Remark", "LR Remark", 17], ["Total KM", "Planned KM", 12],
+      ...headers.filter(h => /^Day \d+ KM$/.test(h)).map(h => [h.replace(" KM", ""), h, 11]), ["Total KM", "Total KM Covered", 12], ["To be Covered", "Remaining KM", 14]
+    ];
+    ws.columns = spec.map(x => ({ width: x[2] }));
+    const meta = Object.fromEntries(overview);
+    const mergeText = (row, c1, c2, value) => { ws.mergeCells(row, c1, row, c2); const cell = ws.getCell(row, c1); cell.value = value; cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF102B40" } }; cell.alignment = { vertical: "middle", wrapText: true }; };
+    mergeText(1, 1, 12, `OTC GROUPS | DAILY PROGRESS REPORT | ${name}`); ws.getRow(1).height = 28; ws.getCell(1, 1).font = { name: "Calibri", size: 16, bold: true, color: { argb: "FF102B40" } };
+    const common = [[["Order ID", meta["Order ID"]], ["Customer", meta.Customer], ["Movement", meta.Movement]], [["Contact person", meta["Contact person"]], ["Contact number", meta["Contact number"]], ["Email", meta.Email]], [["Origin", meta.Origin], ["Destination", meta.Destination], ["Report date", meta["Report date"]]], [["Order status", meta["Order status"]], ["Stage", meta.Stage], ["Material", name]], [["Required vehicles", meta["Required vehicles"]], ["Material vehicles", buckets.get(name).length], ["Placement date", meta["Placement date"]]]];
+    common.forEach((items, i) => { ws.getRow(i + 2).height = 23; items.forEach(([label, value], j) => mergeText(i + 2, j * 4 + 1, j * 4 + 4, `${label}: ${value ?? ""}`)); });
+    const top = 7, bottom = 8;
+    const mergedGroups = [[13, 16, "loading Point"], [19, 20, "Daily Status"], [21, 22, "Unloading Point"]];
+    mergedGroups.forEach(([start, end, label]) => { ws.mergeCells(top, start, top, end); ws.getCell(top, start).value = label; });
+    spec.forEach(([label], i) => { const col = i + 1; if (mergedGroups.some(([a, b]) => col >= a && col <= b)) { ws.getCell(bottom, col).value = label; } else { ws.mergeCells(top, col, bottom, col); ws.getCell(top, col).value = label; } });
+    const edge = { style: "thin", color: { argb: "FF000000" } };
+    const border = { top: edge, bottom: edge, left: edge, right: edge };
+    for (let r = top; r <= bottom; r++) { ws.getRow(r).height = r === top ? 30 : 27; for (let c = 1; c <= spec.length; c++) { const cell = ws.getCell(r, c); cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: r === bottom && c === 19 ? "FFFFFF00" : "FF9CC2E5" } }; cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF000000" } }; cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; cell.border = border; } }
+    const index = Object.fromEntries(headers.map((h, i) => [h, i]));
+    buckets.get(name).forEach(r => {
+      const get = h => r[index[h]] ?? "";
+      const values = spec.map(([, key]) => get(key));
+      const status = String(get("Unloading Status") || get("Daily Status")).toLowerCase();
+      if (["unloaded", "completed"].includes(status)) values[18] = "Unloaded";
+      else if (!values[18]) values[18] = get("Daily Status");
+      const lf = get("Loading Free Days"), uf = get("Unloading Free Days"); if (lf !== "" && uf !== "") values[25] = `${lf}+${uf}`;
+      const row = ws.addRow(values); row.height = 24;
+      for (let c = 1; c <= spec.length; c++) { const cell = row.getCell(c); cell.font = { name: "Calibri", size: 10, color: { argb: "FF000000" } }; cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; cell.border = border; if ((c === 19 || c === 20) && String(cell.value).trim().toLowerCase() === "unloaded") cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF92D050" } }; }
+    });
+    ws.pageSetup = { orientation: "landscape", paperSize: 8, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "7:8" };
+  });
+  const summary = wb.addWorksheet("Summary"); summary.columns = [{ width: 32 }, { width: 65 }]; summary.mergeCells("A1:B1"); summary.getCell("A1").value = "OTC GROUPS | DPR SUMMARY"; styleHeader(summary.getRow(1)); overview.forEach(r => summary.addRow(r)); const materialHeader = summary.addRow(["Material", "Allocated vehicles"]); styleHeader(materialHeader); names.forEach(name => summary.addRow([name, buckets.get(name).length])); summary.addRow(["Total", rows.length]);
+  const buffer = await wb.xlsx.writeBuffer(), url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); const a = document.createElement("a"); a.href = url; a.download = movementFilename(order) + ".xlsx"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+const downloadMovementPdf = async order => {
+  const { jsPDF, autoTable } = await loadPdfLibraries();
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const { groups, rows, overview } = buildMovementReport(order);
+  const headers = groups.flatMap(g => g[1]), idx = Object.fromEntries(headers.map((h, i) => [h, i]));
+  const get = (r, h) => r[idx[h]] ?? '';
+  const navy = [16, 56, 75], teal = [13, 124, 115], muted = [90, 110, 125];
+  const W = 297, H = 210, M = 12;
+  let y = 34;
+  const ensure = h => { if (y + h > H - 17) { doc.addPage(); y = 34; } };
+  const heading = label => { ensure(16); doc.setFillColor(...navy); doc.roundedRect(M, y, W - 2 * M, 8, 1, 1, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(255); doc.text(label, M + 3, y + 5.5); y += 11; };
+  const table = (head, body) => { ensure(16); autoTable(doc, { startY: y, head: [head], body: body.length ? body : [['No records available', ...head.slice(1).map(() => '')]], margin: { top: 34, bottom: 18, left: M, right: M }, theme: 'grid', styles: { fontSize: 8, cellPadding: 2.1, overflow: 'linebreak', textColor: navy, lineColor: [220, 230, 234], lineWidth: .15 }, headStyles: { fillColor: teal, textColor: 255, fontStyle: 'bold' }, alternateRowStyles: { fillColor: [246, 249, 250] }, showHead: 'everyPage', rowPageBreak: 'avoid', didParseCell: ({ cell, section }) => { if (section === 'body' && /^(unloaded|completed)$/i.test(cell.text.join(' '))) { cell.styles.textColor = [22, 131, 92]; cell.styles.fontStyle = 'bold'; } } }); y = doc.lastAutoTable.finalY + 6; };
+  const status = r => String(get(r, 'Unloading Status') || get(r, 'Daily Status')).trim().toLowerCase();
+  const unloaded = r => ['unloaded', 'completed'].includes(status(r));
+  heading('01  Order & customer information');
+  const pairs = []; for (let i = 0; i < overview.length; i += 2)pairs.push([...overview[i], ...(overview[i + 1] || ['', ''])]);
+  table(['Information', 'Details', 'Information', 'Details'], pairs);
+  ensure(25);
+  const metrics = [['Allocated vehicles', rows.length], ['Unloaded', rows.filter(unloaded).length], ['Waiting', rows.filter(r => status(r).includes('waiting')).length], ['Moving', rows.filter(r => status(r) === 'moving').length]];
+  const cw = (W - 2 * M - 9) / 4; metrics.forEach(([label, value], i) => { const x = M + i * (cw + 3); doc.setFillColor(240, 246, 248); doc.roundedRect(x, y, cw, 21, 2, 2, 'F'); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...muted); doc.text(label, x + 4, y + 7); doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.setTextColor(...navy); doc.text(String(value), x + 4, y + 16); }); y += 27;
+  const buckets = new Map(); rows.forEach(r => { const name = String(get(r, 'Component Description') || 'Unspecified').replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Unspecified'; if (!buckets.has(name)) buckets.set(name, []); buckets.get(name).push(r); });
+  heading('02  Material-wise movement summary'); table(['Material', 'Allocated', 'Unloaded', 'Not confirmed unloaded'], [...buckets].map(([name, rs]) => [name, rs.length, rs.filter(unloaded).length, rs.filter(r => !unloaded(r)).length]));
+  let section = 3;
+  for (const [material, rs] of buckets) {
+    doc.addPage(); y = 34; heading(`${String(section++).padStart(2, '0')}  ${material} | Vehicle register`);
+    table(['Batch', 'Set', 'Vehicle No', 'Vehicle Type', 'Component', 'LR No', 'Current Status'], rs.map(r => ['Batch No', 'Set No', 'Vehicle No', 'Vehicle Type', 'Component Description', 'LR No', 'Daily Status'].map(h => get(r, h))));
+    for (const [name, cols] of groups) {
+      const fields = cols.filter(h => h !== 'Vehicle No');
+      for (let start = 0; start < fields.length; start += 7) { const part = fields.slice(start, start + 7); heading(`${material} | ${name}${fields.length > 7 ? ' (' + (Math.floor(start / 7) + 1) + ')' : ''}`); table(['Vehicle No', ...part], rs.map(r => [get(r, 'Vehicle No'), ...part.map(h => get(r, h))])); }
+    }
   }
-  const safeId = String(order.tripId || "order").replace(/[^a-z0-9-_]+/gi, "-");
-  doc.save(`OTC-Trip-Report-${safeId}.pdf`);
+  const pages = doc.getNumberOfPages(); for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFillColor(...navy); doc.rect(0, 0, W, 25, 'F'); doc.setFillColor(...teal); doc.rect(0, 25, W, 1.5, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.text('OTC GROUPS', M, 11); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text('Thinking the way forward...', M, 18); doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('DAILY PROGRESS REPORT', W - M, 10, { align: 'right' }); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(`Order: ${order.tripId || ''} | ${new Date().toLocaleDateString('en-IN')}`, W - M, 18, { align: 'right' }); doc.setDrawColor(220, 230, 234); doc.line(M, H - 13, W - M, H - 13); doc.setTextColor(...muted); doc.setFontSize(8); doc.text('OTC Groups | Daily Progress Report', M, H - 7); doc.text(`Page ${i} of ${pages}`, W - M, H - 7, { align: 'right' }); }
+  doc.save(movementFilename(order) + '.pdf');
 };
 /* =========================================================
   MAIN COMPONENT
@@ -1308,9 +960,9 @@ const KeyAccount = () => {
       const user = JSON.parse(sessionStorage.getItem("kamUser") || "{}") || {};
       return String(
         user.name ||
-          user.username ||
-          sessionStorage.getItem("kamUsername") ||
-          "",
+        user.username ||
+        sessionStorage.getItem("kamUsername") ||
+        "",
       ).trim();
     } catch {
       return sessionStorage.getItem("kamUsername") || "";
@@ -1402,8 +1054,8 @@ const KeyAccount = () => {
         ? a.due - b.due
         : paymentSort === "customer"
           ? String(a.order.customer || "").localeCompare(
-              String(b.order.customer || ""),
-            )
+            String(b.order.customer || ""),
+          )
           : b.due - a.due,
     );
   }, [
@@ -1428,8 +1080,8 @@ const KeyAccount = () => {
   const downloadPaymentAlerts = async () => {
     const exportOrders = selectedPaymentOrderIds.length
       ? pendingPaymentOrders.filter(({ order }) =>
-          selectedPaymentOrderIds.includes(getOrderKey(order)),
-        )
+        selectedPaymentOrderIds.includes(getOrderKey(order)),
+      )
       : filteredPaymentOrders;
     const exportDetails = exportOrders.map(({ order, due }) => {
       const invoice = order?.invoicePayment || {};
@@ -1438,13 +1090,13 @@ const KeyAccount = () => {
           ? invoice.payments
           : Number(invoice.receivedAmount) > 0 && invoice.paymentDate
             ? [
-                {
-                  amount: invoice.receivedAmount,
-                  paymentDate: invoice.paymentDate,
-                  remarks: invoice.paymentRemarks || "",
-                  receivedBy: invoice.updatedBy || "",
-                },
-              ]
+              {
+                amount: invoice.receivedAmount,
+                paymentDate: invoice.paymentDate,
+                remarks: invoice.paymentRemarks || "",
+                receivedBy: invoice.updatedBy || "",
+              },
+            ]
             : [];
       const received =
         payments.reduce(
@@ -1537,12 +1189,12 @@ const KeyAccount = () => {
         });
         const historyRows = detail.payments.length
           ? detail.payments.map((payment, paymentIndex) => [
-              String(paymentIndex + 1),
-              String(payment.paymentDate || "—"),
-              Number(payment.amount || 0).toFixed(2),
-              String(payment.remarks || "—"),
-              String(payment.receivedBy || "—"),
-            ])
+            String(paymentIndex + 1),
+            String(payment.paymentDate || "—"),
+            Number(payment.amount || 0).toFixed(2),
+            String(payment.remarks || "—"),
+            String(payment.receivedBy || "—"),
+          ])
           : [["—", "—", "0.00", "No payments recorded", "—"]];
         doc.setFont("helvetica", "bold");
         doc.setFontSize(11);
@@ -1589,12 +1241,12 @@ const KeyAccount = () => {
         ];
         return payments.length
           ? payments.map((payment) => [
-              ...base,
-              payment.paymentDate || "—",
-              Number(payment.amount || 0).toFixed(2),
-              payment.remarks || "—",
-              payment.receivedBy || "—",
-            ])
+            ...base,
+            payment.paymentDate || "—",
+            Number(payment.amount || 0).toFixed(2),
+            payment.remarks || "—",
+            payment.receivedBy || "—",
+          ])
           : [[...base, "—", "—", "No payments recorded", "—"]];
       },
     );
@@ -1716,13 +1368,13 @@ const KeyAccount = () => {
     return orders.filter((order) => {
       const requirementData = Array.isArray(order.vehicleRequirements)
         ? order.vehicleRequirements.flatMap((requirement) => [
-            requirement.requirementId,
-            requirement.vehicleType,
-            requirement.configuration,
-            requirement.classification,
-            requirement.quantity,
-            requirement.weight,
-          ])
+          requirement.requirementId,
+          requirement.vehicleType,
+          requirement.configuration,
+          requirement.classification,
+          requirement.quantity,
+          requirement.weight,
+        ])
         : [];
       const haystack = [
         order.tripId,
@@ -1855,10 +1507,10 @@ const KeyAccount = () => {
       totalVehicles: String(getTotalVehicles(normalized)),
       vehicleRequirements: normalized.vehicleRequirements.length
         ? normalized.vehicleRequirements.map((requirement) => ({
-            ...createEmptyVehicleRequirement(),
-            ...requirement,
-            quantity: String(requirement.quantity ?? 1),
-          }))
+          ...createEmptyVehicleRequirement(),
+          ...requirement,
+          quantity: String(requirement.quantity ?? 1),
+        }))
         : [createEmptyVehicleRequirement()],
     });
     setTripUpload([]);
@@ -1933,7 +1585,7 @@ const KeyAccount = () => {
   // Edit mode: files already saved on the order (metadata only).
   const editingCraneFiles = editingOrderId
     ? orders.find((order) => getMongoId(order._id) === editingOrderId)
-        ?.craneDocuments || []
+      ?.craneDocuments || []
     : [];
   const handleCraneTripUpdated = (updatedTrip) => {
     if (!updatedTrip) return;
@@ -2111,19 +1763,19 @@ const KeyAccount = () => {
       dimensions: {
         length:
           requirement.dimensions?.length === "" ||
-          requirement.dimensions?.length === undefined
+            requirement.dimensions?.length === undefined
             ? null
             : Number(requirement.dimensions.length),
 
         height:
           requirement.dimensions?.height === "" ||
-          requirement.dimensions?.height === undefined
+            requirement.dimensions?.height === undefined
             ? null
             : Number(requirement.dimensions.height),
 
         width:
           requirement.dimensions?.width === "" ||
-          requirement.dimensions?.width === undefined
+            requirement.dimensions?.width === undefined
             ? null
             : Number(requirement.dimensions.width),
       },
@@ -2153,18 +1805,18 @@ const KeyAccount = () => {
     distance: Number(tripForm.distance || 0),
     totalVehicles:
       tripForm.totalVehicles === "" ||
-      tripForm.totalVehicles === null ||
-      tripForm.totalVehicles === undefined
+        tripForm.totalVehicles === null ||
+        tripForm.totalVehicles === undefined
         ? 0
         : Number(tripForm.totalVehicles),
     routeLocations: Array.isArray(tripForm.routeLocations)
       ? tripForm.routeLocations
-          .map((location) =>
-            typeof location === "string"
-              ? location.trim()
-              : String(location?.name || "").trim(),
-          )
-          .filter(Boolean)
+        .map((location) =>
+          typeof location === "string"
+            ? location.trim()
+            : String(location?.name || "").trim(),
+        )
+        .filter(Boolean)
       : [],
     materialType: tripForm.materialType.trim(),
     ...(tripForm.movementType === "Crane" && {
@@ -2196,9 +1848,9 @@ const KeyAccount = () => {
         String(order.tripId || "")
           .trim()
           .toLowerCase() ===
-          String(tripForm.tripId || "")
-            .trim()
-            .toLowerCase(),
+        String(tripForm.tripId || "")
+          .trim()
+          .toLowerCase(),
     );
     if (duplicate) {
       setToast("Trip ID already exists.");
@@ -2236,8 +1888,8 @@ const KeyAccount = () => {
         if (!response.ok) {
           throw new Error(
             responseData?.message ||
-              responseData?.error ||
-              `Request failed with status ${response.status}`,
+            responseData?.error ||
+            `Request failed with status ${response.status}`,
           );
         }
         savedData = getResponseData(responseData);
@@ -2321,13 +1973,12 @@ const KeyAccount = () => {
     <div className="key-account-page">
       {toast && (
         <div
-          className={`kam-toast ${
-            /success|created|updated|deleted|sent for approval/i.test(toast)
+          className={`kam-toast ${/success|created|updated|deleted|sent for approval/i.test(toast)
               ? "kam-toast-success"
               : /required|missing|complete|valid|exists/i.test(toast)
                 ? "kam-toast-warning"
                 : "kam-toast-error"
-          }`}
+            }`}
           role="status"
           aria-live="polite"
         >
@@ -2910,9 +2561,8 @@ const KeyAccount = () => {
                           <div className="kam-action-menu-wrap">
                             <button
                               type="button"
-                              className={`kam-three-dot-btn ${
-                                openActionMenu === menuId ? "active" : ""
-                              }`}
+                              className={`kam-three-dot-btn ${openActionMenu === menuId ? "active" : ""
+                                }`}
                               aria-label={`Actions for ${order.tripId}`}
                               aria-expanded={openActionMenu === menuId}
                               onClick={(event) => {
@@ -2936,9 +2586,9 @@ const KeyAccount = () => {
                                 const top = openUp
                                   ? Math.max(edge, rect.top - menuHeight - gap)
                                   : Math.min(
-                                      window.innerHeight - menuHeight - edge,
-                                      rect.bottom + gap,
-                                    );
+                                    window.innerHeight - menuHeight - edge,
+                                    rect.bottom + gap,
+                                  );
                                 const left = Math.min(
                                   window.innerWidth - menuWidth - edge,
                                   Math.max(edge, rect.right - menuWidth),
@@ -2957,11 +2607,10 @@ const KeyAccount = () => {
                             </button>
                             {openActionMenu === menuId && (
                               <div
-                                className={`kam-action-dropdown kam-action-dropdown-fixed ${
-                                  actionMenuPosition?.openUp
+                                className={`kam-action-dropdown kam-action-dropdown-fixed ${actionMenuPosition?.openUp
                                     ? "kam-action-dropdown-up"
                                     : ""
-                                }`}
+                                  }`}
                                 style={{
                                   top: actionMenuPosition?.top ?? 0,
                                   left: actionMenuPosition?.left ?? 0,
@@ -3000,7 +2649,8 @@ const KeyAccount = () => {
                                     setOpenActionMenu(null);
                                     setActionMenuPosition(null);
                                     try {
-                                      await downloadOrderPdf(order);
+                                      const fullOrder = await apiRequest(`${TRIP_API_URL}/${encodeURIComponent(getOrderKey(order))}`);
+                                      await downloadMovementPdf({ ...order, ...fullOrder });
                                       setToast(
                                         `${order.tripId || "Order"} PDF downloaded successfully.`,
                                       );
@@ -3032,6 +2682,51 @@ const KeyAccount = () => {
                                   </span>
                                   <span className="kam-action-item-text">
                                     <strong>Download PDF</strong>
+                                  </span>
+                                </button>
+                                {/* DOWNLOAD EXCEL */}
+                                <button
+                                  type="button"
+                                  className="kam-dropdown-item"
+                                  role="menuitem"
+                                  onClick={async (event) => {
+                                    event.stopPropagation();
+                                    setOpenActionMenu(null);
+                                    setActionMenuPosition(null);
+                                    try {
+                                      const fullOrder = await apiRequest(`${TRIP_API_URL}/${encodeURIComponent(getOrderKey(order))}`);
+                                      await downloadMovementExcel({ ...order, ...fullOrder });
+                                      setToast(
+                                        `${order.tripId || "Order"} Excel downloaded successfully.`,
+                                      );
+                                    } catch (error) {
+                                      console.error(
+                                        "Excel download error:",
+                                        error,
+                                      );
+                                      setToast(
+                                        "Unable to generate Excel report.",
+                                      );
+                                    }
+                                  }}
+                                >
+                                  <span className="kam-action-item-icon">
+                                    <svg
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden="true"
+                                    >
+                                      <path d="M12 3v12" />
+                                      <path d="m7 10 5 5 5-5" />
+                                      <path d="M5 21h14" />
+                                    </svg>
+                                  </span>
+                                  <span className="kam-action-item-text">
+                                    <strong>Download Excel</strong>
                                   </span>
                                 </button>
                                 {/* DELETE */}

@@ -1,5 +1,10 @@
 const Vehicle = require("../models/Vehicle");
-const VALID_VEHICLE_STATUSES = ["Active", "Maintenance", "Under Induction", "Released"];
+const VALID_VEHICLE_STATUSES = [
+  "Active",
+  "Maintenance",
+  "Under Induction",
+  "Released",
+];
 
 /* =========================================
    Helpers
@@ -581,20 +586,72 @@ const bulkUpdateDailyLog = async (req, res) => {
 
     for (const row of incomingRows) {
       const status = normalizeVehicleStatus(row.vehicleStatus);
-      if (!status || (status === "Maintenance" && !toTrimmedString(row.maintenanceRemarks))) {
-        return res.status(400).json({ success: false, message: `Valid status and maintenance remarks required for vehicle ${row.id}.` });
+      if (
+        !status ||
+        (status === "Maintenance" && !toTrimmedString(row.maintenanceRemarks))
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: `Valid status and maintenance remarks required for vehicle ${row.id}.`,
+        });
       }
       if (
         !["Present", "Absent"].includes(row.attendance) ||
         (row.attendance === "Absent" && !toTrimmedString(row.absentRemarks))
       ) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: `Valid attendance and absent remarks required for vehicle ${row.id}.`,
-          });
+        return res.status(400).json({
+          success: false,
+          message: `Valid attendance and absent remarks required for vehicle ${row.id}.`,
+        });
       }
+    }
+    const closurePlans = new Map();
+    for (const row of incomingRows) {
+      const vehicle = await Vehicle.findOne({ id: Number(row.id) });
+      if (!vehicle) continue;
+      const open = issueRows(vehicle).filter(
+        (i) =>
+          i.status === "Open" &&
+          i.date <= selectedDate &&
+          i.lastDate <= selectedDate,
+      );
+      const closures = Array.isArray(row.issueClosures)
+        ? row.issueClosures
+        : [];
+      const records = [];
+      for (const type of ["Absent", "Maintenance"]) {
+        const ending =
+          type === "Absent"
+            ? row.attendance === "Present"
+            : normalizeVehicleStatus(row.vehicleStatus) !== "Maintenance";
+        const issue = open
+          .filter((i) => i.type === type)
+          .sort((a, b) => b.date.localeCompare(a.date))[0];
+        if (!ending || !issue) continue;
+        const supplied = closures.find((c) => c.key === issue.key);
+        const remarks =
+          typeof supplied?.remarks === "string" ? supplied.remarks.trim() : "";
+        if (!remarks || remarks.length > 2000)
+          return res.status(400).json({
+            success: false,
+            message: `Closing remarks required for ${vehicle.vehicleNumber} (${type}).`,
+          });
+        records.push({
+          ...issue,
+          status: "Closed",
+          closingDate: selectedDate,
+          remarks,
+        });
+      }
+      if (closures.some((c) => !records.some((r) => r.key === c.key)))
+        return res.status(409).json({
+          success: false,
+          message: "Issue history changed. Refresh and retry.",
+        });
+      closurePlans.set(Number(row.id), {
+        records,
+        updatedAt: vehicle.updatedAt,
+      });
     }
     const monthKey = selectedDate.slice(0, 7);
 
@@ -649,7 +706,9 @@ const bulkUpdateDailyLog = async (req, res) => {
       const dailyAbsentRemarksLogs = mapToObject(
         existingVehicle.dailyAbsentRemarksLogs,
       );
-      const dailyMaintenanceRemarksLogs = mapToObject(existingVehicle.dailyMaintenanceRemarksLogs);
+      const dailyMaintenanceRemarksLogs = mapToObject(
+        existingVehicle.dailyMaintenanceRemarksLogs,
+      );
       const dailyDieselLogs = mapToObject(existingVehicle.dailyDieselLogs);
 
       const dailyDieselConsumptionLogs = mapToObject(
@@ -718,8 +777,10 @@ const bulkUpdateDailyLog = async (req, res) => {
       const attendance = toTrimmedString(row.attendance, "Present");
 
       const status = normalizeVehicleStatus(row.vehicleStatus);
-      const vehicleStatus = status === "Maintenance" ? "Under Maintenance" : status;
-      dailyMaintenanceRemarksLogs[selectedDate] = status === "Maintenance" ? toTrimmedString(row.maintenanceRemarks) : "";
+      const vehicleStatus =
+        status === "Maintenance" ? "Under Maintenance" : status;
+      dailyMaintenanceRemarksLogs[selectedDate] =
+        status === "Maintenance" ? toTrimmedString(row.maintenanceRemarks) : "";
 
       dailyKmLogs[selectedDate] = todayKm;
 
@@ -807,12 +868,14 @@ const bulkUpdateDailyLog = async (req, res) => {
         }
       }
 
+      const plan = closurePlans.get(vehicleId);
       const updatedVehicle = await Vehicle.findOneAndUpdate(
-        {
-          id: vehicleId,
-        },
+        { id: vehicleId, ...(plan ? { updatedAt: plan.updatedAt } : {}) },
         {
           $set: updateData,
+          ...(plan?.records.length
+            ? { $push: { closedIssues: { $each: plan.records } } }
+            : {}),
         },
         {
           new: true,
@@ -822,6 +885,11 @@ const bulkUpdateDailyLog = async (req, res) => {
 
       if (updatedVehicle) {
         updatedVehicles.push(updatedVehicle);
+      } else {
+        return res.status(409).json({
+          success: false,
+          message: "Vehicle changed during save. Refresh before retrying.",
+        });
       }
     }
 
@@ -858,7 +926,139 @@ const bulkUpdateDailyLog = async (req, res) => {
   }
 };
 
+// Reconstruct historical issue episodes from the existing daily logs.
+const issueRows = (vehicle) => {
+  const closed = (vehicle.closedIssues || []).map((x) => ({
+    ...x.toObject(),
+    status: "Closed",
+  }));
+  const result = [...closed];
+  for (const [type, field, remarksField] of [
+    ["Absent", "dailyAttendanceLogs", "dailyAbsentRemarksLogs"],
+    ["Maintenance", "dailyVehicleStatusLogs", "dailyMaintenanceRemarksLogs"],
+  ]) {
+    const logs = mapToObject(vehicle[field]);
+    const remarks = mapToObject(vehicle[remarksField]);
+    const latest = String(vehicle.dailyLogDate || "").slice(0, 10);
+    if (isValidDateKey(latest) && !(latest in logs))
+      logs[latest] =
+        type === "Absent" ? vehicle.attendance : vehicle.vehicleStatus;
+    let current = null;
+    for (const date of Object.keys(logs).filter(isValidDateKey).sort()) {
+      if (
+        closed.some(
+          (x) => x.type === type && x.date <= date && date < x.closingDate,
+        )
+      ) {
+        current = null;
+        continue;
+      }
+      const active =
+        type === "Absent"
+          ? toLowercaseString(logs[date]) === "absent"
+          : normalizeVehicleStatus(logs[date]) === "Maintenance";
+      if (!active) {
+        current = null;
+        continue;
+      }
+      if (!current) {
+        current = {
+          key: (() => {
+            const base = `${type}-${date}`;
+            let key = base;
+            let sequence = 2;
+            while (closed.some((x) => x.key === key))
+              key = `${base}-${sequence++}`;
+            return key;
+          })(),
+          date,
+          type,
+          vehicleId: vehicle.id,
+          vehicleNumber: vehicle.vehicleNumber,
+          site: vehicle.siteName,
+          transporter: vehicle.transportProvider || vehicle.vendorName,
+          observation: remarks[date] || "Not recorded",
+          status: "Open",
+          lastDate: date,
+        };
+        result.push(current);
+      } else current.lastDate = date;
+    }
+  }
+  return result;
+};
+const getIssueReport = async (req, res) => {
+  try {
+    const vehicles = await Vehicle.find();
+    return res.json({
+      success: true,
+      issues: vehicles
+        .flatMap(issueRows)
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({ success: false, message: "Unable to load issue report." });
+  }
+};
+const closeIssue = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { key, closingDate } = req.body;
+    const remarks =
+      typeof req.body.remarks === "string" ? req.body.remarks.trim() : "";
+    if (
+      !isValidNumericId(id) ||
+      !remarks ||
+      remarks.length > 2000 ||
+      !isValidDateKey(closingDate) ||
+      !Number.isFinite(Date.parse(closingDate)) ||
+      new Date(closingDate).toISOString().slice(0, 10) !== closingDate
+    )
+      return res
+        .status(400)
+        .json({ message: "Valid closing date and remarks required." });
+    const vehicle = await Vehicle.findOne({ id });
+    const issue =
+      vehicle &&
+      issueRows(vehicle).find((x) => x.key === key && x.status === "Open");
+    if (!issue)
+      return res
+        .status(409)
+        .json({ message: "Issue no longer open. Refresh the report." });
+    if (closingDate < issue.lastDate)
+      return res.status(400).json({
+        message: "Closing date cannot precede the last recorded issue date.",
+      });
+    const updated = await Vehicle.findOneAndUpdate(
+      { id, updatedAt: vehicle.updatedAt, "closedIssues.key": { $ne: key } },
+      {
+        $push: {
+          closedIssues: { ...issue, closingDate, remarks, status: "Closed" },
+        },
+        $set: {
+          [issue.type === "Absent"
+            ? `dailyAttendanceLogs.${closingDate}`
+            : `dailyVehicleStatusLogs.${closingDate}`]:
+            issue.type === "Absent" ? "Present" : "Active",
+        },
+      },
+      { new: true, runValidators: true },
+    );
+    if (!updated)
+      return res
+        .status(409)
+        .json({ message: "Record changed. Refresh and retry." });
+    return res.json({ success: true });
+  } catch (error) {
+    return res.status(500).json({ message: "Unable to close issue." });
+  }
+};
+
 module.exports = {
+  getIssueReport,
+  closeIssue,
   getVehicles,
   getVehicleById,
   addVehicle,
