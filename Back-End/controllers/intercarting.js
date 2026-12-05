@@ -1,4 +1,4 @@
-const Vehicle = require("../models/Vehicle");
+const Vehicle = require("../models/Intercarting");
 const VALID_VEHICLE_STATUSES = [
   "Active",
   "Maintenance",
@@ -563,7 +563,7 @@ const deleteVehicle = async (req, res) => {
 
 /* =========================================
    BULK UPDATE DAILY LOG
-   PUT /api/vehicles/daily-log/bulk
+   PUT /api/intercarting/daily-log/bulk
 ========================================= */
 
 const bulkUpdateDailyLog = async (req, res) => {

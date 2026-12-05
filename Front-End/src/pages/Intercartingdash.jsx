@@ -39,7 +39,7 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-const VEHICLE_API = `${API_BASE_URL}/api/vehicles`;
+const VEHICLE_API = `${API_BASE_URL}/api/intercarting`;
 const RECORDS_PER_PAGE = 10;
 const VEHICLE_CACHE_TTL = 2 * 60 * 1000;
 

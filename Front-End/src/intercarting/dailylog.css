@@ -1762,3 +1762,188 @@ body.daily-modal-open {
 .bulk-edit-table tbody tr.bulk-row-closing:hover>td {
   background: #eaf6ed;
 }
+
+/* Keep the modal layout; avoid expensive background blur during scrolling. */
+.bulk-edit-overlay {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Inline daily log editor: retain existing editable table theme. */
+.daily-log-page .daily-inline-edit {
+  width: 100%;
+  min-width: 0;
+  max-height: none;
+  box-shadow: none;
+  margin: 0;
+}
+
+.daily-inline-edit .bulk-edit-table-wrapper {
+  flex: none;
+  max-height: none;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.daily-inline-edit .bulk-edit-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  padding: 10px 0;
+  background: #f2f9f9;
+  border-top: 1px solid #c5dde1;
+}
+
+.daily-log-page .single-site-button:disabled,
+.daily-log-page .clear-all-filter-button:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+/* Compact same-page editor; report popups remain unchanged. */
+.daily-log-page .daily-inline-edit {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.daily-inline-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 14px;
+  height: 44px;
+  min-height: 44px;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  margin: 0 0 4px;
+  padding: 0;
+  color: #07364a;
+  font-size: 12px;
+}
+
+.daily-inline-header .daily-log-back-button {
+  width: 32px;
+  height: 32px;
+}
+
+.daily-inline-header .daily-log-back-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.daily-inline-edit .bulk-edit-actions {
+  margin-top: 8px;
+  padding: 6px 0;
+}
+
+.daily-inline-header>span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.daily-inline-header>span+span {
+  border-left: 1px solid #c5dde1;
+  padding-left: 14px;
+}
+
+.daily-inline-header>.daily-log-back-button {
+  flex: 0 0 32px;
+}
+
+/* Keep the editor in the normal table position. */
+.daily-log-page .daily-inline-edit {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.daily-inline-edit .bulk-edit-table-wrapper {
+  margin: 0;
+  width: 100%;
+}
+
+/* Compact enterprise inline editor */
+.daily-log-page .daily-log-top-section {
+  padding: 7px 10px;
+  min-height: 52px;
+  margin-bottom: 6px;
+}
+
+.daily-log-page .daily-log-back-button {
+  width: 32px;
+  height: 32px;
+}
+
+.daily-log-page .daily-filter-row,
+.daily-log-page .daily-log-information {
+  margin-bottom: 6px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.daily-log-page .daily-table-toolbar {
+  margin: 6px 0;
+}
+
+.daily-inline-edit .bulk-edit-table th {
+  padding: 7px 6px;
+  font-size: 12px;
+}
+
+.daily-inline-edit .bulk-edit-table td {
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+.daily-inline-edit .bulk-edit-table input,
+.daily-inline-edit .bulk-edit-table select {
+  height: 30px;
+  min-height: 30px;
+  padding: 4px 7px;
+  font-size: 12px;
+  border-radius: 5px;
+}
+
+.daily-inline-edit .daily-month-km-edit button {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+}
+
+.daily-inline-edit .daily-read-value {
+  display: block;
+  text-align: left;
+  color: #344054;
+  overflow-wrap: anywhere;
+  padding: 3px 2px;
+}
+
+.daily-inline-edit .bulk-edit-actions {
+  margin-top: 4px;
+  padding: 6px 8px;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #d5e2e6;
+  border-radius: 6px;
+}
+
+.daily-inline-edit .bulk-edit-actions button {
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 12px;
+  font-size: 12px;
+  border-radius: 5px;
+}
+
+.daily-edit-progress {
+  margin-right: auto;
+  font-size: 12px;
+  color: #607984;
+}

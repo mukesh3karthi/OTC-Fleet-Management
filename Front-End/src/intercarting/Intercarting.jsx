@@ -5,7 +5,7 @@ import { ArrowRight, Calendar, Car, ClipboardList, Truck, Download, Search } fro
 import "./intercarting.css";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
-const VEHICLES_URL = `${API_BASE_URL}/api/vehicles`;
+const VEHICLES_URL = `${API_BASE_URL}/api/intercarting`;
 const pages = [
   { icon: Car, title: "Vehicle Details", description: "Vehicle registration, documents and current status.", label: "Vehicle Details", path: "/intercartingdash/intercarting/vehicle-details" },
   { icon: ClipboardList, title: "Daily Logs", description: "Daily distance, diesel, attendance and driver records.", label: "Review Logs", path: "/intercartingdash/intercarting/daily-logs" },

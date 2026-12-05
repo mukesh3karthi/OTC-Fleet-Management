@@ -8,7 +8,7 @@ const {
   bulkUpdateDailyLog,
   getIssueReport,
   closeIssue,
-} = require("../controllers/vehicleController");
+} = require("../controllers/intercarting");
 const router = express.Router();
 router.get("/", getVehicles);
 router.put("/daily-log/bulk", bulkUpdateDailyLog);

@@ -10,7 +10,7 @@ const fs = require("fs");
 dotenv.config();
 
 const authRoutes = require("./routes/authRoutes");
-const vehicleRoutes = require("./routes/vehicleRoutes");
+const intercartingRoutes = require("./routes/intercarting");
 const ownvehicleRoutes = require("./routes/ownvehicleRoutes");
 const triporderRoutes = require("./routes/triporderRoute");
 
@@ -134,7 +134,7 @@ if (!IS_PRODUCTION || process.env.ENABLE_PUBLIC_UPLOADS === "true") {
 
 app.use("/api/auth", authRoutes);
 
-app.use("/api/vehicles", vehicleRoutes);
+app.use("/api/intercarting", intercartingRoutes);
 
 app.use("/api/ownvehicles", ownvehicleRoutes);
 
@@ -160,7 +160,7 @@ app.get("/", (req, res) =>
     routes: {
       auth: "/api/auth",
 
-      vehicles: "/api/vehicles",
+      intercarting: "/api/intercarting",
 
       ownVehicles: "/api/ownvehicles",
 

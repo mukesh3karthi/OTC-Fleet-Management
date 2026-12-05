@@ -81,7 +81,7 @@ const API_BASE = (() => {
   const trimmed = RAW_API_BASE.replace(/\/+$/, "");
   return trimmed.endsWith("/api") ? trimmed : `${trimmed}/api`;
 })();
-const VEHICLES_URL = `${API_BASE}/vehicles`;
+const VEHICLES_URL = `${API_BASE}/intercarting`;
 const OWNVEHICLES_URL = `${API_BASE}/ownvehicles`;
 const TRIPORDERS_URL = `${API_BASE}/triporders`;
 /* =========================================================
@@ -134,7 +134,7 @@ const unwrapList = (payload, ...possibleKeys) => {
   console.warn("[API WARNING] Could not find an array in the response payload:", payload);
   return [];
 };
-/* ---- /api/vehicles ---- */
+/* ---- /api/intercarting ---- */
 const apiAddVehicle = async (payload) => (await api.post(VEHICLES_URL, payload)).data;
 const apiUpdateVehicle = async (id, payload) => (await api.put(`${VEHICLES_URL}/${id}`, payload)).data;
 const apiDeleteVehicle = async (id) => (await api.delete(`${VEHICLES_URL}/${id}`)).data;
@@ -179,7 +179,7 @@ const fetchAllFleetData = async () => {
     trips: tripsRes.status === "fulfilled" ? unwrapList(tripsRes.value.data, "trips") : [],
     errors: {},
   };
-  if (vehiclesRes.status === "rejected") result.errors.vehicles = vehiclesRes.reason?.message || "Failed to load /api/vehicles";
+  if (vehiclesRes.status === "rejected") result.errors.vehicles = vehiclesRes.reason?.message || "Failed to load /api/intercarting";
   if (ownRes.status === "rejected") result.errors.ownVehicles = ownRes.reason?.message || "Failed to load /api/ownvehicles";
   if (tripsRes.status === "rejected") result.errors.trips = tripsRes.reason?.message || "Failed to load /api/triporders";
   if (Object.keys(result.errors).length > 0) {

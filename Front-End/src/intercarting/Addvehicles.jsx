@@ -17,7 +17,7 @@ import {
 import "./Addvehicle.css";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
-const VEHICLES_URL = `${API_BASE_URL}/api/vehicles`;
+const VEHICLES_URL = `${API_BASE_URL}/api/intercarting`;
 const VEHICLE_TYPE_CHOICES = [
   "T1", "T2", "T3", "T4", "T5", "SLBT", "LBT", "Blade",
   "I crown", "II crown", "Axle Puller", "Towing puller",
@@ -880,9 +880,12 @@ const Addvehicles = ({
               <label htmlFor="status">Status</label>
               <select id="status" name="status" value={formData.status}
                 onChange={handleChange} disabled={saving}>
+                {isEditing && ["Maintenance", "Under Induction"].includes(formData.status) && (
+                  <option value={formData.status} disabled hidden>
+                    Current status (managed in Daily Log)
+                  </option>
+                )}
                 <option value="Active">Active</option>
-                <option value="Maintenance">Under Maintenance</option>
-                <option value="Under Induction">Under Induction</option>
                 <option value="Released">Released</option>
               </select>
             </div>
