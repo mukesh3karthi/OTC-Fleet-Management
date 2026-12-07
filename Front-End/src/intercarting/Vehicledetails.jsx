@@ -547,7 +547,12 @@ const VehicleDailyReport = ({ onBack, onChangeMode }) => {
   useEffect(() => { refresh(); }, []);
   const filtered = rows.filter(r => (!type || r.type === type) && (!status || r.status === status) && (!site || r.site === site) && (!from || r.date >= from) && (!to || r.date <= to) && [r.vehicleNumber, r.transporter, r.observation, r.remarks].some(x => String(x || "").toLowerCase().includes(query.toLowerCase())));
   const headers = ["Sl No", "Open Date", "Site", "Veh No", "Transporter", "Issue Type", "Open Remarks", "Status", "Close Date", "Close Remarks"];
-  const values = (r, i) => [i + 1, r.date, r.site, r.vehicleNumber, r.transporter, r.type, r.observation, r.status, r.closingDate, r.remarks];
+  const formatIssueDate = (value) => {
+    if (!value || value === "-") return "-";
+    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T| )/);
+    return match ? `${match[3]}-${match[2]}-${match[1]}` : value;
+  };
+  const values = (r, i) => [i + 1, formatIssueDate(r.date), r.site, r.vehicleNumber, r.transporter, r.type, r.observation, r.status, formatIssueDate(r.closingDate), r.remarks];
   const download = () => {
     const escapeCell = v => { let s = String(v ?? ""); if (/^[=+@-]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const blob = new Blob(["\uFEFF" + [headers, ...filtered.map(values)].map(r => r.map(escapeCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });

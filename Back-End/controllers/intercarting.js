@@ -609,11 +609,16 @@ const bulkUpdateDailyLog = async (req, res) => {
     for (const row of incomingRows) {
       const vehicle = await Vehicle.findOne({ id: Number(row.id) });
       if (!vehicle) continue;
+      if (row.attendance === "Absent" && (vehicle.closedIssues || []).some(
+        (i) => i.type === "Absent" && i.closingDate === selectedDate
+      )) return res.status(400).json({
+        success: false, message: `Attendance must remain Present on the recorded absence closing date for ${vehicle.vehicleNumber}.`,
+      });
       const open = issueRows(vehicle).filter(
         (i) =>
           i.status === "Open" &&
           i.date <= selectedDate &&
-          i.lastDate <= selectedDate,
+          (i.type === "Absent" || i.lastDate <= selectedDate),
       );
       const closures = Array.isArray(row.issueClosures)
         ? row.issueClosures
@@ -638,6 +643,16 @@ const bulkUpdateDailyLog = async (req, res) => {
           });
         records.push({
           ...issue,
+          // Preserve later absence logs as a separate episode after closure.
+          lastDate:
+            type === "Absent" && issue.lastDate > selectedDate
+              ? Object.keys(mapToObject(vehicle.dailyAttendanceLogs))
+                  .filter((date) =>
+                    date >= issue.date && date < selectedDate &&
+                    toLowercaseString(mapToObject(vehicle.dailyAttendanceLogs)[date]) === "absent"
+                  )
+                  .sort().pop() || issue.date
+              : issue.lastDate,
           status: "Closed",
           closingDate: selectedDate,
           remarks,
@@ -945,9 +960,14 @@ const issueRows = (vehicle) => {
         type === "Absent" ? vehicle.attendance : vehicle.vehicleStatus;
     let current = null;
     for (const date of Object.keys(logs).filter(isValidDateKey).sort()) {
+      if (type === "Absent" && current && closed.some((x) =>
+        x.type === "Absent" && current.lastDate < x.closingDate && x.closingDate <= date
+      )) current = null;
       if (
         closed.some(
-          (x) => x.type === type && x.date <= date && date < x.closingDate,
+          (x) => x.type === type && x.date <= date &&
+            (date < x.closingDate ||
+              (type === "Absent" && date === x.closingDate)),
         )
       ) {
         current = null;
@@ -1042,6 +1062,11 @@ const closeIssue = async (req, res) => {
             ? `dailyAttendanceLogs.${closingDate}`
             : `dailyVehicleStatusLogs.${closingDate}`]:
             issue.type === "Absent" ? "Present" : "Active",
+          ...(issue.type === "Absent" ? {
+            [`dailyAbsentRemarksLogs.${closingDate}`]: "",
+            ...(closingDate === String(vehicle.dailyLogDate || "").slice(0, 10)
+              ? { attendance: "Present" } : {}),
+          } : {}),
         },
       },
       { new: true, runValidators: true },

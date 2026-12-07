@@ -297,6 +297,9 @@ const getVehicleForSelectedDate = (vehicle, dateValue) => {
     // Load / Idle value belonging only to the selected date.
     loadIdle: selectedLoadIdle,
     attendance:
+      (vehicle.closedIssues || []).some((i) =>
+        i.type === "Absent" && i.closingDate === selectedDateKey
+      ) ? "Present" :
       kmObject(vehicle.dailyAttendanceLogs)[selectedDateKey] ||
       (lastSavedDate === selectedDateKey ? vehicle.attendance : "") ||
       "Not Recorded",
@@ -407,32 +410,7 @@ const BulkEditRow = React.memo(function BulkEditRow({
             : row.vehicleNumber}
         </span>
       </td>
-      <td>
-        <span className="daily-read-value">
-          {row.driverNumber === "" || row.driverNumber == null
-            ? "—"
-            : row.driverNumber}
-        </span>
-      </td>
-      <td>
-        <span className="daily-read-value">
-          {row.vendorName === "" || row.vendorName == null
-            ? "—"
-            : row.vendorName}
-        </span>
-      </td>
-      <td>
-        <span className="daily-read-value">
-          {row.vehicleType === "" || row.vehicleType == null
-            ? "—"
-            : row.vehicleType}
-        </span>
-      </td>
-      <td>
-        <span className="daily-read-value">
-          {row.siteName === "" || row.siteName == null ? "—" : row.siteName}
-        </span>
-      </td>
+
       <td>
         <div className="daily-month-km-edit">
           <input
@@ -506,6 +484,33 @@ const BulkEditRow = React.memo(function BulkEditRow({
           }
         />
       </td>
+      <td>
+        <span className="daily-read-value">
+          {row.driverNumber === "" || row.driverNumber == null
+            ? "—"
+            : row.driverNumber}
+        </span>
+      </td>
+      <td>
+        <span className="daily-read-value">
+          {row.vendorName === "" || row.vendorName == null
+            ? "—"
+            : row.vendorName}
+        </span>
+      </td>
+      <td>
+        <span className="daily-read-value">
+          {row.vehicleType === "" || row.vehicleType == null
+            ? "—"
+            : row.vehicleType}
+        </span>
+      </td>
+      <td>
+        <span className="daily-read-value">
+          {row.siteName === "" || row.siteName == null ? "—" : row.siteName}
+        </span>
+      </td>
+      
       <td>
         <select
           value={row.vehicleStatus || "Active"}
@@ -657,7 +662,7 @@ const Dailylog = () => {
   const [selectedSite, setSelectedSite] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 20;
+  const rowsPerPage = 150;
   const [selectedDate, setSelectedDate] = useState(getCurrentDate());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -1378,7 +1383,7 @@ const Dailylog = () => {
             String(i.vehicleId) === String(vehicle.id) &&
             i.status === "Open" &&
             i.date <= selectedDate &&
-            i.lastDate <= selectedDate,
+            (i.type === "Absent" || i.lastDate <= selectedDate),
         ),
         _closures: {},
         _dailyKmLogs: normalizeDailyKmLogs(vehicle),
@@ -2021,16 +2026,16 @@ const Dailylog = () => {
                 <tr>
                   <th>S.No</th>
                   <th>Vehicle No</th>
-                  <th>Driver Phone</th>
-                  <th>Vendor Name</th>
-                  <th>Vehicle Type</th>
-                  <th>Site Name</th>
                   <th>Month Open KM</th>
                   <th>Starting KM</th>
                   <th>Closing KM</th>
                   <th>Today KM</th>
                   <th>Monthly KM</th>
                   <th>Load / Idle</th>
+                  <th>Driver Phone</th>
+                  <th>Vendor Name</th>
+                  <th>Vehicle Type</th>
+                  <th>Site Name</th>
                   <th>Vehicle Status</th>
                   <th>Attendance</th>
                   <th className="absent-remarks-column">Absent Open Remarks</th>
@@ -2096,22 +2101,25 @@ const Dailylog = () => {
             <table className="daily-log-table">
               <thead>
                 <tr className="group-heading-row">
-                  <th colSpan={7}>VEHICLE INFO</th>
-                  <th colSpan={7}>DAILY LOG DATA</th>
+                  <th colSpan={2}>VEHICLE INFO</th>
+                  <th colSpan={6}>DAILY LOG DATA</th>
+                  <th colSpan={4}>VEHICLE DETAILS</th>
+                  <th colSpan={2}>STATUS</th>
                 </tr>
                 <tr className="column-heading-row">
                   <th>S.NO</th>
                   <th>VEHICLE NO</th>
-                  <th>DRIVER PH NO</th>
-                  <th>VENDOR NAME</th>
-                  <th>TYPE OF VEHICLE</th>
-                  <th>SITE NAME</th>
                   <th>MONTH OPEN KM</th>
                   <th>STARTING KM</th>
                   <th>CLOSING KM</th>
                   <th>TODAY KM</th>
                   <th>MONTHLY KM</th>
                   <th>LOAD / IDLE</th>
+                  <th>DRIVER PH NO</th>
+                  <th>VENDOR NAME</th>
+                  <th>TYPE OF VEHICLE</th>
+                  <th>SITE NAME</th>
+                  
                   <th>VEHICLE STATUS</th>
                   <th>ATTENDANCE</th>
                 </tr>
@@ -2133,10 +2141,6 @@ const Dailylog = () => {
                     >
                       <td>{(currentPage - 1) * rowsPerPage + index + 1}</td>
                       <td>{vehicle.vehicleNumber || "-"}</td>
-                      <td>{vehicle.driverNumber || "-"}</td>
-                      <td>{vehicle.vendorName || "-"}</td>
-                      <td>{vehicle.vehicleType || "-"}</td>
-                      <td>{vehicle.siteName || "-"}</td>
                       <td>{displayKm(vehicle.monthOpenKm)}</td>
                       <td>{displayKm(vehicle.startingKm)}</td>
                       <td>{displayKm(vehicle.closingKm)}</td>
@@ -2145,6 +2149,10 @@ const Dailylog = () => {
                       <td className="load-idle-description">
                         {vehicle.loadIdle || "-"}
                       </td>
+                      <td>{vehicle.driverNumber || "-"}</td>
+                      <td>{vehicle.vendorName || "-"}</td>
+                      <td>{vehicle.vehicleType || "-"}</td>
+                      <td>{vehicle.siteName || "-"}</td>
                       <td>
                         <span
                           className={`vehicle-status-badge ${getVehicleStatus(
