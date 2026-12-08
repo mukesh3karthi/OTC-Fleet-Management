@@ -486,6 +486,18 @@ const BulkEditRow = React.memo(function BulkEditRow({
       </td>
       <td>
         <span className="daily-read-value">
+          {row.vehicleType === "" || row.vehicleType == null
+            ? "—"
+            : row.vehicleType}
+        </span>
+      </td>
+      <td>
+        <span className="daily-read-value">
+          {row.siteName === "" || row.siteName == null ? "—" : row.siteName}
+        </span>
+      </td>
+      <td>
+        <span className="daily-read-value">
           {row.driverNumber === "" || row.driverNumber == null
             ? "—"
             : row.driverNumber}
@@ -498,18 +510,7 @@ const BulkEditRow = React.memo(function BulkEditRow({
             : row.vendorName}
         </span>
       </td>
-      <td>
-        <span className="daily-read-value">
-          {row.vehicleType === "" || row.vehicleType == null
-            ? "—"
-            : row.vehicleType}
-        </span>
-      </td>
-      <td>
-        <span className="daily-read-value">
-          {row.siteName === "" || row.siteName == null ? "—" : row.siteName}
-        </span>
-      </td>
+
       
       <td>
         <select
@@ -1054,6 +1055,17 @@ const Dailylog = () => {
               : selectedDate;
           const v = daily ? raw : getVehicleForSelectedDate(raw, cutoff);
           const statuses = days.map((d) => statusFor(raw, d));
+          const kmLogs = normalizeDailyKmLogs(raw);
+          const dayValues = daily ? statuses : days.map((day, index) => {
+            const status = statuses[index];
+            if (day > selectedDate ||
+                (raw.vehicleInDate && day < String(raw.vehicleInDate).slice(0, 10)) ||
+                (raw.vehicleOutDate && day > String(raw.vehicleOutDate).slice(0, 10))) return status;
+            const km = kmLogs[day];
+            const hasKm = Object.prototype.hasOwnProperty.call(kmLogs, day) &&
+              km != null && km !== "" && Number.isFinite(Number(km));
+            return [status, hasKm ? `${Number(km)} KM` : ""].filter(Boolean).join("\n");
+          });
           const count = (s) => monthDays.filter((d) => statusFor(raw, d) === s).length;
           const monthly =
             v.closingKm !== "" &&
@@ -1085,7 +1097,7 @@ const Dailylog = () => {
             count("Active"),
             count("BD"),
             count("Absent"),
-            ...statuses,
+            ...dayValues,
           ]);
         });
       }
@@ -1148,7 +1160,7 @@ const Dailylog = () => {
       for (let r = 1; r <= rows.length; r++) {
         const separator = separators.has(r - 1);
         const row = ws.getRow(r);
-        row.height = r === 1 ? 34 : r === 2 ? 34 : separator ? 10 : 12;
+        row.height = r === 1 ? 34 : r === 2 ? 34 : separator ? 10 : daily ? 12 : 28;
         for (let c = 1; c <= lastCol; c++) {
           const cell = row.getCell(c);
           let bg =
@@ -1160,8 +1172,9 @@ const Dailylog = () => {
                 ? "D9E2F3"
                 : "FFFFFF";
           let fg = "000000";
-          if (r > 2 && !separator && c >= 19 && palette[cell.value])
-            [bg, fg] = palette[cell.value];
+          const dayStatus = String(cell.value ?? "").split("\n")[0];
+          if (r > 2 && !separator && c >= 19 && palette[dayStatus])
+            [bg, fg] = palette[dayStatus];
           if (r > 2 && c === 14 && normalizeText(cell.value) === "vendor")
             bg = "00B0F0";
           if (r > 2 && c === 14 && normalizeText(cell.value) === "customer")
@@ -1191,7 +1204,7 @@ const Dailylog = () => {
                   : [2, 4, 11, 13, 15].includes(c)
                     ? "left"
                     : "center",
-            wrapText: r === 2,
+            wrapText: r === 2 || (!daily && r > 2 && c >= 19),
           };
           cell.border = { top: edge, bottom: edge, left: edge, right: edge };
           if (r > 2 && !separator) {
@@ -1215,7 +1228,7 @@ const Dailylog = () => {
               };
             if (!daily && c >= 16 && c <= 18)
               cell.value = {
-                formula: `COUNTIF(S${r}:${ws.getColumn(lastCol).letter}${r},"${["Active", "BD", "Absent"][c - 16]}")`,
+                formula: `COUNTIF(S${r}:${ws.getColumn(lastCol).letter}${r},"${["Active", "BD", "Absent"][c - 16]}*")`,
                 result: rows[r - 1][c - 1],
               };
           }
@@ -2021,7 +2034,27 @@ const Dailylog = () => {
           aria-label="Edit site vehicle table"
         >
           <div className="bulk-edit-table-wrapper" aria-busy={loadingIssues}>
-            <table className="bulk-edit-table">
+            <table className="bulk-edit-table" style={{ tableLayout: "fixed", width: "2855px", minWidth: "2855px" }}>
+              <colgroup>
+                <col style={{ width: "45px" }} />
+                <col style={{ width: "130px" }} />
+                <col style={{ width: "145px" }} />
+                <col style={{ width: "90px" }} />
+                <col style={{ width: "90px" }} />
+                <col style={{ width: "115px" }} />
+                <col style={{ width: "90px" }} />
+                <col style={{ width: "220px" }} />
+                <col style={{ width: "145px" }} />
+                <col style={{ width: "140px" }} />
+                <col style={{ width: "125px" }} />
+                <col style={{ width: "180px" }} />
+                <col style={{ width: "175px" }} />
+                <col style={{ width: "125px" }} />
+                <col style={{ width: "260px" }} />
+                <col style={{ width: "260px" }} />
+                <col style={{ width: "260px" }} />
+                <col style={{ width: "260px" }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th>S.No</th>
@@ -2032,10 +2065,10 @@ const Dailylog = () => {
                   <th>Today KM</th>
                   <th>Monthly KM</th>
                   <th>Load / Idle</th>
-                  <th>Driver Phone</th>
-                  <th>Vendor Name</th>
                   <th>Vehicle Type</th>
                   <th>Site Name</th>
+                  <th>Driver Phone</th>
+                  <th>Vendor Name</th>
                   <th>Vehicle Status</th>
                   <th>Attendance</th>
                   <th className="absent-remarks-column">Absent Open Remarks</th>
@@ -2098,7 +2131,23 @@ const Dailylog = () => {
       {!showBulkEdit && (
         <>
           <div className="daily-log-table-wrapper">
-            <table className="daily-log-table">
+            <table className="daily-log-table" style={{ tableLayout: "fixed", width: "1705px", minWidth: "1705px" }}>
+              <colgroup>
+                <col style={{ width: "45px" }} />
+                <col style={{ width: "130px" }} />
+                <col style={{ width: "100px" }} />
+                <col style={{ width: "90px" }} />
+                <col style={{ width: "90px" }} />
+                <col style={{ width: "80px" }} />
+                <col style={{ width: "90px" }} />
+                <col style={{ width: "220px" }} />
+                <col style={{ width: "145px" }} />
+                <col style={{ width: "140px" }} />
+                <col style={{ width: "125px" }} />
+                <col style={{ width: "180px" }} />
+                <col style={{ width: "165px" }} />
+                <col style={{ width: "105px" }} />
+              </colgroup>
               <thead>
                 <tr className="group-heading-row">
                   <th colSpan={2}>VEHICLE INFO</th>
@@ -2115,11 +2164,10 @@ const Dailylog = () => {
                   <th>TODAY KM</th>
                   <th>MONTHLY KM</th>
                   <th>LOAD / IDLE</th>
-                  <th>DRIVER PH NO</th>
-                  <th>VENDOR NAME</th>
                   <th>TYPE OF VEHICLE</th>
                   <th>SITE NAME</th>
-                  
+                  <th>DRIVER PH NO</th>
+                  <th>VENDOR NAME</th>
                   <th>VEHICLE STATUS</th>
                   <th>ATTENDANCE</th>
                 </tr>
@@ -2149,10 +2197,10 @@ const Dailylog = () => {
                       <td className="load-idle-description">
                         {vehicle.loadIdle || "-"}
                       </td>
-                      <td>{vehicle.driverNumber || "-"}</td>
-                      <td>{vehicle.vendorName || "-"}</td>
                       <td>{vehicle.vehicleType || "-"}</td>
                       <td>{vehicle.siteName || "-"}</td>
+                      <td>{vehicle.driverNumber || "-"}</td>
+                      <td>{vehicle.vendorName || "-"}</td>
                       <td>
                         <span
                           className={`vehicle-status-badge ${getVehicleStatus(
