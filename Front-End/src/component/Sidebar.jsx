@@ -327,6 +327,13 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
       icon: <FaExchangeAlt />,
       path: "/intercartingdash",
       dataEntry: true,
+      subLinks: [
+        {
+          key: "ic-accounts",
+          title: "IC Accounts",
+          path: "/intercartingdash/ic-accounts",
+        },
+      ],
     },
 
     {

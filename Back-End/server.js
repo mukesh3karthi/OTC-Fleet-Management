@@ -7,8 +7,25 @@ const dotenv = require("dotenv");
 const path = require("path");
 const fs = require("fs");
 
-dotenv.config();
+dotenv.config({
+  path: path.resolve(__dirname, ".env"),
+});
 
+console.log("IC Accounts configuration:", {
+  usernameValid: !!process.env.IC_ACCOUNTS_USERNAME,
+
+  hashValid: /^[a-f0-9]{32}:[a-f0-9]{128}$/.test(
+    process.env.IC_ACCOUNTS_PASSWORD_HASH || ""
+  ),
+
+  secretValid:
+    (process.env.IC_ACCOUNTS_JWT_SECRET || "").length >= 32,
+
+  independentSecret:
+    process.env.IC_ACCOUNTS_JWT_SECRET !== process.env.JWT_SECRET,
+});
+
+const icAccountsRoutes = require("./routes/icAccountsRoutes");
 const authRoutes = require("./routes/authRoutes");
 const intercartingRoutes = require("./routes/intercarting");
 const ownvehicleRoutes = require("./routes/ownvehicleRoutes");
@@ -80,7 +97,7 @@ const corsOptions = {
 
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 
-  allowedHeaders: ["Content-Type", "Authorization", "Accept"],
+  allowedHeaders: ["Content-Type", "Authorization", "Accept", "X-IC-Accounts"],
 
   exposedHeaders: ["Content-Disposition", "Content-Type", "Content-Length"],
 
@@ -135,6 +152,7 @@ if (!IS_PRODUCTION || process.env.ENABLE_PUBLIC_UPLOADS === "true") {
 app.use("/api/auth", authRoutes);
 
 app.use("/api/intercarting", intercartingRoutes);
+app.use("/api/ic-accounts", icAccountsRoutes);
 
 app.use("/api/ownvehicles", ownvehicleRoutes);
 

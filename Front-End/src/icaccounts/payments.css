@@ -1,0 +1,484 @@
+.ica-payments {
+    min-width: 0;
+    color: #07364a;
+    font: inherit;
+    font-size: 12px;
+    --icp-gradient: linear-gradient(105deg, #083344, #0b5260 55%, #0d8078);
+}
+
+.ica-payments * {
+    box-sizing: border-box;
+}
+
+.ica-payments .icp-page-header,
+.ica-payments .icp-modal>.icp-heading {
+    background: radial-gradient(circle at 88% -70%, #ffffff12 0 28%, transparent 28.5%), var(--icp-gradient);
+    color: white;
+}
+
+.ica-payments .icp-page-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    min-height: 60px;
+    border-radius: 9px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+
+.icp-page-header>div {
+    margin-right: auto;
+}
+
+.icp-page-header small {
+    font-size: 10px;
+    font-weight: 700;
+    color: #a5e6e2;
+    letter-spacing: .4px;
+}
+
+.ica-payments .icp-page-header h1 {
+    font-size: 20px;
+    line-height: 1.2;
+    color: white;
+    margin: 2px 0 0;
+}
+
+.icp-page-header select {
+    font: inherit;
+    color: white;
+    background: #ffffff18;
+    border: 1px solid #ffffff50;
+    border-radius: 6px;
+    padding: 6px 10px;
+}
+
+.icp-page-header option {
+    color: #07364a;
+    background: white;
+}
+
+.icp-month-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #ffe1a0;
+}
+
+.icp-notice {
+    font-size: 11px;
+    color: #648293;
+    margin: 0 0 6px;
+}
+
+.ica-payments .icp-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.ica-payments .icp-card {
+    background: white;
+    border: 1px solid #dce7ed;
+    border-left: 3px solid var(--icp-accent);
+    border-radius: 8px;
+    padding: 7px 11px;
+    min-height: 0;
+    min-width: 0;
+}
+
+.icp-card>div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px;
+    color: var(--icp-accent);
+}
+
+.icp-card>div svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+.icp-card span {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+    color: #648293;
+}
+
+.ica-payments .icp-card strong {
+    display: block;
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.25;
+    margin: 2px 0;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.icp-card small {
+    color: #648293;
+    font-size: 10px;
+}
+
+.ica-payments .icp-panel {
+    background: white;
+    border: 1px solid #dce7ed;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.ica-payments .icp-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-bottom: 1px solid #dce7ed;
+    min-height: 0;
+}
+
+.ica-payments .icp-heading h2 {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.icp-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.ica-payments button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid #d2e2e7;
+    background: white;
+    color: #07364a;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.ica-payments button:hover:not(:disabled) {
+    background: #eaf6f5;
+}
+
+.ica-payments button.icp-primary {
+    background: #0a938a;
+    color: white;
+    border-color: #0a938a;
+}
+
+.ica-payments button.icp-primary:hover:not(:disabled) {
+    background: #087b76;
+}
+
+.ica-payments button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.ica-payments .icp-scroll {
+    overflow: auto;
+    max-height: calc(100dvh - 240px);
+    min-height: 0;
+}
+
+.ica-shell .ica-payments table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+}
+
+.ica-shell .ica-payments th,
+.ica-shell .ica-payments td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #e4edf1;
+    text-align: right;
+    white-space: nowrap;
+    background: white;
+    font-variant-numeric: tabular-nums;
+}
+
+.ica-shell .ica-payments th:first-child,
+.ica-shell .ica-payments td:first-child {
+    text-align: left;
+    font-weight: 600;
+}
+
+.ica-shell .ica-payments thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #0b5260;
+    color: white;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+    border-color: #ffffff20;
+}
+
+.ica-shell .ica-payments thead th:first-child {
+    background: #083344;
+}
+
+.ica-shell .ica-payments thead th:last-child {
+    background: #0d8078;
+}
+
+.ica-shell .ica-payments tbody tr:hover td {
+    background: #f4f9fa;
+}
+
+.ica-shell .ica-payments tfoot td {
+    position: sticky;
+    bottom: 0;
+    background: #e4f2f1;
+    font-weight: 600;
+    z-index: 1;
+}
+
+.icp-balance {
+    color: #a87516;
+    font-weight: 600;
+}
+
+.icp-status {
+    display: inline-block;
+    border: 1px solid currentColor;
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 10px;
+}
+
+.icp-status.unpaid {
+    color: #c95164;
+    background: #fff5f6;
+}
+
+.icp-status.partial {
+    color: #a87516;
+    background: #fff8e9;
+}
+
+.icp-status.paid {
+    color: #16865d;
+    background: #effaf4;
+}
+
+.ica-payments .icp-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #09223599;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.icp-modal {
+    width: 640px;
+    max-width: 100%;
+    max-height: 90dvh;
+    background: white;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 40px #09223530;
+}
+
+.ica-payments .icp-modal>.icp-heading {
+    padding: 14px 16px;
+    border-bottom: 2px solid #0aa398;
+}
+
+.ica-payments .icp-modal>.icp-heading h2 {
+    color: white;
+    font-size: 15px;
+}
+
+.ica-payments .icp-modal>.icp-heading button {
+    background: #ffffff15;
+    color: white;
+    border-color: #ffffff35;
+}
+
+.icp-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px 16px;
+    overflow: auto;
+}
+
+.icp-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #648293;
+    font-size: 11px;
+}
+
+.icp-form input,
+.icp-form select,
+.icp-form textarea {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #d2e2e7;
+    border-radius: 6px;
+    padding: 7px;
+    color: #07364a;
+    background: white;
+    font: inherit;
+}
+
+.icp-wide {
+    grid-column: 1/-1;
+}
+
+.icp-summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    background: #edf7f6;
+    padding: 9px;
+    border-radius: 6px;
+}
+
+.icp-summary strong {
+    color: #07877e;
+}
+
+.icp-footer {
+    justify-content: flex-end;
+    padding: 10px 16px;
+    border-top: 1px solid #dce7ed;
+    background: #f3f7f8;
+}
+
+.ica-payments [role=alert] {
+    color: #c95164;
+}
+
+.ica-payments :focus-visible {
+    outline: 2px solid #0aa398;
+    outline-offset: 2px;
+}
+
+@media(max-width:1100px) {
+    .ica-payments .icp-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media(max-width:560px) {
+    .ica-payments .icp-card strong {
+        font-size: 18px;
+    }
+
+    .icp-heading {
+        flex-wrap: wrap;
+    }
+
+    .icp-form {
+        grid-template-columns: 1fr;
+    }
+
+    .ica-payments .icp-scroll {
+        max-height: 60dvh;
+    }
+}
+/* Inline vendor payment history, scoped to the Payments page. */
+.ica-payments .icp-vendor-row { cursor: pointer; }
+.ica-payments .icp-vendor-name { display: inline-flex; align-items: center; gap: 6px; }
+.ica-payments button.icp-expand-toggle {
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: #0a938a;
+    flex-shrink: 0;
+}
+.ica-payments .icp-expand-toggle svg { transition: transform .2s ease; }
+.ica-payments .icp-expand-toggle[aria-expanded=true] svg { transform: rotate(90deg); }
+.ica-shell .ica-payments .icp-vendor-row.icp-expanded > td,
+.ica-shell .ica-payments .icp-vendor-row.icp-expanded:hover > td { background: #ffffff; }
+.ica-shell .ica-payments .icp-history-row > td {
+    padding: 0;
+    border-bottom: 0;
+    background: #f5faf9;
+    font-weight: 400;
+    white-space: normal;
+}
+.ica-payments .icp-history-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows .22s ease, visibility .22s;
+}
+.ica-payments .icp-history-collapse.is-open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+}
+.ica-payments .icp-history-clip { min-height: 0; overflow: hidden; }
+.ica-payments .icp-history { padding: 9px 12px 12px; }
+.ica-payments .icp-history h3 {
+    margin: 0 0 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #087b76;
+}
+.ica-shell .ica-payments .icp-history-table {
+    min-width: 0;
+    border: 1px solid #dce7ed;
+    border-radius: 6px;
+    overflow: hidden;
+    font-size: 11px;
+}
+.ica-shell .ica-payments .icp-history-table th,
+.ica-shell .ica-payments .icp-history-table td {
+    padding: 5px 8px;
+    text-align: left;
+    font-weight: 400;
+}
+.ica-shell .ica-payments .icp-history-table th {
+    position: static;
+    font-weight: 600;
+}
+.ica-shell .ica-payments .icp-history-table td { background: #fff; }
+.ica-shell .ica-payments .icp-history-table th:nth-child(5),
+.ica-shell .ica-payments .icp-history-table tbody td:nth-child(5),
+.ica-shell .ica-payments .icp-history-table tfoot td:nth-child(2) { text-align: right; }
+.ica-shell .ica-payments .icp-history-table tbody td:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 300px;
+}
+.ica-shell .ica-payments .icp-history-table tfoot td {
+    position: static;
+    background: #e4f2f1;
+    font-weight: 600;
+}
+.ica-shell .ica-payments .icp-history-table .icp-history-empty {
+    text-align: center;
+    color: #648293;
+    padding: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .ica-payments .icp-history-collapse,
+    .ica-payments .icp-expand-toggle svg { transition: none; }
+}

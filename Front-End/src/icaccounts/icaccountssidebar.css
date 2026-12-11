@@ -1,0 +1,98 @@
+ .ica-shell .ica-sidebar {
+     background: #092235;
+     color: #b6cad8;
+     display: flex;
+     flex-direction: column;
+     min-height: 0;
+     overflow: auto;
+     padding: 16px 15px;
+     gap: 8px
+ }
+
+ .ica-shell .ica-sidebar nav {
+     flex: 1;
+     min-height: 0;
+     overflow: auto
+ }
+
+ .ica-shell .ica-sidebar nav p {
+     font-size: 11px;
+     letter-spacing: .8px;
+     color: #7194ac;
+     padding: 5px 12px 8px;
+     font-weight: 600
+ }
+
+ .ica-shell .ica-link {
+     display: flex;
+     align-items: center;
+     gap: 12px;
+     min-height: 36px;
+     padding: 8px 12px;
+     margin-bottom: 3px;
+     border-radius: 7px;
+     color: #b6cad8;
+     text-decoration: none;
+     font-size: 13px;
+     font-weight: 600;
+     white-space: nowrap
+ }
+
+ .ica-shell .ica-link svg {
+     flex-shrink: 0;
+     width: 16px;
+     height: 16px
+ }
+
+ .ica-shell .ica-link:hover {
+     background: #143a4b
+ }
+
+ .ica-shell .ica-link.selected {
+     background: #0f9488;
+     color: white
+ }
+
+ .ica-shell.ica-collapsed .ica-sidebar {
+     padding: 12px 8px
+ }
+
+ .ica-shell.ica-collapsed .ica-link {
+     justify-content: center;
+     padding: 10px
+ }
+
+ .ica-shell.ica-collapsed .ica-link span,
+ .ica-shell.ica-collapsed .ica-sidebar nav p {
+     display: none
+ }
+
+ @media(max-width:560px) {
+     .ica-shell .ica-sidebar {
+         position: fixed;
+         top: var(--ica-nav-height);
+         bottom: 0;
+         left: 0;
+         width: min(260px, 85vw);
+         z-index: 950
+     }
+
+     .ica-shell.ica-collapsed .ica-sidebar {
+         display: none
+     }
+ }
+
+ .ica-shell .ica-logout {
+     width: 100%;
+     background: transparent;
+     border: 0;
+     text-align: left;
+     cursor: pointer;
+     color: #b6cad8
+ }
+
+ .ica-shell .ica-logout:hover {
+     background: #143a4b;
+     color: white
+ }
+

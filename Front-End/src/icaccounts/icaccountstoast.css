@@ -1,0 +1,240 @@
+.ica-toast {
+
+  position: fixed;
+
+  right: 16px;
+
+  bottom: 16px;
+
+  z-index: 12000;
+
+  width: 280px;
+
+  min-height: 52px;
+
+  display: grid;
+
+  grid-template-columns: 30px minmax(0, 1fr) 24px;
+
+  align-items: center;
+
+  gap: 9px;
+
+  padding: 9px 8px 9px 10px;
+
+  border: 1px solid #dce7ea;
+
+  border-left: 3px solid #0f8069;
+
+  border-radius: 10px;
+
+  background: #ffffff;
+
+  color: #173a4c;
+
+  box-shadow: 0 10px 28px rgba(15, 56, 75, 0.16);
+
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+
+  animation: icaToastIn 0.2s ease-out;
+
+}
+
+
+
+.ica-toast-success {
+
+  border-left-color: #0f8069;
+
+}
+
+
+
+.ica-toast-error {
+
+  border-left-color: #d94b4b;
+
+}
+
+
+
+.ica-toast-warning {
+
+  border-left-color: #d99518;
+
+}
+
+
+
+.ica-toast-icon {
+
+  width: 28px;
+
+  height: 28px;
+
+  display: grid;
+
+  place-items: center;
+
+  border-radius: 8px;
+
+  background: #edf8f5;
+
+  color: #0f8069;
+
+  font-size: 14px;
+
+  line-height: 1;
+
+  font-weight: 900;
+
+}
+
+
+
+.ica-toast-error .ica-toast-icon {
+
+  background: #fff1f1;
+
+  color: #c83d3d;
+
+}
+
+
+
+.ica-toast-warning .ica-toast-icon {
+
+  background: #fff7e8;
+
+  color: #b8780c;
+
+}
+
+
+
+.ica-toast-content {
+
+  min-width: 0;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 2px;
+
+}
+
+
+
+.ica-toast-content strong {
+
+  color: #173a4c;
+
+  font-size: 10px;
+
+  line-height: 1.15;
+
+  font-weight: 850;
+
+}
+
+
+
+.ica-toast-content span {
+
+  color: #637c88;
+
+  font-size: 9px;
+
+  line-height: 1.3;
+
+  font-weight: 650;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+
+.ica-toast-close {
+
+  width: 24px;
+
+  height: 24px;
+
+  display: grid;
+
+  place-items: center;
+
+  padding: 0;
+
+  border: 0;
+
+  border-radius: 6px;
+
+  background: transparent;
+
+  color: #80949e;
+
+  font-size: 16px;
+
+  line-height: 1;
+
+  cursor: pointer;
+
+}
+
+
+
+.ica-toast-close:hover {
+
+  background: #f2f6f7;
+
+  color: #294e5e;
+
+}
+
+
+
+@keyframes icaToastIn {
+
+  from {
+
+    opacity: 0;
+
+    transform: translateY(8px);
+
+  }
+
+
+
+  to {
+
+    opacity: 1;
+
+    transform: translateY(0);
+
+  }
+
+}
+
+
+
+@media (max-width: 480px) {
+
+  .ica-toast {
+
+    right: 10px;
+
+    bottom: 10px;
+
+    width: calc(100vw - 20px);
+
+  }
+
+}
+
+
+
+
+@media (prefers-reduced-motion: reduce) { .ica-toast { animation: none; } }

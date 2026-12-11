@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, Outlet } from "react-router-dom";
 import Login from "./Loginpage/Login";
+import ICAccountsToastProvider from "./icaccounts/ICAccountsToast";
 import Dashboard from "./component/Dashboard";
 
 import ProtectedRoute from "./Protectedroute/MainloginProtectedRoute";
@@ -8,6 +9,7 @@ import Intercartingprotected from "./Protectedroute/IntercartingProtectedRoute";
 import Ownvehicleprotected from "./Protectedroute/OwnvehicleProtectedRoute";
 import Trackingprotected from "./Protectedroute/TrackingProtectedRoute";
 import AssetsProtectedRoute from "./Protectedroute/AssetsProtectedRoute";
+import IcAccountProtectedRoute from "./Protectedroute/IcAccountProtectedRoute";
 import KeyaccountProtectedRoute from "./Protectedroute/KeyaccountProtectedRoute";
 import TrafficProtectedRoute from "./Protectedroute/TrafficProtectedRoute";
 import ApprovalProtectedRoute from "./Protectedroute/ApprovalProtectedRoute";
@@ -27,26 +29,49 @@ const TripDashboard = lazy(() => import("./pages/OrderManagement"));
 const KeyAccount = lazy(() => import("./ordermanagement/KeyAccount"));
 const Lifecyclemodal = lazy(() => import("./ordermanagement/Lifecyclemodal"));
 const TrafficManagement = lazy(() => import("./ordermanagement/Traffic"));
-const Approvalmanagement = lazy(() => import("./ordermanagement/Approvalmanagement"));
+const Approvalmanagement = lazy(
+  () => import("./ordermanagement/Approvalmanagement"),
+);
 
 const Trackinginput = lazy(() => import("./Tracking/AllocateVehicle"));
 const Tripdetails = lazy(() => import("./Tracking/Tripdetails"));
 const VehicleDetails = lazy(() => import("./Tracking/VehicleDetails"));
 const CraneVehicles = lazy(() => import("./Tracking/CraneVehicles"));
-const CraneTrackingPage = lazy(() => import("./Tracking/CraneVehicles").then(module => ({default: module.CraneTrackingPage})));
+const CraneTrackingPage = lazy(() =>
+  import("./Tracking/CraneVehicles").then((module) => ({
+    default: module.CraneTrackingPage,
+  })),
+);
 const ProjectMovement = lazy(() => import("./Tracking/ProjectMovement"));
 
-const Ownvehicledetails = lazy(() => import("./Ownvehicledetails/Ownvehicledetails"));
+const Ownvehicledetails = lazy(
+  () => import("./Ownvehicledetails/Ownvehicledetails"),
+);
 
 const Intercarting = lazy(() => import("./intercarting/Intercarting"));
-const Intercartingorder = lazy(() => import("./intercarting/Intercartingorder"));
+const Intercartingorder = lazy(
+  () => import("./intercarting/Intercartingorder"),
+);
 const Vehicledetails = lazy(() => import("./intercarting/Vehicledetails"));
+const IntercartingReports = lazy(() =>
+  import("./intercarting/Vehicledetails").then((module) => ({
+    default: module.IntercartingReports,
+  })),
+);
 const Dailylog = lazy(() => import("./intercarting/Dailylog"));
+const ICAccounts = lazy(() => import("./icaccounts/ICAccounts"));
 const Monthlylog = lazy(() => import("./intercarting/Monthlylog"));
 
 function App() {
   return (
-    <Suspense fallback={<div role="status" style={{ padding: 24, textAlign: "center" }}>Loading...</div>}>
+    <ICAccountsToastProvider>
+    <Suspense
+      fallback={
+        <div role="status" style={{ padding: 24, textAlign: "center" }}>
+          Loading...
+        </div>
+      }
+    >
       <Routes>
         {/* MAIN LOGIN */}
         <Route path="/" element={<Login />} />
@@ -108,8 +133,18 @@ function App() {
         </Route>
 
         {/* Read-only Crane tracking list; retain existing Crane operations route. */}
-        <Route path="/crane-tracking/:id" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}>
-          <Route index element={<CraneTrackingPage DetailsPage={VehicleDetails} />} />
+        <Route
+          path="/crane-tracking/:id"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route
+            index
+            element={<CraneTrackingPage DetailsPage={VehicleDetails} />}
+          />
         </Route>
 
         {/* VEHICLE DETAILS */}
@@ -281,6 +316,18 @@ function App() {
           />
         </Route>
 
+        {/* IC ACCOUNTS — independent layout, same existing URL */}
+        <Route
+          path="/intercartingdash/ic-accounts/*"
+          element={
+            <ProtectedRoute>
+              <IcAccountProtectedRoute>
+                <ICAccounts />
+              </IcAccountProtectedRoute>
+            </ProtectedRoute>
+          }
+        />
+
         {/* INTERCARTING DASHBOARD */}
         <Route
           path="/intercartingdash"
@@ -291,6 +338,8 @@ function App() {
           }
         >
           <Route index element={<Intercartingdash />} />
+
+          <Route path="reports/:reportType" element={<IntercartingReports />} />
 
           <Route
             path="intercarting"
@@ -362,17 +411,11 @@ function App() {
             <Route index element={<KeyAccount />} />
 
             {/* ORDER LIFECYCLE FULL PAGE */}
-            <Route
-              path="orders/:orderId"
-              element={<Lifecyclemodal />}
-            />
+            <Route path="orders/:orderId" element={<Lifecyclemodal />} />
           </Route>
 
           {/* TRAFFIC MANAGEMENT - SHARED PROTECTED ROUTE */}
-          <Route
-            path="traffic-management"
-            element={<TrafficProtectedRoute />}
-          >
+          <Route path="traffic-management" element={<TrafficProtectedRoute />}>
             <Route index element={<TrafficManagement />} />
             <Route
               path="orders/:orderId"
@@ -392,12 +435,10 @@ function App() {
         </Route>
 
         {/* FALLBACK ROUTE */}
-        <Route
-          path="*"
-          element={<Navigate to="/dashboard" replace />}
-        />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>
+    </ICAccountsToastProvider>
   );
 }
 

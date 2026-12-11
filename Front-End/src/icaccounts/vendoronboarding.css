@@ -1,0 +1,574 @@
+.vo-toolbar,
+.vo-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap
+}
+
+.vo-toolbar {
+    padding: 12px
+}
+
+.vo-toolbar h2 {
+    margin: 0 auto 0 0;
+    font-size: 16px
+}
+
+.vo-toolbar input,
+.vo-toolbar select,
+.vo-modal input:not([type=checkbox]),
+.vo-modal select {
+    border: 1px solid #8fa8b5;
+    border-radius: 5px;
+    padding: 6px 8px;
+    min-width: 0;
+    background: #fff;
+    color: #07364a;
+    font: inherit
+}
+
+.vo-page button,
+.vo-modal button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid #d2e2e7;
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: #fff;
+    color: #07364a;
+    cursor: pointer;
+    font: inherit
+}
+
+.vo-page .vo-primary,
+.vo-modal .vo-primary {
+    background: #0a938a;
+    color: #fff;
+    border-color: #0a938a
+}
+
+.vo-page .vo-primary:hover,
+.vo-modal .vo-primary:hover:not(:disabled) {
+    background: #087b76
+}
+
+.vo-modal,
+.vo-modal * {
+    box-sizing: border-box
+}
+
+dialog.vo-modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    width: min(900px, calc(100% - 32px));
+    max-width: calc(100% - 32px);
+    max-height: 90dvh;
+    border: 1px solid #dce7ed;
+    border-radius: 10px;
+    background: #fff;
+    color: #07364a;
+    font: 13px Poppins, Arial, sans-serif;
+    overflow: hidden;
+    box-shadow: 0 16px 50px #09223544
+}
+
+.vo-modal::backdrop {
+    background: #09223599
+}
+
+html:has(dialog.vo-modal[open]),
+body:has(dialog.vo-modal[open]) {
+    overflow: hidden
+}
+
+.vo-modal>form {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    max-height: calc(90dvh - 2px);
+    min-height: 0;
+    overflow: hidden
+}
+
+.vo-modal form>header,
+.vo-modal form>footer {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    margin: 0;
+    width: 100%;
+    padding: 12px 16px
+}
+
+.vo-modal form>header {
+    background: radial-gradient(circle at 88% -70%, #ffffff12 0 28%, transparent 28.5%), linear-gradient(105deg, #083344 0%, #0b5260 55%, #0d8078 100%);
+    color: white;
+    border-bottom: 2px solid #0aa398
+}
+
+.vo-modal-title {
+    display: grid;
+    gap: 3px
+}
+
+.vo-modal-title small {
+    color: #a5e6e2;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .5px
+}
+
+.vo-modal h2 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.3;
+    color: white
+}
+
+.vo-modal form>header button {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background: #ffffff15;
+    color: white;
+    border: 1px solid #ffffff35
+}
+
+.vo-modal form>header button:hover {
+    background: #ffffff30
+}
+
+.vo-modal form>footer {
+    justify-content: flex-end;
+    background: #f3f7f8;
+    border-top: 1px solid #d2e2e7;
+    padding: 10px 16px
+}
+
+.vo-body {
+    flex: 1 1 auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 12px 16px;
+    min-height: 0;
+    scrollbar-width: thin
+}
+
+.vo-body fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0
+}
+
+.vo-body h3 {
+    font-size: 12px;
+    background: #e7f5f4;
+    color: #087b76;
+    padding: 6px 10px;
+    border-radius: 5px;
+    margin: 12px 0 8px
+}
+
+.vo-body section:first-child h3 {
+    margin-top: 0
+}
+
+.vo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px 12px
+}
+
+.vo-grid label {
+    display: grid;
+    gap: 4px;
+    font-size: 11px;
+    color: #648293;
+    min-width: 0;
+    font-weight: 500
+}
+
+.vo-grid label>input:not([type=checkbox]),
+.vo-grid select {
+    width: 100%;
+    height: 32px;
+    font-size: 12px
+}
+
+.vo-other-grid {
+    margin-top: 9px;
+    align-items: end
+}
+
+.vo-grid .vo-check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    color: #07364a
+}
+
+.vo-check input {
+    accent-color: #0a938a;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    flex: none
+}
+
+.vo-document {
+    min-width: 0;
+    border: 1px solid #dce7ed;
+    border-radius: 6px;
+    padding: 8px;
+    display: grid;
+    gap: 6px;
+    align-content: start
+}
+
+.vo-document strong {
+    font-size: 11px
+}
+
+.vo-grid .vo-document input[type=file] {
+    width: 100%;
+    font-size: 11px;
+    border: 0;
+    padding: 0
+}
+
+.vo-document input::file-selector-button {
+    border: 1px solid #d2e2e7;
+    border-radius: 4px;
+    background: #edf5f6;
+    color: #087b76;
+    padding: 5px 7px;
+    margin-right: 6px;
+    cursor: pointer;
+    font: inherit
+}
+
+.vo-document button {
+    font-size: 11px;
+    padding: 4px 7px
+}
+
+.vo-modal input:focus,
+.vo-modal select:focus {
+    outline: none;
+    border-color: #087e80;
+    box-shadow: 0 0 0 2px #087e801a
+}
+
+.vo-modal button:focus-visible {
+    outline: 2px solid #0aa398;
+    outline-offset: 2px
+}
+
+.vo-modal button:disabled {
+    opacity: .6;
+    cursor: not-allowed
+}
+
+@media(max-width:700px) {
+    .vo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
+
+@media(max-width:480px) {
+    .vo-grid {
+        grid-template-columns: 1fr
+    }
+
+    .vo-toolbar>* {
+        max-width: 100%
+    }
+
+    dialog.vo-modal {
+        width: calc(100% - 20px);
+        max-width: calc(100% - 20px)
+    }
+
+    .vo-body {
+        padding: 10px 12px
+    }
+}
+
+/* Professional vendor form — scoped to the native dialog. */
+dialog.vo-modal {
+    inset: 0;
+    margin: auto;
+    width: min(900px, calc(100vw - 32px));
+    height: auto;
+    max-height: 90dvh;
+}
+
+.vo-modal .vo-body {
+    background: #f5f8fa;
+    padding: 12px 16px;
+}
+
+.vo-modal .vo-section {
+    background: #fff;
+    border: 1px solid #dce7eb;
+    border-radius: 9px;
+    padding: 10px 12px 12px;
+    margin-bottom: 9px;
+}
+
+.vo-modal .vo-body h3 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    border-bottom: 1px solid #e5edef;
+    border-radius: 0;
+    padding: 0 0 8px;
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.vo-modal .vo-grid {
+    gap: 10px 12px;
+}
+
+.vo-modal .vo-grid label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #365567;
+    gap: 5px;
+}
+
+.vo-modal .vo-wide {
+    grid-column: 1/-1;
+}
+
+.vo-required {
+    color: #c34b4b;
+}
+
+.vo-modal .vo-field {
+    display: flex;
+    align-items: center;
+    position: relative;
+    min-width: 0;
+}
+
+.vo-modal .vo-field>svg {
+    position: absolute;
+    left: 11px;
+    color: #7896a3;
+    pointer-events: none;
+}
+
+.vo-modal .vo-field>input:not([type=checkbox]),
+.vo-modal .vo-grid select {
+    width: 100%;
+    height: 36px;
+    border: 1px solid #d2e0e6;
+    border-radius: 7px;
+    background: #f7fafb;
+    color: #12384b;
+    font-size: 12px;
+    padding: 8px 11px 8px 35px;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.vo-modal .vo-grid select {
+    padding-left: 10px;
+}
+
+.vo-modal .vo-field input::placeholder {
+    color: #8299a5;
+    font-weight: 400;
+    opacity: 1;
+}
+
+.vo-modal .vo-field input:hover:not(:disabled) {
+    border-color: #9ab9c2;
+}
+
+.vo-modal .vo-field input:focus {
+    background: white;
+    border-color: #0a938a;
+    box-shadow: 0 0 0 3px #0a938a14;
+}
+
+.vo-modal .vo-field:focus-within>svg {
+    color: #0a938a;
+}
+
+.vo-modal fieldset:disabled input,
+.vo-modal fieldset:disabled select {
+    opacity: 1;
+    color: #365567;
+}
+
+.vo-modal .vo-other-grid {
+    background: white;
+    padding: 10px 12px;
+    border: 1px solid #dce7eb;
+    border-radius: 8px;
+    margin: 0 0 12px;
+}
+
+.vo-modal .vo-check input {
+    appearance: none;
+    width: 32px;
+    height: 18px;
+    border-radius: 20px;
+    border: 1px solid #b9cbd2;
+    background: #dce6ea;
+    position: relative;
+    cursor: pointer;
+    padding: 0;
+}
+
+.vo-modal .vo-check input::before {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    left: 2px;
+    top: 2px;
+    background: white;
+    border-radius: 50%;
+    transition: transform .15s;
+}
+
+.vo-modal .vo-check input:checked {
+    background: #0a938a;
+    border-color: #0a938a;
+}
+
+.vo-modal .vo-check input:checked::before {
+    transform: translateX(14px);
+}
+
+.vo-modal .vo-document {
+    background: white;
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.vo-modal .vo-document input::file-selector-button {
+    background: #e7f5f4;
+    border-color: #c7e5e2;
+}
+.vo-billing-row {align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #dce7eb;}
+
+.vo-billing-help { padding: 0 12px; }
+.vo-page td select { border: 1px solid #8fa8b5; border-radius: 5px; padding: 6px 8px; background: #fff; color: #07364a; font: inherit; }
+
+/* Vendor Onboarding page: match the Payments palette and compact table rhythm. */
+.ica-shell .ica-page:has(.vo-page) > .ica-header {
+    background: radial-gradient(circle at 88% -70%, #ffffff12 0 28%, transparent 28.5%), linear-gradient(105deg, #083344, #0b5260 55%, #0d8078);
+    color: #fff;
+    padding: 8px 14px;
+    min-height: 60px;
+    border-radius: 9px;
+    margin-bottom: 8px;
+}
+.ica-shell .ica-page:has(.vo-page) > .ica-header h1 {
+    color: #fff;
+    font-size: 20px;
+    line-height: 1.2;
+    margin: 2px 0 0;
+}
+.ica-shell .ica-page:has(.vo-page) > .ica-header p {
+    color: #a5e6e2;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .4px;
+    margin: 0;
+}
+.ica-shell .vo-page {
+    color: #07364a;
+    font: inherit;
+    font-size: 12px;
+    border-radius: 8px;
+    border-color: #dce7ed;
+}
+.vo-page .vo-toolbar { padding: 7px 10px; gap: 8px; }
+.vo-page .vo-toolbar h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.vo-page button { padding: 5px 9px; }
+.vo-page button:disabled { opacity: .45; cursor: not-allowed; }
+.vo-page button:hover:not(:disabled) { background: #eaf6f5; }
+.vo-page button.vo-primary:hover:not(:disabled) { background: #087b76; }
+.vo-page .vo-actions { gap: 6px; }
+.vo-page .vo-tabs {
+    display: flex;
+    gap: 20px;
+    padding: 0 10px;
+    border-bottom: 1px solid #dce7ed;
+}
+.vo-page .vo-tabs .vo-tab {
+    gap: 7px;
+    padding: 11px 2px 9px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: #648293;
+    font-size: 12px;
+    font-weight: 600;
+    transition: color .18s, border-color .18s, background .18s;
+}
+.vo-page .vo-tabs .vo-tab:hover { color: #087b76; background: #f4f9fa; }
+.vo-page .vo-tabs .vo-tab[aria-selected=true] { color: #0a938a; border-bottom-color: #0a938a; }
+.ica-shell .vo-page .ica-table-wrap { max-height: calc(100dvh - 270px); }
+.ica-shell .vo-page table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+}
+.ica-shell .vo-page th,
+.ica-shell .vo-page td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #e4edf1;
+    text-align: left;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.ica-shell .vo-page thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #0b5260;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+    border-color: #ffffff20;
+}
+.ica-shell .vo-page thead th:first-child { background: #083344; }
+.ica-shell .vo-page thead th:last-child { background: #0d8078; }
+.ica-shell .vo-page tbody tr > td,
+.ica-shell .vo-page tbody tr:hover > td { background: #fff; }
+.ica-shell .vo-page th:first-child,
+.ica-shell .vo-page td:first-child { width: 1%; text-align: center; }
+.ica-shell .vo-page th:last-child,
+.ica-shell .vo-page td:last-child { width: 1%; text-align: right; }
+.vo-page td:last-child .vo-actions { justify-content: flex-end; flex-wrap: nowrap; }
+.vo-page .vo-billing-help { color: #648293; font-size: 11px; margin: 4px 0 8px; }
+.vo-modal.vo-customer-modal { width: min(640px, calc(100vw - 32px)); }
+.vo-customer-modal .vo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vo-customer-modal .vo-field > select.vo-customer-select { padding-left: 35px; }
+@media (max-width: 480px) {
+    .vo-customer-modal .vo-grid { grid-template-columns: 1fr; }
+    .vo-page .vo-tabs { gap: 12px; }
+}

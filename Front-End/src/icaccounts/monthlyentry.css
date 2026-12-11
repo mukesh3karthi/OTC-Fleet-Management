@@ -1,0 +1,1226 @@
+.me-root,
+.me-dialog {
+    font: 13px Poppins, Arial, sans-serif;
+    color: #07364a;
+    min-width: 0
+}
+
+.me-root *,
+.me-dialog * {
+    box-sizing: border-box
+}
+
+.me-root button,
+.me-dialog button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid #d2e2e7;
+    background: #fff;
+    color: #07364a;
+    border-radius: 6px;
+    padding: 6px 9px;
+    cursor: pointer;
+    font: inherit;
+    white-space: nowrap
+}
+
+.me-root button:disabled,
+.me-dialog button:disabled {
+    opacity: .45;
+    cursor: not-allowed
+}
+
+.me-root button:hover:not(:disabled),
+.me-dialog button:hover:not(:disabled) {
+    background: #e8f5f4
+}
+
+.me-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    color: #648293
+}
+
+.me-alert {
+    background: #fff;
+    border: 1px solid #dce7ed;
+    border-left: 3px solid #d7a542;
+    border-radius: 7px;
+    padding: 8px 12px;
+    margin-bottom: 8px
+}
+
+.me-progress {
+    height: 8px;
+    background: #e1e9ed;
+    border-radius: 10px;
+    overflow: hidden
+}
+
+.me-progress div {
+    height: 100%;
+    background: #0aa398
+}
+
+.me-hint {
+    font-size: 11px;
+    color: #648293;
+    margin: 4px 0 8px
+}
+
+.me-filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #dce7ed;
+    border-radius: 9px;
+    padding: 10px;
+    margin-bottom: 10px
+}
+
+.me-filters label,
+.me-form label {
+    display: grid;
+    gap: 4px;
+    color: #648293;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .4px
+}
+
+.me-filters label:first-child {
+    flex: 1;
+    min-width: 150px
+}
+
+.me-filters select {
+    width: 100%;
+    min-width: 105px;
+    max-width: 180px
+}
+
+.me-filters .me-site-filter {
+    min-width: 105px
+}
+
+.me-root input,
+.me-root select,
+.me-dialog input,
+.me-dialog select {
+    font: inherit;
+    color: #07364a;
+    background: #fff;
+    border: 1px solid #d2e2e7;
+    border-radius: 5px;
+    padding: 6px 8px;
+    min-width: 0
+}
+
+.me-filters .me-check {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    text-transform: none;
+    letter-spacing: 0;
+    padding-bottom: 7px;
+    white-space: nowrap
+}
+
+.me-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+    justify-content: flex-end;
+    margin-left: auto
+}
+
+.me-actions button {
+    font-size: 12px;
+    min-height: 31px
+}
+
+.me-panel {
+    background: #fff;
+    border: 1px solid #dce7ed;
+    border-radius: 9px;
+    overflow: hidden
+}
+
+.me-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid #dce7ed
+}
+
+.me-heading button {
+    border: 0;
+    color: #087b76;
+    text-decoration: underline;
+    padding: 3px
+}
+
+.me-scroll {
+    overflow: auto;
+    max-height: calc(100dvh - 285px);
+    min-height: 160px
+}
+
+.ica-shell .me-scroll table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px
+}
+
+.ica-shell .me-scroll th,
+.ica-shell .me-scroll td {
+    padding: 7px 8px;
+    border-bottom: 1px solid #e4edf1;
+    white-space: nowrap;
+    text-align: right
+}
+
+.ica-shell .me-scroll th {
+    position: sticky;
+    top: 0;
+    background: #edf5f6;
+    z-index: 2;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .4px
+}
+
+.ica-shell .me-scroll td:first-child,
+.ica-shell .me-scroll th:first-child {
+    position: sticky;
+    left: 0;
+    text-align: left;
+    min-width: 165px;
+    max-width: 200px;
+    background: #fff;
+    z-index: 1;
+    border-right: 1px solid #dce7ed
+}
+
+.ica-shell .me-scroll th:first-child {
+    z-index: 4;
+    background: #edf5f6
+}
+
+.ica-shell .me-scroll td:nth-child(2),
+.ica-shell .me-scroll td:nth-child(3) {
+    text-align: left
+}
+
+.me-scroll small,
+.me-master small {
+    display: block;
+    color: #648293;
+    font-size: 10px;
+    margin-top: 3px
+}
+
+.me-scroll input {
+    width: 76px;
+    text-align: right;
+    padding: 4px 6px
+}
+
+.me-scroll tr:hover td {
+    background: #f4f9fa
+}
+
+.me-scroll .me-pending td:first-child {
+    box-shadow: inset 3px 0 #d7a542
+}
+
+.me-chip {
+    display: inline-block;
+    border: 1px solid #dce7ed;
+    border-radius: 20px;
+    padding: 3px 7px;
+    background: #f4f8fa;
+    font-size: 10px;
+    white-space: nowrap
+}
+
+.me-net {
+    font-weight: 700;
+    color: #087b76
+}
+
+.ica-shell .me-scroll tfoot td {
+    position: sticky;
+    bottom: 0;
+    background: #edf5f6;
+    font-weight: 600;
+    z-index: 2
+}
+
+.ica-shell .me-scroll tfoot td:first-child {
+    z-index: 4;
+    background: #edf5f6
+}
+
+.me-dialog-back {
+    position: fixed;
+    inset: 0;
+    background: #09223599;
+    display: grid;
+    place-items: center;
+    z-index: 100000;
+    padding: 16px
+}
+
+.me-dialog {
+    background: #fff;
+    border: 1px solid #dce7ed;
+    border-radius: 10px;
+    width: min(900px, 100%);
+    max-height: 90dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 16px 50px #09223544
+}
+
+.me-dialog header,
+.me-dialog footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    flex-shrink: 0;
+    border-bottom: 1px solid #dce7ed
+}
+
+.me-dialog header {
+    justify-content: space-between;
+    font-size: 15px
+}
+
+.me-dialog header button {
+    border: 0
+}
+
+.me-dialog-body {
+    overflow: auto;
+    padding: 14px 16px;
+    min-height: 0
+}
+
+.me-dialog-body>input {
+    width: 100%;
+    margin-bottom: 12px
+}
+
+.me-master {
+    max-height: 48vh;
+    overflow: auto
+}
+
+.me-master button {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.5fr 90px 65px;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    justify-items: start;
+    white-space: normal;
+    border: 0;
+    border-bottom: 1px solid #e4edf1;
+    border-radius: 0;
+    padding: 10px 6px
+}
+
+.me-form {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px
+}
+
+.me-wide {
+    grid-column: 1/-1
+}
+
+.me-summary {
+    margin-top: 16px;
+    background: #f4f8fa;
+    border: 1px solid #dce7ed;
+    border-radius: 8px;
+    padding: 12px
+}
+
+.me-summary div {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0
+}
+
+.me-summary div:last-child {
+    border-top: 1px solid #dce7ed;
+    color: #087b76;
+    font-weight: 700
+}
+
+.me-dialog footer {
+    border-top: 1px solid #dce7ed;
+    border-bottom: 0
+}
+
+.me-dialog footer span {
+    flex: 1
+}
+
+.me-dialog .me-primary {
+    background: #0a938a;
+    color: #fff
+}
+
+.me-dialog .me-primary:hover:not(:disabled) {
+    background: #087b76
+}
+
+.me-dialog .me-danger {
+    color: #c33
+}
+
+.me-root :focus-visible,
+.me-dialog :focus-visible {
+    outline: 2px solid #0aa398;
+    outline-offset: 2px
+}
+
+.me-import-dialog {
+    width: min(1180px, 100%)
+}
+
+.me-import-note {
+    margin: 0 0 10px;
+    color: #648293;
+    font-size: 12px
+}
+
+.me-import-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px
+}
+
+.me-import-tools input {
+    flex: 1
+}
+
+.me-import-tools span {
+    color: #648293;
+    white-space: nowrap;
+    font-size: 12px
+}
+
+.me-import-scroll {
+    overflow: auto;
+    max-height: 55dvh;
+    border: 1px solid #dce7ed;
+    border-radius: 6px
+}
+
+.me-import-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px
+}
+
+.me-import-table th,
+.me-import-table td {
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid #e4edf1;
+    white-space: nowrap
+}
+
+.me-import-table th {
+    position: sticky;
+    top: 0;
+    background: #edf5f6;
+    color: #087b76;
+    z-index: 2;
+    font-size: 11px;
+    text-transform: uppercase
+}
+
+.me-import-table tr.me-selected td {
+    background: #edf9f7
+}
+
+.me-import-table input[type=number] {
+    width: 105px
+}
+
+.me-import-table td:last-child input {
+    width: 78px
+}
+
+.me-root input[type=checkbox],
+.me-dialog input[type=checkbox] {
+    accent-color: #0a938a;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    margin: 0;
+    vertical-align: middle
+}
+
+@media(max-width:700px) {
+    .me-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .me-master button {
+        grid-template-columns: 1fr 1fr
+    }
+
+    .me-scroll {
+        max-height: 55vh
+    }
+
+    .me-dialog footer {
+        flex-wrap: wrap
+    }
+
+    .me-actions {
+        margin-left: 0;
+        justify-content: flex-start
+    }
+
+    .me-import-tools {
+        flex-wrap: wrap
+    }
+}
+
+/* Compact reference alignment: filters left, actions right. */
+.me-root .me-filters {
+    display: grid;
+    grid-template-columns: minmax(120px, 1.5fr) repeat(3, minmax(90px, 1fr)) auto auto;
+    align-items: end;
+    gap: 8px;
+    padding: 12px;
+    container-type: inline-size
+}
+
+.me-root .me-filters label:first-child,
+.me-root .me-filters .me-site-filter {
+    min-width: 0;
+    max-width: none
+}
+
+.me-root .me-filters label:not(.me-check) {
+    min-width: 0
+}
+
+.me-root .me-filters select {
+    min-width: 0;
+    max-width: none;
+    width: 100%
+}
+
+.me-root .me-filters input:not([type=checkbox]),
+.me-root .me-filters select {
+    height: 34px;
+    width: 100%
+}
+
+.me-root .me-filters .me-check {
+    padding-bottom: 8px;
+    font-size: 11px;
+    gap: 5px
+}
+
+.me-root .me-actions {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 6px;
+    margin-left: 8px;
+    justify-content: end;
+    align-self: end
+}
+
+.me-root .me-actions button {
+    min-height: 32px;
+    justify-content: center;
+    padding: 5px 8px;
+    font-size: 11px
+}
+
+.me-root .me-check input {
+    appearance: none;
+    width: 28px;
+    height: 16px;
+    border-radius: 12px;
+    background: #dce5e9;
+    position: relative;
+    padding: 0;
+    flex-shrink: 0
+}
+
+.me-root .me-check input:before {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    left: 2px;
+    top: 2px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform .15s
+}
+
+.me-root .me-check input:checked {
+    background: #0a938a;
+    border-color: #0a938a
+}
+
+.me-root .me-check input:checked:before {
+    transform: translateX(12px)
+}
+
+.me-import-tools {
+    display: grid;
+    grid-template-columns: minmax(150px, 1.5fr) minmax(120px, 1fr) minmax(120px, 1fr) auto auto;
+    gap: 8px;
+    align-items: center
+}
+
+.me-import-tools input,
+.me-import-tools select {
+    width: 100%;
+    height: 34px
+}
+
+.me-import-tools button {
+    height: 34px;
+    color: #087b76
+}
+
+@media(max-width:1250px) {
+    .me-root .me-filters {
+        grid-template-columns: minmax(120px, 1.5fr) repeat(3, minmax(85px, 1fr)) auto
+    }
+
+    .me-root .me-actions {
+        grid-column: 1/-1;
+        margin-left: 0;
+        grid-template-columns: repeat(4, auto)
+    }
+}
+
+@media(max-width:850px) {
+    .me-root .me-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .me-root .me-actions {
+        grid-template-columns: repeat(2, auto)
+    }
+
+    .me-import-tools {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .me-import-tools input {
+        grid-column: 1/-1
+    }
+}
+
+/* Import modal: OTC navy and teal palette. */
+.me-import-dialog {
+    --me-modal-navy: #0b2537;
+    --me-modal-teal: #0a938a;
+    --me-modal-border: #d2e2e7
+}
+
+.me-import-dialog>header {
+    background: var(--me-modal-navy);
+    color: #fff;
+    border-bottom: 3px solid var(--me-modal-teal);
+    padding: 12px 16px
+}
+
+.me-import-dialog>header button {
+    background: transparent;
+    color: #fff;
+    border: 0
+}
+
+.me-import-dialog>header button:hover:not(:disabled) {
+    background: #ffffff20;
+    color: #fff
+}
+
+.me-import-dialog>footer {
+    background: #f3f7f8;
+    border-top: 1px solid var(--me-modal-border)
+}
+
+.me-import-dialog .me-import-table th {
+    background: #e8f2f3;
+    color: #087b76
+}
+
+.me-import-dialog .me-import-table tr.me-selected td {
+    background: #e4f5f2
+}
+
+.me-import-dialog .me-import-tools {
+    grid-template-columns: minmax(150px, 1.5fr) repeat(3, minmax(105px, 1fr)) auto auto;
+    gap: 8px
+}
+
+.me-import-dialog .me-import-tools select {
+    min-width: 0;
+    width: 100%
+}
+
+@media(max-width:1000px) {
+    .me-import-dialog .me-import-tools {
+        grid-template-columns: repeat(3, minmax(0, 1fr))
+    }
+
+    .me-import-dialog .me-import-tools input {
+        grid-column: 1/-1
+    }
+}
+
+@media(max-width:600px) {
+    .me-import-dialog .me-import-tools {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .me-import-dialog .me-import-tools span {
+        white-space: normal
+    }
+}
+
+/* Shared Monthly Entry theme (including portal dialogs). */
+.me-root,
+.me-dialog {
+    --me-gradient: linear-gradient(105deg, #083344 0%, #0b5260 55%, #0d8078 100%);
+    --me-navy: #083344;
+    --me-teal: #0a938a;
+}
+
+.me-root .me-top,
+.me-dialog>header {
+    background: radial-gradient(circle at 88% -70%, #ffffff12 0 28%, transparent 28.5%), var(--me-gradient);
+    color: #fff;
+    padding: 12px 16px;
+    border: 0;
+}
+
+.me-root .me-top {
+    border-radius: 10px;
+    margin-bottom: 6px;
+    gap: 12px;
+}
+
+.me-top-copy,
+.me-modal-title {
+    display: grid;
+    gap: 3px;
+}
+
+.me-top-copy strong {
+    font-size: 21px;
+    line-height: 1.2;
+}
+
+.me-top-copy small,
+.me-modal-title small {
+    color: #a5e6e2;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .5px;
+}
+
+.me-top-copy span {
+    color: #d2e8eb;
+    font-size: 11px;
+}
+
+.me-root .me-top button,
+.me-dialog>header button {
+    background: #ffffff15;
+    color: #fff;
+    border: 1px solid #ffffff35;
+}
+
+.me-root .me-top button:hover:not(:disabled),
+.me-dialog>header button:hover:not(:disabled) {
+    background: #ffffff30;
+    color: #fff;
+}
+
+.me-dialog>header {
+    padding: 15px 18px;
+    border-bottom: 2px solid #0aa398;
+}
+
+.me-modal-title b {
+    font-size: 17px;
+    color: white;
+}
+
+.me-dialog>footer {
+    background: #f3f7f8;
+    padding: 10px 16px;
+}
+
+.me-dialog-body {
+    padding: 12px 16px;
+}
+
+.ica-shell .me-scroll thead th,
+.ica-shell .me-scroll thead th:first-child,
+.me-dialog .me-import-table thead th {
+    background: #0b5260;
+    color: #fff;
+    border-color: #ffffff20;
+}
+
+.ica-shell .me-scroll thead th:first-child,
+.me-dialog .me-import-table thead th:first-child {
+    background: #083344;
+}
+
+.ica-shell .me-scroll thead th:last-child,
+.me-dialog .me-import-table thead th:last-child {
+    background: #0d8078;
+}
+
+.ica-shell .me-scroll tfoot td,
+.ica-shell .me-scroll tfoot td:first-child {
+    background: #e5f1f2;
+}
+
+.me-root .me-filters {
+    padding: 8px;
+    margin-bottom: 6px;
+    gap: 6px;
+}
+
+.me-root .me-alert {
+    margin-bottom: 5px;
+    padding: 6px 10px;
+}
+
+.me-root .me-hint {
+    margin: 3px 0 5px;
+}
+
+.me-root .me-progress {
+    height: 6px;
+}
+
+.me-root .me-heading {
+    padding: 6px 10px;
+}
+
+.ica-shell .me-scroll td {
+    padding: 5px 8px;
+}
+
+.me-new-month-dialog {
+    width: min(530px, 100%);
+}
+
+.me-new-month-dialog .me-dialog-body {
+    background: #f3f7f8;
+}
+
+.me-month-card {
+    background: white;
+    border: 1px solid #d5e4e9;
+    border-radius: 9px;
+    padding: 16px;
+    display: grid;
+    gap: 10px;
+}
+
+.me-month-intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.me-month-intro svg {
+    color: #087b76;
+    flex-shrink: 0;
+}
+
+.me-month-intro p {
+    margin: 3px 0;
+    color: #648293;
+}
+
+.me-month-card label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #648293;
+}
+
+.me-month-card input {
+    width: 100%;
+    min-height: 40px;
+}
+
+.me-month-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid #d5e4e9;
+    padding-top: 12px;
+}
+
+.me-month-stats div {
+    display: grid;
+    gap: 4px;
+}
+
+.me-month-stats small {
+    color: #648293;
+}
+
+.me-month-stats b {
+    font-size: 17px;
+    color: #087b76;
+}
+
+.me-month-info {
+    background: #e4f5f2;
+    border: 1px solid #d5e4e9;
+    padding: 12px;
+    border-radius: 7px;
+    margin: 10px 0 0;
+}
+
+.me-dialog [role=alert] {
+    color: #a12626;
+}
+
+@media(max-width: 600px) {
+    .me-root .me-top {
+        padding: 10px;
+    }
+
+    .me-top-copy strong {
+        font-size: 17px;
+    }
+}
+
+/* Compact combined header */
+.me-root .me-top.me-compact-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 8px 14px;
+    min-height: 60px;
+    margin: 0 0 8px;
+    flex-wrap: wrap;
+}
+
+.me-compact-top .me-top-copy {
+    margin-right: auto;
+    gap: 2px;
+}
+
+.me-compact-top .me-top-copy strong {
+    font-size: 20px;
+}
+
+.me-top-progress {
+    width: 170px;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 5px;
+}
+
+.me-root .me-top-progress .me-hint {
+    color: #e0f4f3;
+    margin: 0;
+    font-size: 11px;
+}
+
+.me-root .me-top-progress .me-progress {
+    background: #ffffff35;
+    height: 5px;
+}
+
+.me-root .me-top-progress .me-progress div {
+    background: #62e1cf;
+}
+
+.me-root .me-compact-top select {
+    background: #ffffff18;
+    color: white;
+    border-color: #ffffff50;
+    height: 32px;
+}
+
+.me-compact-top select option {
+    color: #07364a;
+    background: white;
+}
+
+.me-top-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #ffe1a0;
+    white-space: nowrap;
+}
+
+.me-root .me-filters {
+    padding: 8px;
+    margin-bottom: 8px;
+}
+
+.me-root .me-scroll {
+    min-height: 0;
+    max-height: calc(100dvh - 245px);
+}
+
+@media(max-width:700px) {
+    .me-top-progress {
+        width: 120px;
+    }
+
+    .me-root .me-scroll {
+        max-height: 55vh;
+    }
+}
+
+/* Calculation guide: compact table icons and shared modal palette. */
+.me-calc-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.ica-shell .me-scroll th .me-info {
+    padding: 0;
+    width: 17px;
+    height: 17px;
+    border: 0;
+    background: transparent;
+    color: #c6f3ef;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.ica-shell .me-scroll th .me-info:hover {
+    background: #ffffff30;
+    color: white;
+}
+
+.me-calculation-dialog {
+    width: min(510px, 100%);
+}
+
+.me-calculation-content {
+    display: grid;
+    gap: 9px;
+}
+
+.me-calculation-content>small {
+    font-weight: 600;
+    color: #648293;
+    letter-spacing: .4px;
+}
+
+.me-formula {
+    padding: 12px;
+    border: 1px solid #d2e2e7;
+    border-radius: 7px;
+    background: #f0f8f7;
+    color: #07364a;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.me-calculation-content .me-hint {
+    margin: 3px 0;
+}
+
+.me-form input,
+.me-form select,
+.me-form textarea {
+  border: 1px solid #8fa8b5;
+  background: #ffffff;
+  transition: border-color 0.15s ease,
+              box-shadow 0.15s ease;
+}
+
+.me-form input:hover,
+.me-form select:hover,
+.me-form textarea:hover {
+  border-color: #607f90;
+}
+
+.me-form input:focus,
+.me-form select:focus,
+.me-form textarea:focus {
+  outline: none;
+  border-color: #087e80;
+  box-shadow: 0 0 0 2px rgba(8, 126, 128, 0.10);
+}
+
+.me-form input,
+.me-form select,
+.me-form textarea {
+    border: 1px solid #8fa8b5;
+}
+
+.me-form input:focus,
+.me-form select:focus,
+.me-form textarea:focus {
+    border-color: #087e80;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(8, 126, 128, .10);
+}
+/* Compact customer and billing columns in the main Monthly Entry table. */
+.ica-shell .me-scroll .me-column-customer,
+.ica-shell .me-scroll .me-column-site,
+.ica-shell .me-scroll .me-column-billing,
+.ica-shell .me-scroll td.me-billing-period {
+    text-align: left;
+}
+.ica-shell .me-scroll .me-column-billing,
+.ica-shell .me-scroll td.me-billing-period {
+    width: 120px;
+    white-space: nowrap;
+}
+.ica-shell .me-scroll td.me-billing-period {
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+/* Edit popup only: match the Vendor Onboarding field and section treatment. */
+.me-dialog.me-edit-dialog {
+    max-height: 90dvh;
+    overflow: hidden;
+}
+.me-edit-dialog > header,
+.me-edit-dialog > footer {
+    flex: 0 0 auto;
+}
+.me-edit-dialog > .me-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    background: #f5f8fa;
+    padding: 10px 12px;
+}
+.me-edit-dialog .me-edit-section {
+    background: #fff;
+    border: 1px solid #dce7eb;
+    border-radius: 9px;
+    padding: 10px 12px 12px;
+    margin-bottom: 9px;
+}
+.me-edit-dialog .me-edit-section:last-child { margin-bottom: 0; }
+.me-edit-dialog .me-edit-section > h3 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #087b76;
+    border-bottom: 1px solid #e5edef;
+    padding: 0 0 8px;
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+}
+.me-edit-dialog .me-form {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+.me-edit-dialog .me-form label {
+    display: grid;
+    min-width: 0;
+    gap: 5px;
+    color: #365567;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.me-edit-dialog .me-edit-field {
+    display: flex;
+    align-items: center;
+    position: relative;
+    min-width: 0;
+}
+.me-edit-dialog .me-edit-field > svg {
+    position: absolute;
+    left: 11px;
+    color: #7896a3;
+    pointer-events: none;
+}
+.me-edit-dialog .me-edit-field > input,
+.me-edit-dialog .me-edit-field > select {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    border: 1px solid #d2e0e6;
+    border-radius: 7px;
+    background: #f7fafb;
+    color: #12384b;
+    font-size: 12px;
+    font-weight: 400;
+    padding: 8px 11px 8px 35px;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.me-edit-dialog .me-edit-field > input::placeholder {
+    color: #8299a5;
+    font-weight: 400;
+    opacity: 1;
+}
+.me-edit-dialog .me-edit-field > input:hover:not(:disabled),
+.me-edit-dialog .me-edit-field > select:hover:not(:disabled) {
+    border-color: #9ab9c2;
+}
+.me-edit-dialog .me-edit-field > input:focus,
+.me-edit-dialog .me-edit-field > select:focus {
+    outline: none;
+    background: #fff;
+    border-color: #0a938a;
+    box-shadow: 0 0 0 3px #0a938a14;
+}
+.me-edit-dialog .me-edit-field:focus-within > svg { color: #0a938a; }
+.me-edit-dialog .me-summary {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.me-edit-dialog .me-summary div { padding: 5px 0; }
+@media (max-width: 700px) {
+    .me-edit-dialog .me-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+    .me-edit-dialog .me-form { grid-template-columns: 1fr; }
+    .me-edit-dialog > .me-dialog-body { padding: 8px; }
+}

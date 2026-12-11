@@ -1,4 +1,3 @@
-
 import React, {
   useCallback,
   useDeferredValue,
@@ -7,8 +6,12 @@ import React, {
   useState,
 } from "react";
 import axios from "axios";
+import { useLocation, useNavigate } from "react-router-dom";
+import "../pagescss/intercartingdash.css";
 import {
   Car,
+  LogOut,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
@@ -341,6 +344,14 @@ const calculatePercentage = (value, total) => {
 ========================================================= */
 
 const Intercartingdash = () => {
+  const navigate = useNavigate();
+  const openReport = (mode) => {
+    if (mode === "inout" || mode === "issues") {
+      navigate(
+        `/intercartingdash/reports/${mode}`,
+      );
+    }
+  };
   /* =====================================================
      STATE
   ====================================================== */
@@ -403,14 +414,14 @@ const Intercartingdash = () => {
     } catch (requestError) {
       console.error(
         "Vehicle fetch error:",
-        requestError.response?.data || requestError.message
+        requestError.response?.data || requestError.message,
       );
 
       setVehicles([]);
 
       setError(
         requestError.response?.data?.message ||
-          "Unable to load vehicle details."
+          "Unable to load vehicle details.",
       );
     } finally {
       setLoading(false);
@@ -445,7 +456,7 @@ const Intercartingdash = () => {
 
   const releasedThisMonth = useMemo(() => {
     return vehicles.filter((vehicle) =>
-      isReleasedThisMonth(vehicle, currentDate)
+      isReleasedThisMonth(vehicle, currentDate),
     ).length;
   }, [vehicles, currentDate]);
 
@@ -470,7 +481,9 @@ const Intercartingdash = () => {
       ];
 
       return searchableValues.some((value) =>
-        String(value ?? "").toLowerCase().includes(query)
+        String(value ?? "")
+          .toLowerCase()
+          .includes(query),
       );
     });
   }, [currentVehicles, deferredSearchText]);
@@ -585,9 +598,7 @@ const Intercartingdash = () => {
   const handleOwnershipClick = (name) => {
     if (!name) return;
 
-    setSelectedOwnership((previous) =>
-      previous === name ? null : name
-    );
+    setSelectedOwnership((previous) => (previous === name ? null : name));
   };
 
   /* =====================================================
@@ -597,9 +608,7 @@ const Intercartingdash = () => {
   const handleCategoryClick = (name) => {
     if (!name) return;
 
-    setSelectedCategory((previous) =>
-      previous === name ? null : name
-    );
+    setSelectedCategory((previous) => (previous === name ? null : name));
   };
 
   /* =====================================================
@@ -616,7 +625,7 @@ const Intercartingdash = () => {
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredVehicles.length / RECORDS_PER_PAGE)
+    Math.ceil(filteredVehicles.length / RECORDS_PER_PAGE),
   );
 
   useEffect(() => {
@@ -630,16 +639,12 @@ const Intercartingdash = () => {
 
   const paginatedVehicles = useMemo(
     () => filteredVehicles.slice(startIndex, endIndex),
-    [filteredVehicles, startIndex, endIndex]
+    [filteredVehicles, startIndex, endIndex],
   );
 
-  const showingStart =
-    filteredVehicles.length === 0 ? 0 : startIndex + 1;
+  const showingStart = filteredVehicles.length === 0 ? 0 : startIndex + 1;
 
-  const showingEnd = Math.min(
-    endIndex,
-    filteredVehicles.length
-  );
+  const showingEnd = Math.min(endIndex, filteredVehicles.length);
 
   /* =====================================================
      PREVIOUS PAGE
@@ -663,7 +668,6 @@ const Intercartingdash = () => {
 
   return (
     <main className="intercarting-dashboard">
-
       {/* ERROR */}
 
       {error && (
@@ -680,7 +684,6 @@ const Intercartingdash = () => {
         className="intercarting-dashboard-stats"
         aria-label="Vehicle statistics"
       >
-
         {/* TOTAL */}
 
         <article className="intercarting-stat-card total-card">
@@ -736,7 +739,6 @@ const Intercartingdash = () => {
             <small>Released This Month</small>
           </div>
         </article>
-
       </section>
 
       {/* =================================================
@@ -744,7 +746,6 @@ const Intercartingdash = () => {
       ================================================== */}
 
       <section className="intercarting-site-chart-card">
-
         <div className="intercarting-site-chart-header">
           <div>
             <span>Fleet Overview</span>
@@ -752,18 +753,34 @@ const Intercartingdash = () => {
             <p>Vehicle allocation across operating locations</p>
           </div>
 
-          <div className="site-total-badge">
-            <small>TOTAL FLEET</small>
-            <strong>{vehicleStatistics.total}</strong>
+          <div className="ic-site-header-actions">
+            <div className="ic-dashboard-report-bar">
+              <label className="ic-dashboard-report-button">
+                <LogOut size={17} aria-hidden="true" />
+                <select
+                  aria-label="Open vehicle report"
+                  value=""
+                  onChange={(e) => openReport(e.target.value)}
+                >
+                  <option value="" disabled hidden>
+                    Reports
+                  </option>
+                  <option value="inout">In &amp; Out</option>
+                  <option value="issues">Absent &amp; Maintenance</option>
+                </select>
+                <ChevronDown size={14} aria-hidden="true" />
+              </label>
+            </div>
+            <div className="site-total-badge">
+              <small>TOTAL FLEET</small>
+              <strong>{vehicleStatistics.total}</strong>
+            </div>
           </div>
         </div>
 
         <div className="intercarting-site-chart-body">
-
           {loading ? (
-            <div className="intercarting-chart-state">
-              Loading chart...
-            </div>
+            <div className="intercarting-chart-state">Loading chart...</div>
           ) : siteWiseChartData.length === 0 ? (
             <div className="intercarting-chart-state">
               No site data available.
@@ -839,7 +856,6 @@ const Intercartingdash = () => {
               </BarChart>
             </ResponsiveContainer>
           )}
-
         </div>
       </section>
 
@@ -848,11 +864,9 @@ const Intercartingdash = () => {
       ================================================== */}
 
       <section className="fleet-secondary-charts">
-
         {/* OTC VS MARKET */}
 
         <article className="fleet-modern-chart-card">
-
           <div className="fleet-modern-chart-header">
             <div>
               <span>OWNERSHIP</span>
@@ -867,14 +881,11 @@ const Intercartingdash = () => {
           </div>
 
           <div className="fleet-modern-chart-content">
-
             {/* DONUT */}
 
             <div className="fleet-modern-donut">
-
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-
                   <Pie
                     data={ownershipChartData}
                     dataKey="value"
@@ -885,9 +896,7 @@ const Intercartingdash = () => {
                     outerRadius="88%"
                     paddingAngle={2}
                     stroke="none"
-                    onClick={(data) =>
-                      handleOwnershipClick(data?.name)
-                    }
+                    onClick={(data) => handleOwnershipClick(data?.name)}
                   >
                     {ownershipChartData.map((item) => {
                       const active =
@@ -906,10 +915,7 @@ const Intercartingdash = () => {
                   </Pie>
 
                   <Tooltip
-                    formatter={(value, name) => [
-                      `${value} vehicles`,
-                      name,
-                    ]}
+                    formatter={(value, name) => [`${value} vehicles`, name]}
                     contentStyle={{
                       border: "1px solid #dce5e9",
                       borderRadius: "9px",
@@ -918,7 +924,6 @@ const Intercartingdash = () => {
                       fontSize: "10px",
                     }}
                   />
-
                 </PieChart>
               </ResponsiveContainer>
 
@@ -926,13 +931,11 @@ const Intercartingdash = () => {
                 <strong>{vehicleStatistics.total}</strong>
                 <span>Total Vehicles</span>
               </div>
-
             </div>
 
             {/* LEGEND */}
 
             <div className="fleet-modern-legend">
-
               {ownershipChartData.map((item) => (
                 <button
                   type="button"
@@ -942,7 +945,6 @@ const Intercartingdash = () => {
                   }`}
                   onClick={() => handleOwnershipClick(item.name)}
                 >
-
                   <div className="fleet-legend-left">
                     <i
                       style={{
@@ -957,17 +959,12 @@ const Intercartingdash = () => {
                     <strong>{item.value}</strong>
 
                     <small>
-                      {calculatePercentage(
-                        item.value,
-                        vehicleStatistics.total
-                      )}
+                      {calculatePercentage(item.value, vehicleStatistics.total)}
                       %
                     </small>
                   </div>
-
                 </button>
               ))}
-
             </div>
           </div>
         </article>
@@ -975,7 +972,6 @@ const Intercartingdash = () => {
         {/* VEHICLE CATEGORY */}
 
         <article className="fleet-modern-chart-card">
-
           <div className="fleet-modern-chart-header">
             <div>
               <span>FLEET MIX</span>
@@ -990,14 +986,11 @@ const Intercartingdash = () => {
           </div>
 
           <div className="fleet-modern-chart-content">
-
             {/* DONUT */}
 
             <div className="fleet-modern-donut">
-
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-
                   <Pie
                     data={categoryChartData}
                     dataKey="value"
@@ -1008,9 +1001,7 @@ const Intercartingdash = () => {
                     outerRadius="88%"
                     paddingAngle={2}
                     stroke="none"
-                    onClick={(data) =>
-                      handleCategoryClick(data?.name)
-                    }
+                    onClick={(data) => handleCategoryClick(data?.name)}
                   >
                     {categoryChartData.map((item, index) => {
                       const active =
@@ -1020,11 +1011,7 @@ const Intercartingdash = () => {
                       return (
                         <Cell
                           key={item.name}
-                          fill={
-                            CATEGORY_COLORS[
-                              index % CATEGORY_COLORS.length
-                            ]
-                          }
+                          fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]}
                           opacity={active ? 1 : 0.22}
                           className="fleet-pie-cell"
                         />
@@ -1033,10 +1020,7 @@ const Intercartingdash = () => {
                   </Pie>
 
                   <Tooltip
-                    formatter={(value, name) => [
-                      `${value} vehicles`,
-                      name,
-                    ]}
+                    formatter={(value, name) => [`${value} vehicles`, name]}
                     contentStyle={{
                       border: "1px solid #dce5e9",
                       borderRadius: "9px",
@@ -1045,7 +1029,6 @@ const Intercartingdash = () => {
                       fontSize: "10px",
                     }}
                   />
-
                 </PieChart>
               </ResponsiveContainer>
 
@@ -1053,13 +1036,11 @@ const Intercartingdash = () => {
                 <strong>{vehicleStatistics.total}</strong>
                 <span>Total Vehicles</span>
               </div>
-
             </div>
 
             {/* LEGEND */}
 
             <div className="fleet-modern-legend category">
-
               {categoryChartData.map((item, index) => (
                 <button
                   type="button"
@@ -1069,14 +1050,11 @@ const Intercartingdash = () => {
                   }`}
                   onClick={() => handleCategoryClick(item.name)}
                 >
-
                   <div className="fleet-legend-left">
                     <i
                       style={{
                         background:
-                          CATEGORY_COLORS[
-                            index % CATEGORY_COLORS.length
-                          ],
+                          CATEGORY_COLORS[index % CATEGORY_COLORS.length],
                       }}
                     />
 
@@ -1087,17 +1065,12 @@ const Intercartingdash = () => {
                     <strong>{item.value}</strong>
 
                     <small>
-                      {calculatePercentage(
-                        item.value,
-                        vehicleStatistics.total
-                      )}
+                      {calculatePercentage(item.value, vehicleStatistics.total)}
                       %
                     </small>
                   </div>
-
                 </button>
               ))}
-
             </div>
           </div>
         </article>
@@ -1108,16 +1081,13 @@ const Intercartingdash = () => {
       ================================================== */}
 
       <section className="intercarting-vehicle-panel">
-
         <div className="intercarting-vehicle-panel-header">
-
           <div>
             <h2>Vehicle List</h2>
             <p>Complete fleet vehicle information</p>
           </div>
 
           <div className="intercarting-vehicle-panel-actions">
-
             <div className="intercarting-dashboard-search">
               <Search size={18} aria-hidden="true" />
 
@@ -1125,9 +1095,7 @@ const Intercartingdash = () => {
                 type="search"
                 value={searchText}
                 placeholder="Search vehicle..."
-                onChange={(event) =>
-                  setSearchText(event.target.value)
-                }
+                onChange={(event) => setSearchText(event.target.value)}
               />
             </div>
 
@@ -1135,16 +1103,13 @@ const Intercartingdash = () => {
               <Truck size={17} />
               <span>{filteredVehicles.length} vehicles</span>
             </div>
-
           </div>
         </div>
 
         {/* TABLE */}
 
         <div className="intercarting-table-wrapper">
-
           <table className="intercarting-vehicle-table">
-
             <thead>
               <tr>
                 <th>S.No</th>
@@ -1160,22 +1125,15 @@ const Intercartingdash = () => {
             </thead>
 
             <tbody>
-
               {loading ? (
                 <tr>
-                  <td
-                    colSpan={9}
-                    className="intercarting-table-message"
-                  >
+                  <td colSpan={9} className="intercarting-table-message">
                     Loading vehicle details...
                   </td>
                 </tr>
               ) : paginatedVehicles.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={9}
-                    className="intercarting-table-message"
-                  >
+                  <td colSpan={9} className="intercarting-table-message">
                     No vehicles found.
                   </td>
                 </tr>
@@ -1184,12 +1142,7 @@ const Intercartingdash = () => {
                   const status = getVehicleStatus(vehicle);
 
                   return (
-                    <tr
-                      key={
-                        getVehicleId(vehicle) ??
-                        `${startIndex}-${index}`
-                      }
-                    >
+                    <tr key={getVehicleId(vehicle) ?? `${startIndex}-${index}`}>
                       <td>{startIndex + index + 1}</td>
 
                       <td>{vehicle?.vehicleNumber || "-"}</td>
@@ -1202,13 +1155,9 @@ const Intercartingdash = () => {
 
                       <td>{vehicle?.dieselScope || "-"}</td>
 
-                      <td>
-                        {formatDate(vehicle?.vehicleInDate)}
-                      </td>
+                      <td>{formatDate(vehicle?.vehicleInDate)}</td>
 
-                      <td>
-                        {formatDate(vehicle?.vehicleOutDate)}
-                      </td>
+                      <td>{formatDate(vehicle?.vehicleOutDate)}</td>
 
                       <td>
                         <span
@@ -1223,7 +1172,6 @@ const Intercartingdash = () => {
                   );
                 })
               )}
-
             </tbody>
           </table>
         </div>
@@ -1231,18 +1179,15 @@ const Intercartingdash = () => {
         {/* PAGINATION */}
 
         <footer className="intercarting-pagination">
-
           <p>
             Showing{" "}
             <strong>
               {showingStart}–{showingEnd}
             </strong>{" "}
-            of{" "}
-            <strong>{filteredVehicles.length}</strong> vehicles
+            of <strong>{filteredVehicles.length}</strong> vehicles
           </p>
 
           <div className="intercarting-pagination-controls">
-
             <button
               type="button"
               disabled={currentPage === 1}
@@ -1255,14 +1200,12 @@ const Intercartingdash = () => {
               {
                 length: totalPages,
               },
-              (_, index) => index + 1
+              (_, index) => index + 1,
             ).map((page) => (
               <button
                 type="button"
                 key={page}
-                className={
-                  currentPage === page ? "active" : ""
-                }
+                className={currentPage === page ? "active" : ""}
                 onClick={() => setCurrentPage(page)}
               >
                 {page}
@@ -1276,10 +1219,8 @@ const Intercartingdash = () => {
             >
               <ChevronRight size={17} />
             </button>
-
           </div>
         </footer>
-
       </section>
     </main>
   );

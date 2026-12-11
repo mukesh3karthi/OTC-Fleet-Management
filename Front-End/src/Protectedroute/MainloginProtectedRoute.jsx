@@ -17,7 +17,7 @@ const hasActiveSession = () => {
     sessionToken === token &&
     lastActivity > 0 &&
     elapsed >= 0 &&
-    elapsed < IDLE_TIMEOUT
+    elapsed < IDLE_TIMEOUT,
   );
 };
 const Mainloginprotected = ({ children }) => {
@@ -93,4 +93,5 @@ const Mainloginprotected = ({ children }) => {
   }
   return children;
 };
+export { hasActiveSession as hasActiveMainSession };
 export default Mainloginprotected;

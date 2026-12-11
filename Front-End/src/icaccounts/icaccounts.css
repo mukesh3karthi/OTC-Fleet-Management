@@ -1,0 +1,435 @@
+ .ica-shell {
+     display: grid;
+     grid-template-columns: 240px minmax(0, 1fr);
+     height: 100vh;
+     height: 100dvh;
+     overflow: hidden;
+     background: #f4f8fa;
+     color: #07364a;
+     font: 13px "Poppins", Arial, sans-serif
+ }
+
+ .ica-shell * {
+     box-sizing: border-box
+ }
+
+ .ica-shell button,
+ .ica-shell select,
+ .ica-shell textarea {
+     font: inherit
+ }
+
+ .ica-shell .ica-page {
+     min-width: 0;
+     overflow: auto;
+     padding: 20px;
+     min-height: 0
+ }
+
+ .ica-shell .ica-header {
+     display: flex;
+     justify-content: space-between;
+     align-items: center;
+     gap: 16px;
+     margin-bottom: 15px
+ }
+
+ .ica-shell .ica-header p {
+     font-size: 11px;
+     letter-spacing: 1.5px;
+     color: #648293;
+     margin: 0 0 5px
+ }
+
+ .ica-shell .ica-header h1 {
+     font-size: 27px;
+     margin: 0;
+     font-weight: 700
+ }
+
+ .ica-shell .ica-controls {
+     display: flex;
+     align-items: center;
+     gap: 12px;
+     flex-wrap: wrap
+ }
+
+ .ica-shell .ica-controls select {
+     padding: 10px 16px;
+     border: 1px solid #d2e2e7;
+     border-radius: 8px;
+     background: white;
+     color: #07364a
+ }
+
+ .ica-shell .ica-locked {
+     display: flex;
+     gap: 5px;
+     align-items: center;
+     background: #fff5df;
+     color: #946615;
+     padding: 5px 9px;
+     border-radius: 20px
+ }
+
+ .ica-shell .ica-sample {
+     color: #648293;
+     font-size: 11px;
+     margin: 0 0 18px
+ }
+
+ .ica-shell .ica-panel {
+     background: white;
+     border: 1px solid #dce7ed;
+     border-radius: 12px;
+     overflow: hidden;
+     min-width: 0
+ }
+
+ .ica-shell .ica-panel-heading {
+     display: flex;
+     justify-content: space-between;
+     align-items: center;
+     gap: 12px;
+     padding: 15px 18px;
+     min-height: 52px;
+     border-bottom: 1px solid #e4edf1;
+     flex-wrap: wrap
+ }
+
+ .ica-shell .ica-panel-heading h2 {
+     font-size: 12px;
+     text-transform: uppercase;
+     letter-spacing: .65px;
+     margin: 0;
+     font-weight: 600
+ }
+
+ .ica-shell .ica-panel-heading span {
+     color: #648293;
+     font-size: 11px
+ }
+
+ .ica-shell .ica-panel-heading a {
+     color: #079c92
+ }
+
+ .ica-shell .ica-empty {
+     min-height: 260px;
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+     text-align: center;
+     padding: 24px;
+     color: #648293
+ }
+
+ .ica-shell .ica-table-wrap {
+     overflow: auto
+ }
+
+ .ica-shell table {
+     width: 100%;
+     border-collapse: collapse;
+     text-align: left;
+     font-size: 12px
+ }
+
+ .ica-shell th {
+     background: #e7f5f4;
+     color: #087b76
+ }
+
+ .ica-shell td,
+ .ica-shell th {
+     padding: 16px 22px;
+     border-bottom: 1px solid #e4edf1
+ }
+
+ .ica-shell .ica-notes {
+     padding: 24px;
+     display: grid;
+     gap: 15px
+ }
+
+ .ica-shell .ica-notes textarea {
+     min-height: 140px;
+     padding: 15px;
+     border: 1px solid #d2e2e7;
+     border-radius: 8px;
+     resize: vertical
+ }
+
+ .ica-shell .ica-notes button {
+     justify-self: start;
+     display: flex;
+     gap: 8px;
+     align-items: center;
+     background: #0aa398;
+     color: white;
+     border: 0;
+     border-radius: 8px;
+     padding: 12px 18px;
+     cursor: pointer
+ }
+
+ .ica-shell .ica-footer {
+     padding-top: 24px;
+     color: #8298a4;
+     font-size: 10px
+ }
+
+ .ica-shell :focus-visible {
+     outline: 2px solid #0aa398;
+     outline-offset: 2px
+ }
+
+ /* Shared ERP navbar offset; only accounts content is scrollable. */
+ .ica-shell {
+     --ica-nav-height: 80px;
+     --ica-side-width: 260px;
+     grid-template-columns: var(--ica-side-width) minmax(0, 1fr);
+     grid-template-rows: minmax(0, 1fr);
+     padding-top: var(--ica-nav-height);
+     color: #082b42;
+     font-family: inherit;
+     font-size: 12px
+ }
+
+ .ica-shell.ica-collapsed {
+     --ica-side-width: 72px
+ }
+
+ .ica-shell .ica-page {
+     padding: 16px;
+     overscroll-behavior: contain
+ }
+
+ .ica-shell .ica-header {
+     margin-bottom: 8px;
+     gap: 10px
+ }
+
+ .ica-shell .ica-header h1 {
+     font-size: 22px;
+     line-height: 1.3
+ }
+
+ .ica-shell .ica-header p {
+     font-size: 10px;
+     letter-spacing: .8px;
+     margin-bottom: 3px
+ }
+
+ .ica-shell .ica-controls {
+     gap: 8px
+ }
+
+ .ica-shell .ica-controls select {
+     padding: 6px 10px;
+     font-size: 12px
+ }
+
+ .ica-shell .ica-sample {
+     margin-bottom: 12px
+ }
+
+ .ica-shell .ica-panel {
+     border-color: #dbe5e9;
+     border-radius: 10px
+ }
+
+ .ica-shell .ica-panel-heading {
+     min-height: 42px;
+     padding: 10px 12px;
+     gap: 8px
+ }
+
+ .ica-shell .ica-panel-heading h2 {
+     font-size: 12px;
+     letter-spacing: .3px
+ }
+
+ .ica-shell td,
+ .ica-shell th {
+     padding: 10px 12px
+ }
+
+ .ica-shell .ica-notes {
+     padding: 14px;
+     gap: 10px
+ }
+
+ .ica-shell .ica-footer {
+     padding-top: 12px
+ }
+
+ .ica-shell .ica-overlay {
+     display: none
+ }
+
+ @media(max-width:768px) {
+     .ica-shell {
+         --ica-nav-height: 70px
+     }
+
+     .ica-shell .ica-page {
+         padding: 12px
+     }
+ }
+
+ @media(max-width:560px) {
+
+     .ica-shell,
+     .ica-shell.ica-collapsed {
+         grid-template-columns: minmax(0, 1fr)
+     }
+
+     .ica-shell .ica-header {
+         align-items: flex-start;
+         flex-direction: column
+     }
+
+     .ica-shell .ica-overlay {
+         display: block;
+         position: fixed;
+         inset: var(--ica-nav-height) 0 0;
+         background: #082b4266;
+         border: 0;
+         z-index: 900
+     }
+ }
+
+ .ica-shell .ica-no-data {
+     color: #648293;
+     text-align: center;
+     padding: 24px 12px;
+     margin: 0;
+     font-size: 12px
+ }
+
+ .ica-import-list {
+     max-height: 45vh;
+     overflow: auto
+ }
+
+ .ica-import-row {
+     display: flex;
+     flex-wrap: wrap;
+     align-items: center;
+     gap: 8px;
+     padding: 10px;
+     border-bottom: 1px solid #dce7ed
+ }
+
+ .ica-import-row label {
+     flex: 1 1 240px
+ }
+
+ .ica-import-row input[type=number] {
+     width: 120px
+ }
+
+ .ica-import-row input[type=checkbox] {
+     margin-right: 8px
+ }
+/* Shared IC Accounts loading primitives and compact reference-page controls. */
+.ica-skeleton {
+    display: block;
+    border-radius: 5px;
+    background: linear-gradient(100deg, #e6eef2 25%, #f3f7f9 45%, #e6eef2 65%);
+    background-size: 240% 100%;
+    animation: ica-shimmer 1.35s linear infinite;
+}
+@keyframes ica-shimmer { to { background-position: -240% 0; } }
+.ica-skeleton-line { width: 85%; height: 13px; min-width: 36px; }
+.ica-skeleton-short { width: 48%; }
+.ica-skeleton-value { width: 62%; height: 26px; margin-top: 12px; }
+.ica-skeleton-input { width: 100%; height: 36px; }
+.ica-skeleton-toolbar { display: flex; gap: 10px; padding: 8px 10px; }
+.ica-skeleton-toolbar > span:first-child { max-width: 260px; }
+.ica-skeleton-toolbar > span:last-child { max-width: 120px; margin-left: auto; }
+.ica-skeleton-cards { display: grid; grid-template-columns: repeat(var(--skeleton-columns, 4), minmax(0,1fr)); gap: 8px; margin-bottom: 8px; }
+.ica-skeleton-card { padding: 12px; min-height: 84px; background: white; border: 1px solid #dce7ed; border-radius: 8px; }
+.ica-skeleton-charts { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; margin: 12px 0; }
+.ica-skeleton-chart { height: 250px; }
+.ica-shell .ica-skeleton-row > td { height: 38px; padding: 9px 10px; background: #fff; }
+.ica-skeleton-form section { background: #fff; border: 1px solid #dce7eb; border-radius: 9px; padding: 12px; margin-bottom: 9px; }
+.ica-skeleton-form section > div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px 12px; margin-top: 18px; }
+.ica-skeleton-page { min-width: 0; }
+.ica-shell .ica-skeleton-page table th { background: #0b5260; color: #fff; padding: 6px 10px; text-transform: uppercase; font-size: 10px; }
+.ica-button-spinner { display: inline-block; width: 13px; height: 13px; flex: 0 0 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ica-spin .7s linear infinite; }
+@keyframes ica-spin { to { transform: rotate(360deg); } }
+.ica-refresh-status { display: flex; align-items: center; gap: 5px; color: #648293; font-size: 10px; margin: 0 0 5px; }
+.ica-content-state { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px 10px; color: #648293; font-size: 12px; white-space: normal; font-weight: 400; }
+.ica-content-state.is-error { color: #b34b59; }
+.ica-content-state > button { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #d2e2e7; border-radius: 6px; background: white; color: #07364a; padding: 5px 9px; font: inherit; cursor: pointer; }
+.ica-shell .ica-professional-page { --ica-accent: #0a938a; --ica-gradient: linear-gradient(105deg,#083344,#0b5260 55%,#0d8078); }
+.ica-shell .ica-professional-page > .ica-header,
+.ica-shell .ica-loading-header {
+    background: radial-gradient(circle at 88% -70%,#ffffff12 0 28%,transparent 28.5%), linear-gradient(105deg,#083344,#0b5260 55%,#0d8078);
+    color: white; padding: 8px 14px; min-height: 60px; border-radius: 9px; margin-bottom: 8px; gap: 12px;
+}
+.ica-shell .ica-professional-page > .ica-header h1,
+.ica-shell .ica-loading-header h1 { color: white; font-size: 20px; font-weight: 700; line-height: 1.2; margin: 2px 0 0; }
+.ica-shell .ica-professional-page > .ica-header p,
+.ica-shell .ica-loading-header small { color: #a5e6e2; font-size: 10px; font-weight: 700; letter-spacing: .4px; margin: 0; }
+.ica-shell .ica-professional-page > .ica-header .ica-controls { color: #ffe1a0; font-size: 12px; }
+.ica-shell .ica-professional-page > .ica-header select { color: white; background: #ffffff18; border: 1px solid #ffffff50; border-radius: 6px; font: inherit; padding: 6px 10px; }
+.ica-shell .ica-professional-page > .ica-header option { background: white; color: #07364a; }
+.ica-shell .ica-data-panel { border: 1px solid #dce7ed; border-radius: 8px; overflow: hidden; font-size: 12px; }
+.ica-data-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #dce7ed; }
+.ica-data-toolbar > span { color: #648293; font-size: 11px; }
+.ica-data-toolbar > button:last-child { margin-left: auto; }
+.ica-professional-page button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid #d2e2e7; background: white; color: #07364a; border-radius: 6px; padding: 5px 9px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.ica-professional-page button:hover:not(:disabled) { background: #eaf6f5; }
+.ica-professional-page button:disabled { opacity: .45; cursor: not-allowed; }
+.ica-professional-page button.ica-primary { background: #0a938a; color: white; border-color: #0a938a; }
+.ica-professional-page button.ica-primary:hover:not(:disabled) { background: #087b76; }
+.ica-search-field { display: flex; align-items: center; gap: 7px; min-width: 180px; max-width: 390px; flex: 1; border: 1px solid #d2e2e7; border-radius: 6px; background: #fff; padding: 6px 8px; color: #7896a3; }
+.ica-search-field input { min-width: 0; width: 100%; border: 0; background: transparent; font: inherit; font-size: 12px; color: #07364a; outline: none; }
+.ica-search-field:focus-within { border-color: #0a938a; box-shadow: 0 0 0 3px #0a938a14; }
+.ica-data-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 8px 10px; }
+.ica-data-filters label { display: grid; gap: 3px; color: #648293; font-size: 11px; flex: 1; min-width: 110px; }
+.ica-data-filters select { width: 100%; min-width: 0; border: 1px solid #d2e2e7; border-radius: 6px; background: white; color: #07364a; padding: 6px 8px; font: inherit; font-size: 12px; }
+.ica-data-filters > span { color: #648293; font-size: 11px; padding-bottom: 6px; }
+.ica-shell .ica-data-panel .ica-table-wrap { overflow: auto; max-height: calc(100dvh - 265px); }
+.ica-shell .ica-data-table { width: 100%; min-width: 620px; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.ica-shell .ica-data-table th,
+.ica-shell .ica-data-table td { padding: 6px 10px; border-bottom: 1px solid #e4edf1; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ica-shell .ica-data-table thead th { position: sticky; top: 0; z-index: 2; background: #0b5260; color: white; font-size: 10px; text-transform: uppercase; letter-spacing: .3px; border-color: #ffffff20; }
+.ica-shell .ica-data-table thead th:first-child { background: #083344; }
+.ica-shell .ica-data-table thead th:last-child { background: #0d8078; }
+.ica-shell .ica-data-table tbody td,
+.ica-shell .ica-data-table tbody tr:hover td { background: #ffffff; }
+.ica-shell .ica-data-table tbody tr:hover td:first-child { box-shadow: inset 2px 0 #0a938a; }
+.ica-shell .ica-data-table td.ica-number,
+.ica-shell .ica-data-table th:not(:first-child) { text-align: right; }
+.ica-shell .ica-data-table.ica-vehicle-table th { text-align: left; }
+.ica-shell .ica-data-table.ica-vehicle-table th:nth-child(6) { text-align: right; }
+.ica-shell .ica-data-table tfoot td { position: sticky; bottom: 0; z-index: 1; background: #e4f2f1; font-weight: 600; }
+.ica-medium { font-weight: 600; }
+.ica-outstanding { color: #a87516; }
+.ica-status-dot { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #dce7ed; padding: 2px 7px; border-radius: 12px; font-size: 10px; color: #648293; }
+.ica-status-dot::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.ica-status-dot.is-active { color: #16865d; }
+.ica-history-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-bottom: 8px; }
+.ica-history-card { border: 1px solid #dce7ed; border-left: 3px solid #0aa398; border-radius: 8px; background: white; padding: 7px 11px; }
+.ica-history-card > div { display: flex; align-items: center; justify-content: space-between; color: #0aa398; }
+.ica-history-card span { font-size: 10px; text-transform: uppercase; letter-spacing: .3px; color: #648293; }
+.ica-history-card strong { display: block; font-size: 21px; font-weight: 600; line-height: 1.25; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.ica-backup-sections { display: grid; gap: 10px; }
+.ica-shell .ica-backup-section { padding: 12px 14px; }
+.ica-backup-section h2 { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #087b76; border-bottom: 1px solid #e5edef; margin: 0 0 10px; padding-bottom: 8px; }
+.ica-backup-section p { color: #648293; font-size: 12px; }
+.ica-backup-section textarea { width: 100%; min-height: 160px; resize: vertical; background: #f7fafb; border: 1px solid #d2e0e6; border-radius: 7px; font: inherit; font-size: 12px; color: #12384b; padding: 10px 11px; transition: border-color .15s,box-shadow .15s,background .15s; }
+.ica-backup-section textarea:hover { border-color: #9ab9c2; }
+.ica-backup-section textarea:focus { outline: none; background: white; border-color: #0a938a; box-shadow: 0 0 0 3px #0a938a14; }
+@media(max-width: 700px) {
+    .ica-skeleton-cards, .ica-history-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .ica-skeleton-charts { grid-template-columns: 1fr; }
+    .ica-skeleton-form section > div { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .ica-history-card strong { font-size: 18px; }
+}
+@media(prefers-reduced-motion: reduce) { .ica-skeleton,.ica-button-spinner { animation: none; } }
