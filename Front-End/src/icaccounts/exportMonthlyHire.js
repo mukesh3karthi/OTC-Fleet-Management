@@ -1,4 +1,6 @@
 
+import { roundICAccountsMoney } from "./icAccountsData.js";
+
 export async function exportMonthlyHire(rows, month) {
   const { default: ExcelJS } = await import("exceljs");
 
@@ -290,14 +292,14 @@ export async function exportMonthlyHire(rows, month) {
     row.height = 30;
     row.getCell(11).note = "Informational breakdown amount; already excluded from revised hire, never deducted again.";
     row.getCell(13).note = "Monthly hire / billing cycle days \u00d7 working days. Billing cycle days: " + (r.billingDays || new Date(Date.UTC(year, mm, 0)).getUTCDate());
-    row.getCell(12).note = `Diesel: ${num(r.diesel)}; Induction: ${num(r.induction)}; Other / historical: ${other-num(r.diesel)-num(r.induction)}`;
+    row.getCell(12).note = `Diesel: ${num(r.diesel)}; Induction: ${num(r.induction)}; Other Debits / historical: ${other-num(r.diesel)-num(r.induction)}`;
 
     // Display manually saved dates as Excel dates.
     row.getCell(8).numFmt = "dd mmmm yyyy";
     row.getCell(9).numFmt = "dd mmmm yyyy";
 
     // Keep adjustments visible without changing layout.
-    if (num(r.additional)) {
+    if (num(r.additional) && Math.abs(num(r.gross) - (num(r.hire) + num(r.additional) - num(r.hamali))) < 0.005) {
       row.getCell(15).note =
         `Gross includes additional amount: ${r.additional}`;
     }
@@ -385,8 +387,9 @@ export async function exportMonthlyHire(rows, month) {
           15, 16, 17, 18, 23,
         ].includes(j)
       ) {
+        if (typeof c.value === "number") c.value = roundICAccountsMoney(c.value);
         c.numFmt =
-          '[$-en-IN]#,##0.00;[Red](#,##0.00);"-"';
+          '[$-en-IN]#,##0;[Red](#,##0);"-"';
       }
 
       // Whole-rupee TDS for new calculations; retain historical decimal amounts.

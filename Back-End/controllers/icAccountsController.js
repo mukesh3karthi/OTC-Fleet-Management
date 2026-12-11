@@ -124,12 +124,12 @@ function calculate(e, recalculate = false) {
 
   const revised = saved("revised", money((e.hireAmount * e.workingDays) / (e.billingDays || days(e.month))));
 
-  // Hamali is deducted once, before additional charges and taxes.
-  const gross = saved("gross", money(revised + e.additional - e.hamali));
+  // Preserve historical fallbacks; new calculations deduct Hamali only once.
+  const gross = saved("gross", money(revised + (recalculate ? 0 : e.additional) - e.hamali));
 
-  const base = Math.max(0, gross - (e.additionalTaxable ? 0 : e.additional));
+  const base = Math.max(0, gross - (recalculate || e.additionalTaxable ? 0 : e.additional));
 
-  const gst = saved("gstAmount", money((base * e.gst) / 100));
+  const gst = saved("gstAmount", recalculate ? Math.round((revised * e.gst) / 100) : money((base * e.gst) / 100));
   const tds = saved("tdsAmount", recalculate ? Math.round((base * e.tds) / 100) : money((base * e.tds) / 100));
 
   const breakdownDays = saved("breakdownDays", Math.max(
@@ -419,7 +419,6 @@ exports.updateEntry = wrap(async (req) =>
     for (const k of [
       "hireAmount",
       "workingDays",
-      "additional",
       "hamali",
       "diesel",
       "induction",
@@ -429,7 +428,6 @@ exports.updateEntry = wrap(async (req) =>
       "other",
       "gst",
       "tds",
-      "additionalTaxable",
       "remarks",
     ]) {
       if (Object.hasOwn(req.body, k)) {

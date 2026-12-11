@@ -1,4 +1,5 @@
-export const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+export const roundICAccountsMoney=n=>Math.round(Number(n||0));
+export const money=n=>"₹"+roundICAccountsMoney(n).toLocaleString("en-IN",{maximumFractionDigits:0});
 export const vendorTotals=(entries,payments)=>{const m=new Map();for(const e of entries){const v=e.vendorName;const r=m.get(v)||{vendor:v,vehicles:0,net:0,paid:0};r.vehicles++;r.net+=e.netPayable||0;m.set(v,r);}for(const p of payments){const r=m.get(p.vendorName)||{vendor:p.vendorName,vehicles:0,net:0,paid:0};r.paid+=p.amount;m.set(p.vendorName,r);}return [...m.values()].map(r=>({...r,balance:Math.round((r.net-r.paid)*100)/100}));};
 
 export async function downloadAccountsExcel({ title, headers, rows, totals, filename }) {
@@ -17,7 +18,10 @@ export async function downloadAccountsExcel({ title, headers, rows, totals, file
       cell.font = { name: "Arial", size: 11, bold: index < 3 || (totals && index === sheet.rowCount), color: {argb: index < 3 ? "FFFFFFFF" : "FF07364A"} };
       cell.fill = { type: "pattern", pattern: "solid", fgColor: {argb: index < 3 ? "FF0B5260" : totals && index === sheet.rowCount ? "FFE4F2F1" : "FFFFFFFF"} };
       cell.alignment = {vertical: "middle", horizontal: typeof cell.value === "number" ? "right" : "left"};
-      if (index > 2 && typeof cell.value === "number") cell.numFmt = headers[cell.col - 1] === "Vehicles" ? "0" : '[$-en-IN]#,##0.00;[Red](#,##0.00)';
+      if (index > 2 && typeof cell.value === "number") {
+        if (headers[cell.col - 1] !== "Vehicles") cell.value = roundICAccountsMoney(cell.value);
+        cell.numFmt = headers[cell.col - 1] === "Vehicles" ? "0" : '[$-en-IN]#,##0;[Red](#,##0)';
+      }
     });
   });
   const buffer = await workbook.xlsx.writeBuffer();

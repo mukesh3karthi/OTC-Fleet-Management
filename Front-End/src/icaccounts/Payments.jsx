@@ -1,5 +1,6 @@
 import { useICAccountsToast } from "./ICAccountsToast";
 import { icAccountsApi } from "./icAccountsApi";
+import { roundICAccountsMoney } from "./icAccountsData";
 import { Fragment, useId, useState, useMemo, useEffect, useRef } from "react";
 import {
   Wallet,
@@ -17,13 +18,8 @@ import "./payments.css";
 import ICAccountsSkeleton, { ICButtonBusy, ICState } from "./ICAccountsSkeleton";
 
 const fmt = (n) =>
-  Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
-const compact = (n) =>
-  n >= 1e7
-    ? `₹${(n / 1e7).toFixed(2)} Cr`
-    : n >= 1e5
-      ? `₹${(n / 1e5).toFixed(2)} L`
-      : `₹${fmt(n)}`;
+  roundICAccountsMoney(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+const compact = (n) => `₹${fmt(n)}`;
 const monthLabel = (m) => (/\d{4}/.test(String(m)) ? String(m) : `${m} 2026`);
 export default function Payments({
   month = "Oct",
@@ -152,9 +148,9 @@ export default function Payments({
       ...rows.map((r) => [
         r.vendor,
         r.vehicles,
-        r.net,
-        r.paid,
-        r.balance,
+        roundICAccountsMoney(r.net),
+        roundICAccountsMoney(r.paid),
+        roundICAccountsMoney(r.balance),
         r.balance <= 0 ? "Paid" : r.paid > 0 ? "Partial" : "Unpaid",
       ]),
     ]

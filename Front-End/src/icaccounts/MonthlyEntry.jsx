@@ -1,5 +1,6 @@
 import { useICAccountsToast } from "./ICAccountsToast";
 import { exportMonthlyHire } from "./exportMonthlyHire";
+import { roundICAccountsMoney } from "./icAccountsData";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -20,7 +21,6 @@ import {
   Fuel,
   ClipboardCheck,
   MinusCircle,
-  CirclePlus,
   Percent,
   FileText,
   Wallet,
@@ -47,7 +47,6 @@ const editFieldIcons = {
   diesel: Fuel,
   induction: ClipboardCheck,
   otherDed: MinusCircle,
-  additional: CirclePlus,
   gstPct: Percent,
   tdsPct: Percent,
   remarks: FileText,
@@ -70,8 +69,7 @@ const editSections = [
       ["hamali", "Hamali"],
       ["diesel", "Diesel"],
       ["induction", "Induction"],
-      ["otherDed", "Other Deduction"],
-      ["additional", "Additional Charges"],
+      ["otherDed", "Other Debits"],
     ],
   },
   {
@@ -86,14 +84,13 @@ const editSections = [
 ];
 
 const fmt = (n) =>
-  Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  roundICAccountsMoney(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 const fields = [
   ["workingDays", "Working days"],
   ["bdDays", "Breakdown days"],
   ["diesel", "Diesel"],
   ["induction", "Induction"],
-  ["otherDed", "Other deduct."],
-  ["additional", "Additional (+)"],
+  ["otherDed", "Other Debits"],
   ["hamali", "Hamali"],
 ];
 const breakdownField = ["bdAmount", "Breakdown amount"];
@@ -126,13 +123,13 @@ const calculationGuide = {
   ],
   gross: [
     "Gross Amount",
-    "(Revised hire - Hamali) + Additional charges",
-    "(40,645.16 - 0) + 2,500 = 43,145.16",
+    "Revised hire - Hamali",
+    "67,742 - 1,000 = 66,742",
   ],
   gst: [
     "GST",
-    "Existing taxable base x GST % / 100 (two decimals)",
-    "43,145.16 x 18% = 7,766.13",
+    "Round(Revised hire x selected GST % / 100), before Hamali",
+    "Round(67,742 x 5 / 100) = 3,387",
   ],
   tds: [
     "TDS",
@@ -141,8 +138,8 @@ const calculationGuide = {
   ],
   net: [
     "Net payable",
-    "Gross + GST - Rounded TDS - Diesel - Induction - Other and historical deductions",
-    "43,145.16 + 7,766.13 - 863 - 5,000 = 45,048.29",
+    "Gross + GST - Rounded TDS - Diesel - Induction - Other Debits and historical deductions",
+    "66,742 + 3,387 - 1,335 - 5,000 - 500 - 4,500 = 58,794",
   ],
 };
 const results = [
@@ -259,14 +256,9 @@ function calc(r) {
       bdAmount: 0,
     };
   const hire = roundMoney((r.basic * Number(r.workingDays)) / days);
-  const gross = roundMoney(
-    hire + Number(r.additional || 0) - Number(r.hamali || 0),
-  );
-  const taxable = Math.max(
-    0,
-    gross - (r.additionalTaxable === false ? Number(r.additional || 0) : 0),
-  );
-  const gst = roundMoney((taxable * r.gstPct) / 100);
+  const gross = roundMoney(hire - Number(r.hamali || 0));
+  const taxable = Math.max(0, gross);
+  const gst = roundICAccountsMoney((hire * r.gstPct) / 100);
   const tds = Math.round((taxable * r.tdsPct) / 100);
   return {
     ...r,
@@ -352,7 +344,6 @@ const payload = (r) => ({
   workedTo: r.workedTo || null,
   hireAmount: r.basic,
   workingDays: r.workingDays,
-  additional: r.additional || 0,
   hamali: r.hamali || 0,
   diesel: r.diesel || 0,
   induction: r.induction || 0,
@@ -1417,7 +1408,7 @@ export default function MonthlyEntry({
                         : calculation === "tds"
                           ? "New financial calculations round TDS to the nearest whole rupee. Saved historical amounts are retained until financial inputs are edited. The taxable base is unchanged."
                           : ["gst"].includes(calculation)
-                            ? "Taxable amount is gross less non-taxable additional charges, with a minimum of zero. Example assumes additional charges are taxable."
+                            ? "GST uses Revised Hire before deducting Hamali and the selected GST percentage, rounded to the nearest whole rupee. Saved historical amounts are retained until financial inputs are edited."
                             : "Example uses calendar-month billing and configured tax rates."}
                     </p>
                   </div>
@@ -1426,12 +1417,12 @@ export default function MonthlyEntry({
                     Breakdown amount = monthly hire / billing cycle days x
                     breakdown days (informational only). Revised hire = monthly
                     hire / billing cycle days x working days. Gross = revised
-                    hire - Hamali + Additional charges. Hamali is deducted only
-                    once. GST and TDS use the existing taxable base, including
-                    the saved additional-charges tax setting. New TDS
-                    calculations use Math.round() to whole rupees; GST and other
-                    amounts retain two-decimal precision. Net = gross + GST -
-                    rounded TDS - Diesel - Induction - Other and historical
+                    hire - Hamali. Hamali is deducted only
+                    once. GST uses Round(revised hire x selected GST % / 100)
+                    before Hamali. TDS retains its existing calculation. New TDS
+                    calculations use Math.round() to whole rupees; other
+                    amounts retain their existing precision. Net = gross + GST -
+                    rounded TDS - Diesel - Induction - Other Debits and historical
                     deductions. Select GST according to the vendor invoice and
                     approved tax treatment.
                   </p>
@@ -1610,24 +1601,13 @@ export default function MonthlyEntry({
                           ["Breakdown Amount", draft.bdAmount],
                           ["Revised Hire", draft.hire],
                           ["Less: Hamali", Number(draft.hamali || 0)],
-                          [
-                            "Revised Hire after Hamali",
-                            roundMoney(
-                              Number(draft.hire || 0) -
-                                Number(draft.hamali || 0),
-                            ),
-                          ],
-                          [
-                            "Add: Additional Charges",
-                            Number(draft.additional || 0),
-                          ],
                           ["Gross Amount", draft.gross],
                           ["Add: GST", draft.gst],
                           ["Less: TDS", draft.tds],
                           ["Less: Diesel", Number(draft.diesel || 0)],
                           ["Less: Induction", Number(draft.induction || 0)],
                           [
-                            "Less: Other Deductions",
+                            "Less: Other Debits",
                             roundMoney(
                               deductions(draft) -
                                 Number(draft.diesel || 0) -
