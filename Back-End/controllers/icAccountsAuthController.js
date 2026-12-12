@@ -59,6 +59,6 @@ exports.session = (req, res) =>
     user: { username: req.icaSession.username, role: "icaccounts" },
   });
 exports.logout = wrap(async (req, res) => {
-  await Session.deleteOne({ _id: req.icaSession._id });
+  if (req.icaSession) await Session.deleteOne({ _id: req.icaSession._id });
   res.clearCookie(cookie, options).json({ success: true });
 });

@@ -54,6 +54,8 @@ function security(req, res, next) {
   next();
 }
 const auth = wrap(async (req, res, next) => {
+  const unauthenticated = () =>
+    req.method === "POST" && req.path === "/auth/logout" ? next() : deny(res);
   const token = (req.headers.cookie || "")
     .split(";")
     .map((x) => x.trim())
@@ -67,14 +69,14 @@ const auth = wrap(async (req, res, next) => {
       audience: "ic-accounts",
     });
   } catch {
-    return deny(res);
+    return unauthenticated();
   }
   if (
     claims.role !== "icaccounts" ||
     claims.sub !== process.env.IC_ACCOUNTS_USERNAME ||
     typeof claims.jti !== "string"
   )
-    return deny(res);
+    return unauthenticated();
   const now = new Date();
   const query = {
     sid: hash(claims.jti),
@@ -90,7 +92,7 @@ const auth = wrap(async (req, res, next) => {
         { $max: { lastActivity: now } },
         { new: true },
       );
-  if (!session) return deny(res);
+  if (!session) return unauthenticated();
   req.icaSession = session;
   next();
 });
