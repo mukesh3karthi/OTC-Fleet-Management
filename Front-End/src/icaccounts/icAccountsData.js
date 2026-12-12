@@ -48,7 +48,7 @@ export function getMonthVehicles(vehicles, month) {
   const normalize = value => String(value || "").trim().toLowerCase();
   const groups = new Map(), missing = [], rows = [];
   for (const vehicle of vehicles) {
-    const key = normalize(vehicle.vehicleNumber).replace(/\s+/g, "") || String(vehicle._id || vehicle.id || "");
+    const key = String(vehicle._id || vehicle.id || "") || normalize(vehicle.vehicleNumber).replace(/\s+/g, "");
     if (!key) { missing.push({vehicle:"Unidentified vehicle",reason:"Missing vehicle number and record identifier."}); continue; }
     const group = groups.get(key) || [];
     group.push(vehicle); groups.set(key, group);

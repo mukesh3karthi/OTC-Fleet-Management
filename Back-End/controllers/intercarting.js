@@ -36,6 +36,32 @@ const normalizeVehicleStatus = (value) => {
   return null;
 };
 
+const allocationError = async (vehicleNumber, status, vehicleInDate, vehicleOutDate, excludeId) => {
+  const previous = await Vehicle.find({
+    vehicleNumber, ...(excludeId === undefined ? {} : { id: { $ne: excludeId } }),
+  }).select("id status siteName vehicleInDate vehicleOutDate").lean();
+  const open = previous.find((vehicle) => normalizeVehicleStatus(vehicle.status) !== "Released");
+  if (open && (excludeId === undefined || status !== "Released"))
+    return { status: 409, message: "Vehicle " + vehicleNumber + " already has an open allocation at " +
+      (open.siteName || "Unassigned Site") + " (" + open.status + "). Release it before registering again." };
+  const validDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+  if ((vehicleInDate && !validDate(vehicleInDate)) || (vehicleOutDate && !validDate(vehicleOutDate)) ||
+      (vehicleInDate && vehicleOutDate && vehicleOutDate < vehicleInDate) ||
+      ((previous.length || status === "Released") && !validDate(vehicleInDate)) ||
+      (status === "Released" && !validDate(vehicleOutDate)))
+    return { status: 400, message: "Valid, non-overlapping vehicle in/out dates are required for this allocation." };
+  for (const vehicle of previous) {
+    const from = toTrimmedString(vehicle.vehicleInDate), to = toTrimmedString(vehicle.vehicleOutDate);
+    if (!validDate(from) || (to && !validDate(to)) ||
+        (normalizeVehicleStatus(vehicle.status) === "Released" && !validDate(to)))
+      return { status: 409, message: "Allocation dates for vehicle record " + vehicle.id + " must be confirmed before reallocation." };
+    if (vehicleInDate <= (to || "9999-12-31") && from <= (vehicleOutDate || "9999-12-31"))
+      return { status: 409, message: "Allocation dates overlap vehicle record " + vehicle.id + " at " + (vehicle.siteName || "Unassigned Site") + "." };
+  }
+  return null;
+};
+
 const registrationStringFields = [
   "vehicleModel",
   "vendorContact",
@@ -256,26 +282,14 @@ const addVehicle = async (req, res) => {
       });
     }
 
-    const duplicateVehicle = await Vehicle.findOne({
-      vehicleNumber,
-    });
-
-    if (duplicateVehicle) {
-      return res.status(409).json({
-        success: false,
-        message: "Intercarting vehicle number already exists.",
-      });
-    }
-
-    const lastVehicle = await Vehicle.findOne()
-      .sort({
-        id: -1,
-      })
-      .select("id")
-      .lean();
-
-    const nextId = lastVehicle ? Number(lastVehicle.id) + 1 : 1;
-
+    for (let attempt = 0; attempt < 5; attempt++) {
+      // Choose the candidate before validation; a unique ID collision retries both checks.
+      const lastVehicle = await Vehicle.findOne().sort({ id: -1 }).select("id").lean();
+      const nextId = lastVehicle ? Number(lastVehicle.id) + 1 : 1;
+      const conflict = await allocationError(vehicleNumber, normalizedStatus,
+        toTrimmedString(req.body.vehicleInDate), toTrimmedString(req.body.vehicleOutDate));
+      if (conflict) return res.status(conflict.status).json({ success: false, message: conflict.message });
+      try {
     const newVehicle = await Vehicle.create({
       id: nextId,
 
@@ -323,6 +337,16 @@ const addVehicle = async (req, res) => {
       message: "Intercarting vehicle added successfully.",
       vehicle: newVehicle,
     });
+      } catch (error) {
+        if (error?.code === 11000 && (error.keyPattern?.id || error.keyValue?.id) && attempt < 4) continue;
+        if (error?.code === 11000 && error.keyPattern?.vehicleNumber) {
+          const conflict = await allocationError(vehicleNumber, normalizedStatus,
+            toTrimmedString(req.body.vehicleInDate), toTrimmedString(req.body.vehicleOutDate));
+          if (conflict) return res.status(conflict.status).json({ success: false, message: conflict.message });
+        }
+        throw error;
+      }
+    }
   } catch (error) {
     console.error("Add vehicle error:", error);
 
@@ -333,7 +357,7 @@ const addVehicle = async (req, res) => {
     if (error?.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "Vehicle number or vehicle ID already exists.",
+        message: "Another registration was saved concurrently. Refresh and retry; only one open allocation is allowed per vehicle.",
       });
     }
 
@@ -402,19 +426,10 @@ const updateVehicle = async (req, res) => {
       });
     }
 
-    const duplicateVehicle = await Vehicle.findOne({
-      vehicleNumber,
-      id: {
-        $ne: vehicleId,
-      },
-    });
-
-    if (duplicateVehicle) {
-      return res.status(409).json({
-        success: false,
-        message: "Vehicle number already exists.",
-      });
-    }
+    const conflict = await allocationError(vehicleNumber, normalizedStatus,
+      toTrimmedString(req.body.vehicleInDate, currentVehicle.vehicleInDate),
+      toTrimmedString(req.body.vehicleOutDate, currentVehicle.vehicleOutDate), vehicleId);
+    if (conflict) return res.status(conflict.status).json({ success: false, message: conflict.message });
 
     const updatedData = {
       vehicleNumber,

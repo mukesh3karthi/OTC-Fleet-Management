@@ -829,8 +829,33 @@ const Vehicledetails = () => {
 
   const normalizedSearch = search.trim().toLowerCase();
 
+  const orderedVehicles = useMemo(() => {
+    const sites = new Map();
+    vehicles.forEach((vehicle) => {
+      const site = String(vehicle.siteName || "").trim().toLowerCase();
+      const type = String(vehicle.vehicleType || "").trim().toLowerCase();
+      if (!sites.has(site)) sites.set(site, new Map());
+      const types = sites.get(site);
+      if (!types.has(type)) types.set(type, []);
+      types.get(type).push(vehicle);
+    });
+    return Array.from(sites.values()).flatMap((types) => {
+      const groups = new Map();
+      types.forEach((records, type) => {
+        const numbered = type.match(/^(.*?)(\d+)$/);
+        const group = numbered ? "numbered:" + numbered[1].trim() : "type:" + type;
+        if (!groups.has(group)) groups.set(group, []);
+        groups.get(group).push([type, records]);
+      });
+      return Array.from(groups.values()).flatMap((group) =>
+        group.sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }))
+          .flatMap(([, records]) => records),
+      );
+    });
+  }, [vehicles]);
+
   const filteredVehicles = useMemo(() => {
-    return vehicles.filter((vehicle) => {
+    return orderedVehicles.filter((vehicle) => {
       // Released vehicles remain saved, but are hidden from the Asset List.
       const vehicleStatus = getVehicleStatus(vehicle);
       if (vehicleStatus === "Released") return false;
@@ -860,7 +885,7 @@ const Vehicledetails = () => {
 
       return matchesSearch && matchesStatus;
     });
-  }, [vehicles, normalizedSearch, status]);
+  }, [orderedVehicles, normalizedSearch, status]);
 
   // Vehicles released in the current calendar month only.
   // Count resets automatically when the month changes.

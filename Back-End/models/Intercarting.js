@@ -32,8 +32,6 @@ const vehicleSchema = new mongoose.Schema(
       required: true,
       trim: true,
       uppercase: true,
-      unique: true,
-      index: true,
     },
     status: {
       type: String,
@@ -83,6 +81,11 @@ const vehicleSchema = new mongoose.Schema(
     toObject: { virtuals: true },
   },
 );
+vehicleSchema.index({ vehicleNumber: 1 }, {
+  name: "vehicleNumber_open_allocation_unique",
+  unique: true,
+  partialFilterExpression: { status: { $in: ["Active", "Maintenance", "Under Induction"] } },
+});
 vehicleSchema.pre("validate", function () {
   if (this.vehicleNumber)
     this.vehicleNumber = String(this.vehicleNumber)
