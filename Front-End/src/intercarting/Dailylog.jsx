@@ -235,11 +235,17 @@ const getMonthlyKmForDate = (vehicle, dateValue) => {
     return total + Number(km || 0);
   }, 0);
 };
-const getVehicleForSelectedDate = (vehicle, dateValue) => {
+const getVehicleForSelectedDate = (vehicle, dateValue, issues = []) => {
   const dailyKmLogs = normalizeDailyKmLogs(vehicle);
   const dailyLoadIdleLogs = normalizeDailyLoadIdleLogs(vehicle);
   const selectedDateKey = String(dateValue || "").slice(0, 10);
   const lastSavedDate = String(vehicle?.dailyLogDate || "").slice(0, 10);
+  const openIssues = issues.filter((issue) =>
+    String(issue.vehicleId) === String(vehicle.id) &&
+    issue.status === "Open" && issue.date <= selectedDateKey,
+  );
+  const maintenance = openIssues.find((issue) => issue.type === "Maintenance");
+  const absence = openIssues.find((issue) => issue.type === "Absent");
   const hasSelectedDateLog = Object.prototype.hasOwnProperty.call(
     dailyKmLogs,
     selectedDateKey,
@@ -309,6 +315,8 @@ const getVehicleForSelectedDate = (vehicle, dateValue) => {
     dailyLoadIdleLogs,
     monthlyOpenKmLogs,
     hasMonthOpenKm,
+    ...(maintenance ? { vehicleStatus: "Under Maintenance", maintenanceRemarks: maintenance.observation } : {}),
+    ...(absence ? { attendance: "Absent", absentRemarks: absence.observation } : {}),
   };
 };
 const isVehicleAvailableOnDate = (vehicle, selectedDate) => {
@@ -660,6 +668,7 @@ const BulkEditRow = React.memo(function BulkEditRow({
 const Dailylog = () => {
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
+  const [issueHistory, setIssueHistory] = useState([]);
   const [selectedSite, setSelectedSite] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -783,9 +792,9 @@ const Dailylog = () => {
   const vehiclesForSelectedDate = useMemo(
     () =>
       vehicles.map((vehicle) =>
-        getVehicleForSelectedDate(vehicle, selectedDate),
+        getVehicleForSelectedDate(vehicle, selectedDate, issueHistory),
       ),
-    [vehicles, selectedDate],
+    [vehicles, selectedDate, issueHistory],
   );
   const filteredVehicles = useMemo(() => {
     const search = normalizeText(searchTerm);
@@ -1332,6 +1341,7 @@ const Dailylog = () => {
         if (!Array.isArray(data?.issues))
           throw new Error("Invalid issue history");
         issueCache.current = data.issues;
+        setIssueHistory(data.issues);
         return data.issues;
       })
       .finally(() => {
@@ -1395,8 +1405,7 @@ const Dailylog = () => {
           (i) =>
             String(i.vehicleId) === String(vehicle.id) &&
             i.status === "Open" &&
-            i.date <= selectedDate &&
-            (i.type === "Absent" || i.lastDate <= selectedDate),
+            i.date <= selectedDate,
         ),
         _closures: {},
         _dailyKmLogs: normalizeDailyKmLogs(vehicle),
@@ -1757,6 +1766,7 @@ const Dailylog = () => {
           return updatedVehicle || vehicle;
         }),
       );
+      await fetchIssues().catch(() => {});
       if (response.data?.skippedCount > 0) {
         setBulkError(
           "Some rows were not saved: " +

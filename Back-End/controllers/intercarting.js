@@ -348,6 +348,15 @@ const addVehicle = async (req, res) => {
    UPDATE VEHICLE
 ========================================= */
 
+// Match the issue state read from the database, including legacy missing fields.
+const issueSnapshot = (vehicle) => Object.fromEntries([
+  "updatedAt", "dailyLogDate", "vehicleStatus", "attendance",
+  "dailyAttendanceLogs", "dailyVehicleStatusLogs",
+  "dailyAbsentRemarksLogs", "dailyMaintenanceRemarksLogs", "closedIssues",
+].map((field) => [
+  field, vehicle.$isDefault(field) ? { $exists: false } : vehicle[field],
+]));
+
 const updateVehicle = async (req, res) => {
   try {
     const vehicleId = Number(req.params.id);
@@ -370,7 +379,9 @@ const updateVehicle = async (req, res) => {
       });
     }
 
-    const normalizedStatus = normalizeVehicleStatus(
+    const normalizedStatus = issueRows(currentVehicle).some(
+      (issue) => issue.type === "Maintenance" && issue.status === "Open",
+    ) ? "Maintenance" : normalizeVehicleStatus(
       req.body.status ?? currentVehicle.status,
     );
     if (!normalizedStatus) {
@@ -484,6 +495,7 @@ const updateVehicle = async (req, res) => {
     const updatedVehicle = await Vehicle.findOneAndUpdate(
       {
         id: vehicleId,
+        ...issueSnapshot(currentVehicle),
       },
       {
         $set: updatedData,
@@ -494,6 +506,9 @@ const updateVehicle = async (req, res) => {
       },
     );
 
+    if (!updatedVehicle) return res.status(409).json({
+      success: false, message: "Vehicle changed during save. Refresh before retrying.",
+    });
     return res.status(200).json({
       success: true,
       message: "Intercarting vehicle updated successfully.",
@@ -587,8 +602,7 @@ const bulkUpdateDailyLog = async (req, res) => {
     for (const row of incomingRows) {
       const status = normalizeVehicleStatus(row.vehicleStatus);
       if (
-        !status ||
-        (status === "Maintenance" && !toTrimmedString(row.maintenanceRemarks))
+        !status
       ) {
         return res.status(400).json({
           success: false,
@@ -596,8 +610,7 @@ const bulkUpdateDailyLog = async (req, res) => {
         });
       }
       if (
-        !["Present", "Absent"].includes(row.attendance) ||
-        (row.attendance === "Absent" && !toTrimmedString(row.absentRemarks))
+        !["Present", "Absent"].includes(row.attendance)
       ) {
         return res.status(400).json({
           success: false,
@@ -614,15 +627,36 @@ const bulkUpdateDailyLog = async (req, res) => {
       )) return res.status(400).json({
         success: false, message: `Attendance must remain Present on the recorded absence closing date for ${vehicle.vehicleNumber}.`,
       });
-      const open = issueRows(vehicle).filter(
+      const lifecycle = issueRows(vehicle);
+      if (lifecycle.some((issue) => issue.status === "Open" && issue.date > selectedDate &&
+        (issue.type === "Absent" ? row.attendance === "Absent" :
+          normalizeVehicleStatus(row.vehicleStatus) === "Maintenance")))
+        return res.status(409).json({
+          success: false, message: "An issue is already open with a later opening date. Refresh before retrying.",
+        });
+      const open = lifecycle.filter(
         (i) =>
           i.status === "Open" &&
-          i.date <= selectedDate &&
-          (i.type === "Absent" || i.lastDate <= selectedDate),
+          i.date <= selectedDate,
       );
       const closures = Array.isArray(row.issueClosures)
         ? row.issueClosures
         : [];
+      for (const issue of open) {
+        if (closures.some((c) => c.key === issue.key)) continue;
+        if (issue.type === "Absent") {
+          row.attendance = "Absent";
+          row.absentRemarks = issue.observation;
+        } else {
+          row.vehicleStatus = "Under Maintenance";
+          row.maintenanceRemarks = issue.observation;
+        }
+      }
+      if ((normalizeVehicleStatus(row.vehicleStatus) === "Maintenance" && !toTrimmedString(row.maintenanceRemarks)) ||
+          (row.attendance === "Absent" && !toTrimmedString(row.absentRemarks)))
+        return res.status(400).json({
+          success: false, message: "Opening remarks required for vehicle " + row.id + ".",
+        });
       const records = [];
       for (const type of ["Absent", "Maintenance"]) {
         const ending =
@@ -634,6 +668,10 @@ const bulkUpdateDailyLog = async (req, res) => {
           .sort((a, b) => b.date.localeCompare(a.date))[0];
         if (!ending || !issue) continue;
         const supplied = closures.find((c) => c.key === issue.key);
+        if (type === "Maintenance" && issue.lastDate > selectedDate)
+          return res.status(400).json({
+            success: false, message: "Closing date cannot precede the last recorded issue date.",
+          });
         const remarks =
           typeof supplied?.remarks === "string" ? supplied.remarks.trim() : "";
         if (!remarks || remarks.length > 2000)
@@ -665,7 +703,7 @@ const bulkUpdateDailyLog = async (req, res) => {
         });
       closurePlans.set(Number(row.id), {
         records,
-        updatedAt: vehicle.updatedAt,
+        ...issueSnapshot(vehicle),
       });
     }
     const monthKey = selectedDate.slice(0, 7);
@@ -736,6 +774,8 @@ const bulkUpdateDailyLog = async (req, res) => {
         0,
         10,
       );
+      if (legacyDate && !dailyVehicleStatusLogs[legacyDate])
+        dailyVehicleStatusLogs[legacyDate] = existingVehicle.vehicleStatus;
       const legacyMonth = legacyDate.slice(0, 7);
       if (
         legacyMonth &&
@@ -884,12 +924,16 @@ const bulkUpdateDailyLog = async (req, res) => {
       }
 
       const plan = closurePlans.get(vehicleId);
+      if (!plan) return res.status(409).json({
+        success: false, message: "Vehicle changed during save. Refresh before retrying.",
+      });
+      const { records, ...snapshot } = plan;
       const updatedVehicle = await Vehicle.findOneAndUpdate(
-        { id: vehicleId, ...(plan ? { updatedAt: plan.updatedAt } : {}) },
+        { id: vehicleId, ...snapshot },
         {
           $set: updateData,
-          ...(plan?.records.length
-            ? { $push: { closedIssues: { $each: plan.records } } }
+          ...(records?.length
+            ? { $push: { closedIssues: { $each: records } } }
             : {}),
         },
         {
@@ -960,8 +1004,8 @@ const issueRows = (vehicle) => {
         type === "Absent" ? vehicle.attendance : vehicle.vehicleStatus;
     let current = null;
     for (const date of Object.keys(logs).filter(isValidDateKey).sort()) {
-      if (type === "Absent" && current && closed.some((x) =>
-        x.type === "Absent" && current.lastDate < x.closingDate && x.closingDate <= date
+      if (current && closed.some((x) =>
+        x.type === type && current.lastDate < x.closingDate && x.closingDate <= date
       )) current = null;
       if (
         closed.some(
@@ -978,7 +1022,8 @@ const issueRows = (vehicle) => {
           ? toLowercaseString(logs[date]) === "absent"
           : normalizeVehicleStatus(logs[date]) === "Maintenance";
       if (!active) {
-        current = null;
+        if (closed.some((x) => x.type === type && x.closingDate === date))
+          current = null;
         continue;
       }
       if (!current) {
@@ -1052,7 +1097,9 @@ const closeIssue = async (req, res) => {
         message: "Closing date cannot precede the last recorded issue date.",
       });
     const updated = await Vehicle.findOneAndUpdate(
-      { id, updatedAt: vehicle.updatedAt, "closedIssues.key": { $ne: key } },
+      {
+        id, ...issueSnapshot(vehicle), "closedIssues.key": { $ne: key },
+      },
       {
         $push: {
           closedIssues: { ...issue, closingDate, remarks, status: "Closed" },
@@ -1064,9 +1111,12 @@ const closeIssue = async (req, res) => {
             issue.type === "Absent" ? "Present" : "Active",
           ...(issue.type === "Absent" ? {
             [`dailyAbsentRemarksLogs.${closingDate}`]: "",
-            ...(closingDate === String(vehicle.dailyLogDate || "").slice(0, 10)
+            ...(closingDate >= String(vehicle.dailyLogDate || "").slice(0, 10)
               ? { attendance: "Present" } : {}),
-          } : {}),
+          } : {
+            ...(closingDate >= String(vehicle.dailyLogDate || "").slice(0, 10)
+              ? { status: "Active", vehicleStatus: "Active", activeStatus: true } : {}),
+          }),
         },
       },
       { new: true, runValidators: true },
