@@ -374,7 +374,7 @@ const addVehicle = async (req, res) => {
 
 // Match the issue state read from the database, including legacy missing fields.
 const issueSnapshot = (vehicle) => Object.fromEntries([
-  "updatedAt", "dailyLogDate", "vehicleStatus", "attendance",
+  "updatedAt", "dailyLogDate", "vehicleStatus", "attendance", "status", "vehicleOutDate",
   "dailyAttendanceLogs", "dailyVehicleStatusLogs",
   "dailyAbsentRemarksLogs", "dailyMaintenanceRemarksLogs", "closedIssues",
 ].map((field) => [
@@ -403,7 +403,8 @@ const updateVehicle = async (req, res) => {
       });
     }
 
-    const normalizedStatus = issueRows(currentVehicle).some(
+    const normalizedStatus = normalizeVehicleStatus(req.body.status ?? currentVehicle.status) === "Released"
+      ? "Released" : issueRows(currentVehicle).some(
       (issue) => issue.type === "Maintenance" && issue.status === "Open",
     ) ? "Maintenance" : normalizeVehicleStatus(
       req.body.status ?? currentVehicle.status,
@@ -507,13 +508,17 @@ const updateVehicle = async (req, res) => {
       activeStatus: normalizedStatus === "Active",
     };
 
+    const releaseClosures = normalizedStatus === "Released"
+      ? releasedIssueClosures(currentVehicle, updatedData.vehicleOutDate) : [];
+    if (normalizedStatus === "Released") updatedData.vehicleStatus = "Released";
     const updatedVehicle = await Vehicle.findOneAndUpdate(
       {
-        id: vehicleId,
+        _id: currentVehicle._id, id: vehicleId,
         ...issueSnapshot(currentVehicle),
       },
       {
         $set: updatedData,
+        ...(releaseClosures.length ? { $push: { closedIssues: { $each: releaseClosures } } } : {}),
       },
       {
         new: true,
@@ -531,6 +536,7 @@ const updateVehicle = async (req, res) => {
     });
   } catch (error) {
     console.error("Update vehicle error:", error);
+    if (error.releaseClosure) return res.status(409).json({ success: false, message: error.message });
 
     if (error?.name === "ValidationError") {
       return res.status(400).json({ success: false, message: error.message });
@@ -637,8 +643,20 @@ const bulkUpdateDailyLog = async (req, res) => {
     for (const row of incomingRows) {
       const vehicle = await Vehicle.findOne({ id: Number(row.id) });
       if (!vehicle) continue;
+      const alreadyReleased = normalizeVehicleStatus(vehicle.status) === "Released";
+      if (alreadyReleased && (!isValidDateKey(vehicle.vehicleOutDate) || selectedDate > vehicle.vehicleOutDate))
+        return res.status(409).json({ success: false, message: "Daily logs cannot reopen a released allocation or extend past its out date." });
+      if (normalizeVehicleStatus(row.vehicleStatus) === "Released") {
+        const releaseDate = toTrimmedString(row.vehicleOutDate || vehicle.vehicleOutDate || selectedDate);
+        const conflict = await allocationError(vehicle.vehicleNumber, "Released", vehicle.vehicleInDate, releaseDate, vehicle.id);
+        if (conflict) return res.status(conflict.status).json({ success: false, message: conflict.message });
+        const records = releasedIssueClosures(vehicle, releaseDate);
+        closurePlans.set(Number(row.id), { records, releaseDate, ...issueSnapshot(vehicle) });
+        continue;
+      }
       if (row.attendance === "Absent" && (vehicle.closedIssues || []).some(
-        (i) => i.type === "Absent" && i.closingDate === selectedDate
+        (i) => i.type === "Absent" && i.closingDate === selectedDate &&
+          !(alreadyReleased && i.remarks === "Vehicle Released")
       )) return res.status(400).json({
         success: false, message: `Attendance must remain Present on the recorded absence closing date for ${vehicle.vehicleNumber}.`,
       });
@@ -942,9 +960,25 @@ const bulkUpdateDailyLog = async (req, res) => {
       if (!plan) return res.status(409).json({
         success: false, message: "Vehicle changed during save. Refresh before retrying.",
       });
-      const { records, ...snapshot } = plan;
+      const { records: plannedRecords, releaseDate, ...snapshot } = plan;
+      let records = plannedRecords;
+      if (releaseDate) {
+        updateData.status = "Released";
+        updateData.vehicleStatus = "Released";
+        updateData.activeStatus = false;
+        updateData.vehicleOutDate = releaseDate;
+        const projected = { ...existingVehicle.toObject(), ...updateData,
+          closedIssues: [...existingVehicle.closedIssues, ...records] };
+        records = [...records, ...releasedIssueClosures(projected, releaseDate)];
+      } else if (normalizeVehicleStatus(existingVehicle.status) === "Released") {
+        updateData.status = "Released";
+        updateData.vehicleStatus = "Released";
+        updateData.activeStatus = false;
+        if (issueRows({ ...existingVehicle.toObject(), ...updateData }).some((issue) => issue.status === "Open"))
+          return res.status(409).json({ success: false, message: "Historical edits cannot reopen issues on a released allocation." });
+      }
       const updatedVehicle = await Vehicle.findOneAndUpdate(
-        { id: vehicleId, ...snapshot },
+        { _id: existingVehicle._id, id: vehicleId, ...snapshot },
         {
           $set: updateData,
           ...(records?.length
@@ -985,6 +1019,7 @@ const bulkUpdateDailyLog = async (req, res) => {
     });
   } catch (error) {
     console.error("Bulk daily-log update error:", error);
+    if (error.releaseClosure) return res.status(409).json({ success: false, message: error.message });
 
     if (error?.code === 11000) {
       return res.status(409).json({
@@ -1003,7 +1038,7 @@ const bulkUpdateDailyLog = async (req, res) => {
 // Reconstruct historical issue episodes from the existing daily logs.
 const issueRows = (vehicle) => {
   const closed = (vehicle.closedIssues || []).map((x) => ({
-    ...x.toObject(),
+    ...(typeof x.toObject === "function" ? x.toObject() : x),
     status: "Closed",
   }));
   const result = [...closed];
@@ -1019,6 +1054,8 @@ const issueRows = (vehicle) => {
         type === "Absent" ? vehicle.attendance : vehicle.vehicleStatus;
     let current = null;
     for (const date of Object.keys(logs).filter(isValidDateKey).sort()) {
+      if (normalizeVehicleStatus(vehicle.status) === "Released" &&
+          closed.some((issue) => issue.type === type && issue.remarks === "Vehicle Released" && date >= issue.closingDate)) { current = null; continue; }
       if (current && closed.some((x) =>
         x.type === type && current.lastDate < x.closingDate && x.closingDate <= date
       )) current = null;
@@ -1067,6 +1104,15 @@ const issueRows = (vehicle) => {
   }
   return result;
 };
+const releasedIssueClosures = (vehicle, closingDate) => {
+  const open = issueRows(vehicle).filter((issue) => issue.status === "Open");
+  if (!vehicle._id || !isValidNumericId(vehicle.id) || !isValidDateKey(closingDate) ||
+      !Number.isFinite(Date.parse(closingDate)) || new Date(closingDate).toISOString().slice(0, 10) !== closingDate ||
+      open.some((issue) => issue.vehicleId !== vehicle.id || issue.date > closingDate || issue.lastDate > closingDate))
+    throw Object.assign(new Error("Confirm the allocation reference and an out date on or after the last open issue date before release."), { releaseClosure: true });
+  return open.map((issue) => ({ ...issue, status: "Closed", closingDate, remarks: "Vehicle Released" }));
+};
+
 const getIssueReport = async (req, res) => {
   try {
     const vehicles = await Vehicle.find();

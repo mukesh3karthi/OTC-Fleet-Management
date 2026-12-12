@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, Outlet } from "react-router-dom";
 import Login from "./Loginpage/Login";
 import ICAccountsToastProvider from "./icaccounts/ICAccountsToast";
 import Dashboard from "./component/Dashboard";
+import { hrGroups, accessPages } from "./administration/administrationAccess";
+import { AdministrationProvider, AdministrationGate, HumanResourcesLayout, AdministrationPlaceholder } from "./administration/Administration";
 
 import ProtectedRoute from "./Protectedroute/MainloginProtectedRoute";
 import Intercartingprotected from "./Protectedroute/IntercartingProtectedRoute";
@@ -64,6 +66,7 @@ const Monthlylog = lazy(() => import("./intercarting/Monthlylog"));
 
 function App() {
   return (
+    <AdministrationProvider>
     <ICAccountsToastProvider>
     <Suspense
       fallback={
@@ -434,11 +437,32 @@ function App() {
           />
         </Route>
 
+        {/* Step 01 administration: independent module guards, existing main login. */}
+        <Route path="/human-resources" element={
+          <ProtectedRoute><AdministrationGate module="humanResources"><HumanResourcesLayout /></AdministrationGate></ProtectedRoute>
+        }>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          {hrGroups.flatMap(group => group.pages.map(([path, title]) =>
+            <Route key={path} path={path} element={<AdministrationPlaceholder title={title} section={"Human Resources / " + group.title} />} />
+          ))}
+          <Route path="*" element={<Navigate to="/human-resources/dashboard" replace />} />
+        </Route>
+        <Route path="/access-management" element={
+          <ProtectedRoute><AdministrationGate module="accessManagement"><Dashboard /></AdministrationGate></ProtectedRoute>
+        }>
+          <Route index element={<Navigate to="employee-login" replace />} />
+          {accessPages.map(([path, title]) =>
+            <Route key={path} path={path} element={<AdministrationPlaceholder title={title} section="Access Management" />} />
+          )}
+          <Route path="*" element={<Navigate to="/access-management/employee-login" replace />} />
+        </Route>
+
         {/* FALLBACK ROUTE */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>
     </ICAccountsToastProvider>
+    </AdministrationProvider>
   );
 }
 

@@ -75,4 +75,19 @@ const verifyAdminSession = (req, res) => {
   }
 };
 
-module.exports = { login, loginTracking, verifyAdminSession };
+// Step 01: read-only administration access, after existing tripAccess verification.
+const getAdministrationAccess = (req, res) => {
+  res.set("Cache-Control", "no-store, private");
+  if (req.user?.role !== "admin")
+    return res.status(403).json({ success: false, message: "Administrator access required." });
+  const token = /^Bearer\s+(\S+)$/i.exec(req.get("authorization") || "")?.[1];
+  const expiresAt = jwt.decode(token)?.exp * 1000;
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now())
+    return res.status(401).json({ success: false, message: "Session expired or invalid." });
+  return res.json({
+    success: true, user: { username: req.user.username, role: "admin" }, expiresAt,
+    permissions: { humanResources: true, accessManagement: true },
+  });
+};
+
+module.exports = { login, loginTracking, verifyAdminSession, getAdministrationAccess };

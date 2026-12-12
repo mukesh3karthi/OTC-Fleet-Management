@@ -28,6 +28,7 @@ import Trackinglogin from "../Loginpage/Trackinglogin";
 import AssetsLogin from "../Loginpage/Assetslogin";
 
 import "../css/sidebar.css";
+import { AdministrationNavigation } from "../administration/Administration";
 
 /* ==========================================
    LOGOUT CONFIRMATION POPUP
@@ -984,6 +985,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
               {renderMenuItems(liveMenu)}
             </div>
           </div>
+          <AdministrationNavigation collapsed={collapsed} setCollapsed={setCollapsed} />
         </nav>
 
         {/* LOGOUT BUTTON */}

@@ -1,0 +1,62 @@
+.administration-menu-group > .sidebar-link {
+  font: inherit;
+  text-align: left;
+}
+
+.administration-chevron {
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.administration-chevron.expanded {
+  transform: rotate(180deg);
+}
+
+.sidebar.collapsed .administration-chevron {
+  display: none;
+}
+
+.administration-placeholder {
+  max-width: 1100px;
+  margin: 12px auto;
+}
+
+.administration-placeholder .administration-section-label {
+  margin-bottom: 8px;
+  color: #567c9c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.administration-back {
+  display: inline-block;
+  margin-top: 18px;
+  color: #087f77;
+}
+
+.administration-hr-shell .dashboard-main-content {
+  width: calc(100% - 260px);
+  margin-left: 260px;
+}
+
+.administration-hr-shell .dashboard-main-content.sidebar-collapsed {
+  width: calc(100% - 72px);
+  margin-left: 72px;
+}
+
+@media (max-width: 560px) {
+  .administration-hr-shell .dashboard-main-content,
+  .administration-hr-shell .dashboard-main-content.sidebar-collapsed {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .administration-chevron { transition: none; }
+}

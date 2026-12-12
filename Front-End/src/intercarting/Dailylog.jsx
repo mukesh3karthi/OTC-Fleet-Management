@@ -1533,7 +1533,8 @@ const Dailylog = () => {
               ] = "";
             }
           }
-          if (type && ending && issue) {
+          if (field === "vehicleStatus" && value === "Released") updatedRow._closures = {};
+          if (type && ending && issue && value !== "Released") {
             updatedRow._closures = {
               ...row._closures,
               [type]: row._closures[type] || { key: issue.key, remarks: "" },
