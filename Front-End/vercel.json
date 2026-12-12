@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/ic-accounts/:path*",
+      "destination": "https://otc-fleet-management.onrender.com/api/ic-accounts/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -1,7 +1,7 @@
 ﻿import axios from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 export const icAccountsApi = axios.create({
-  baseURL: (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "") + "/api/ic-accounts",
+  baseURL: import.meta.env.PROD ? "/api/ic-accounts" : (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "") + "/api/ic-accounts",
   withCredentials: true, timeout: 15000,
   headers: { "X-IC-Accounts": "1", "Content-Type": "application/json" },
 });
