@@ -994,9 +994,21 @@ export default function MonthlyEntry({
                               : undefined
                           }
                           defaultValue={r[k] ?? ""}
+                          onFocus={(e) => {
+                            if (k !== "workingDays" && e.target.value !== "" && Number(e.target.value) === 0) {
+                              e.target.dataset.clearedZero = "true";
+                              e.target.value = "";
+                            }
+                          }}
                           onBlur={(e) => {
+                            if (e.target.dataset.clearedZero === "true" && e.target.value === "") {
+                              delete e.target.dataset.clearedZero;
+                              e.target.value = "0";
+                              return;
+                            }
+                            delete e.target.dataset.clearedZero;
                             const next = edit(r, k, e.target.value);
-                            e.target.value = next[k] ?? "";
+                            e.target.value = next[k] ?? (k === "workingDays" ? "" : "0");
                             update((rs) =>
                               rs.map((x) => (x.id === r.id ? next : x)),
                             );

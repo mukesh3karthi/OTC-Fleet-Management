@@ -148,6 +148,8 @@ export default function ICAccountsGate({ children }) {
       }
     };
     const documentNavigation = event => {
+      // A file download keeps this document open; it is not an Accounts exit.
+      if (event.downloadRequest != null) return;
       if (!event.destination.sameDocument && event.navigationType !== "reload") {
         conceal();
         endICAccountsSession().catch(() => {});

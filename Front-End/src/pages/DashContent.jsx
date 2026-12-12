@@ -761,11 +761,6 @@ const DashContent = () => {
             Reliable transportation solutions powered by experienced teams, efficient operations and
             technology-driven fleet management.
           </p>
-          <div className="hero-mini-stats">
-            <div><strong>{combinedFleet.length}</strong><span>Vehicles</span></div>
-            <div><strong>{statistics.inTransit}</strong><span>In Transit</span></div>
-            <div><strong>{statistics.available}</strong><span>Available</span></div>
-          </div>
         </div>
         <div
           className="hero-visual"
