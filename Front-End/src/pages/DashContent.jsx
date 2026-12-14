@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
+import { useContext } from "react";
+import { EmployeeAccessContext } from "../administration/administrationAccess";
+import { employeeFetch, employeeApiBase, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import OrderManagement from "./OrderManagement";
+import { WorkspaceLoader } from "../icaccounts/ICAccountsSkeleton";
 import {
   FaTruck,
   FaExchangeAlt,
@@ -166,6 +171,12 @@ const apiDownloadVehicleDocument = (fileName) => {
 };
 /* ---- combined fetch: pulls all 3 sources, reports per-source errors ---- */
 const fetchAllFleetData = async () => {
+  if (getVerifiedEmployee()) {
+    const response = await employeeFetch(employeeApiBase + "/key-account/dashboard/orders");
+    const payload = await response.json();
+    if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to load dashboard.");
+    return { vehicles: [], ownVehicles: [], trips: payload.data, errors: {} };
+  }
   const [vehiclesRes, ownRes, tripsRes] = await Promise.allSettled([
     api.get(VEHICLES_URL),
     api.get(OWNVEHICLES_URL),
@@ -302,6 +313,9 @@ const NEW_JOINERS = [
 ];
 
 const DashContent = () => {
+  const employee = useContext(EmployeeAccessContext);
+  const employeeId = employee?.id;
+  const fetchSerial = useRef(0);
   const [vehicles, setVehicles] = useState([]);
   const [ownVehicles, setOwnVehicles] = useState([]);
   const [trips, setTrips] = useState([]);
@@ -344,6 +358,8 @@ const DashContent = () => {
     FETCH ALL DATA SOURCES
     ======================================================= */
   const fetchAll = useCallback(async (isRefresh = false) => {
+    const request = ++fetchSerial.current;
+    const employeeMode = Boolean(employeeId);
     try {
       isRefresh ? setRefreshing(true) : setLoading(true);
       // fetchAllFleetData logs every request/response/error to the
@@ -351,6 +367,7 @@ const DashContent = () => {
       // so you can see exactly what each of the 3 endpoints returned.
       const { vehicles: vehicleData, ownVehicles: ownDataRaw, trips: tripData, errors } =
         await fetchAllFleetData();
+      if (request !== fetchSerial.current) return;
       const ownData = ownDataRaw.map((v) => ({ ...v, __isOwnFleet: true }));
       setVehicles(vehicleData);
       setOwnVehicles(ownData);
@@ -362,7 +379,7 @@ const DashContent = () => {
         setError(
           `Some data failed to load (${messages}). Check the browser console for [API ERROR] details, and confirm the backend is reachable at ${API_BASE}.`
         );
-      } else if (vehicleData.length === 0 && ownData.length === 0 && tripData.length === 0) {
+      } else if (!employeeMode && vehicleData.length === 0 && ownData.length === 0 && tripData.length === 0) {
         setError(
           `Connected, but all three endpoints returned no records. Check the console for the raw [API RESPONSE] payloads to confirm the data shape.`
         );
@@ -371,12 +388,13 @@ const DashContent = () => {
       }
     } catch (err) {
       console.error("Dashboard API error:", err);
-      setError(`Unable to load vehicle information. Please confirm the backend is running at ${API_BASE}.`);
+      if (request !== fetchSerial.current) return;
+      setError(employeeMode ? (err.message || "Unable to load dashboard. Please retry.") : `Unable to load vehicle information. Please confirm the backend is running at ${API_BASE}.`);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [employeeId]);
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
@@ -705,11 +723,7 @@ const DashContent = () => {
     ======================================================= */
   if (loading) {
     return (
-      <div className="dashboard-loading">
-        <div className="loading-spinner"></div>
-        <h3>Loading Dashboard</h3>
-        <p>Fetching the latest fleet information...</p>
-      </div>
+      <WorkspaceLoader message="Loading dashboard..." variant="dashboard" />
     );
   }
   /* =======================================================
@@ -751,6 +765,7 @@ const DashContent = () => {
           <button onClick={() => fetchAll()}>Retry</button>
         </div>
       )}
+      {employee && !error && <OrderManagement providedOrders={trips} onRefresh={() => fetchAll(true)} />}
       {/* HERO */}
       <section className="dashboard-hero" aria-label="OTC Groups fleet overview">
         <div className="hero-content">

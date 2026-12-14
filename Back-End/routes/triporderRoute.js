@@ -100,7 +100,16 @@ const {
   updateRouteLocations,
 
   deleteTrip,
-} = require("../controllers/triporderController");
+} = new Proxy(require("../controllers/triporderController"), {
+  get(target, name) {
+    if (typeof target[name] !== "function") return target[name];
+    return (req, res, next) => {
+      const denial = req.employeeAuthorizeAction?.(name, req);
+      if (denial) return res.status(403).json({ success: false, message: denial });
+      return target[name](req, res, next);
+    };
+  },
+});
 
 /* Lock all updates to completed trips, including direct API requests.
 

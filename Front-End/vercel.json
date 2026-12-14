@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/auth/login",
+      "destination": "https://otc-fleet-management.onrender.com/api/auth/login"
+    },
+    {
+      "source": "/api/auth/employee/:path*",
+      "destination": "https://otc-fleet-management.onrender.com/api/auth/employee/:path*"
+    },
+    {
       "source": "/api/ic-accounts/:path*",
       "destination": "https://otc-fleet-management.onrender.com/api/ic-accounts/:path*"
     },

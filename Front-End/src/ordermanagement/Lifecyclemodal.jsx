@@ -1,4 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { EmployeeAccessContext, KeyAccountPermission } from "../administration/administrationAccess";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { keyAccountFetch, canKeyAccount, keyAccountActor, canViewLifecycleStep } from "../administration/employeeSessionApi";
+import { ICButtonBusy } from "../icaccounts/ICAccountsSkeleton";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import "./lifecyclemodal.css";
@@ -12,17 +15,7 @@ const TRIP_API_URL = `${API_BASE_URL}/api/triporders`;
 /* =========================================================
    HELPERS
 ========================================================= */
-const lifecycleApiFetch = (url, options = {}) => {
-  const token = sessionStorage.getItem("kamToken");
-  if (!token?.trim()) {
-    return Promise.reject(
-      new Error("Please sign in with your Key Account credentials again."),
-    );
-  }
-  const headers = new Headers(options.headers);
-  headers.set("Authorization", `Bearer ${token}`);
-  return fetch(url, { ...options, headers });
-};
+const lifecycleApiFetch = (url, options = {}) => keyAccountFetch(url, options);
 const CraneDocumentActions = ({ order }) => {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -124,20 +117,20 @@ const CraneDocumentActions = ({ order }) => {
             </div>
 
             <div className="kam-crane-document-buttons">
-              <button
+              <KeyAccountPermission permission="documents.download"><button
                 type="button"
                 disabled={Boolean(busy)}
                 onClick={() => openDocument(file, false)}
               >
                 {busy === fileKey ? "Loading..." : "View"}
-              </button>
-              <button
+              </button></KeyAccountPermission>
+              <KeyAccountPermission permission="documents.download"><button
                 type="button"
                 disabled={Boolean(busy)}
                 onClick={() => openDocument(file, true)}
               >
                 Download
-              </button>
+              </button></KeyAccountPermission>
             </div>
           </div>
         );
@@ -1715,7 +1708,7 @@ const CommonStepDetails = ({
           <div className="kam-line-common-cell" key={key}>
             <span>{label}</span>
             {editing ? (
-              <input
+              <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
                 type={
                   key === "enquiryDate"
                     ? "date"
@@ -1827,6 +1820,7 @@ const Lifecyclemodal = ({
   const [projectAllocationError, setProjectAllocationError] = useState("");
   const workingOrder = latestOrderLoading ? null : localOrder || order;
   const openLifecycleEditor = () => {
+    if (!canKeyAccount("lifecycle.edit")) return;
     const o = workingOrder || order;
     if (isCompletedTrip(o)) {
       setEditOpen(false);
@@ -1969,7 +1963,7 @@ const Lifecyclemodal = ({
             {inlineTripFields.map(([key, label]) => (
               <label key={key}>
                 <span>{label}</span>
-                <input
+                <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
                   type={
                     ["enquiryDate", "placementDate"].includes(key)
                       ? "date"
@@ -2045,7 +2039,7 @@ const Lifecyclemodal = ({
           ))}
           <label className="kam-inline-edit-remarks">
             <span>Remarks</span>
-            <textarea
+            <textarea disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
               value={editForm.remark ?? ""}
               onChange={(e) =>
                 setEditForm((prev) => ({ ...prev, remark: e.target.value }))
@@ -2254,18 +2248,7 @@ const Lifecyclemodal = ({
     if (editSaving || poSaving || isCompletedTrip(workingOrder || order))
       return;
     const trip = workingOrder || order;
-    let kamUser = {};
-    try {
-      kamUser = JSON.parse(sessionStorage.getItem("kamUser") || "{}");
-    } catch {
-      kamUser = {};
-    }
-    const updatedBy = String(
-      kamUser.name ||
-      kamUser.username ||
-      sessionStorage.getItem("kamUsername") ||
-      "Key Account",
-    ).trim();
+    const updatedBy = keyAccountActor();
     const correctionsChanged =
       JSON.stringify(editForm) !== editBaselineRef.current;
     const poChanged =
@@ -2372,7 +2355,7 @@ const Lifecyclemodal = ({
         );
         formData.append(
           "uploadedBy",
-          sessionStorage.getItem("kamUsername") || "Key Account",
+          keyAccountActor(),
         );
         if (poFile) formData.append("document", poFile);
         const response = await lifecycleApiFetch(
@@ -2473,7 +2456,8 @@ const Lifecyclemodal = ({
     () => getLifecycleCurrentIndex(workingOrder || {}, lifecycle),
     [workingOrder, lifecycle],
   );
-  const [activeStepIndex, setActiveStepIndex] = useState(0);
+  const [activeStepIndex, setRawStepIndex] = useState(0);
+  const setActiveStepIndex = index => { const candidate = typeof index === "function" ? index(activeStepIndex) : index; setRawStepIndex(canViewLifecycleStep(lifecycle[candidate]?.key) ? candidate : Math.max(0, lifecycle.findIndex(step => canViewLifecycleStep(step.key)))); };
   const [invoicePaymentForm, setInvoicePaymentForm] = useState({
     invoiceNumber: "",
     invoiceDate: "",
@@ -3285,7 +3269,7 @@ const Lifecyclemodal = ({
       );
       formData.append(
         "uploadedBy",
-        sessionStorage.getItem("kamUsername") || "Key Account",
+        keyAccountActor(),
       );
       if (poFile) {
         formData.append("document", poFile);
@@ -3539,7 +3523,7 @@ const Lifecyclemodal = ({
               vehicles: row.vehicles.map(vehicle => ({ ...vehicle, setNumber: row.setQty ? vehicle.setNumber : null })),
               customerRequiredDate: row.vehicles[0].placementDate,
               requestedBy:
-                sessionStorage.getItem("kamUsername") || "Key Account",
+                keyAccountActor(),
             }),
           },
         );
@@ -3645,7 +3629,7 @@ const Lifecyclemodal = ({
       setPlaceOrderSaving(true);
       setPlaceOrderError("");
       setPlaceOrderMessage("");
-      const placedBy = sessionStorage.getItem("kamUsername") || "Key Account";
+      const placedBy = keyAccountActor();
       const body = {
         ...(isIntercartingMovement(order)
           ? { stage: "Order Placed" }
@@ -3785,7 +3769,7 @@ const Lifecyclemodal = ({
                 })),
               }
               : {}),
-            updatedBy: sessionStorage.getItem("kamUsername") || "Key Account",
+            updatedBy: keyAccountActor(),
             requestApproval,
           }),
         },
@@ -3821,6 +3805,7 @@ const Lifecyclemodal = ({
     }
   };
   const handleStepClick = (index) => {
+    if (!canViewLifecycleStep(lifecycle[index]?.key)) return;
     if (isIntercartingMovement(order) && index === 5) return;
     // Trip Complete can never be opened from a stale backend stage/status.
     // It is available only when buildLifecycle() has independently validated
@@ -4291,6 +4276,7 @@ const Lifecyclemodal = ({
         >
           <div className="kam-top-lifecycle-track">
             {lifecycle.map((step, index) => {
+              if (!canViewLifecycleStep(step.key)) return null;
               if (isIntercartingMovement(order) && step.key === "tracking")
                 return null;
               const statusClass = getStatusClass(step.status);
@@ -4415,7 +4401,7 @@ const Lifecyclemodal = ({
         {/* =================================================
             CONTENT
         ================================================= */}
-        <div className="kam-workflow-content">
+        <div className="kam-workflow-content" hidden={!canViewLifecycleStep(lifecycle[activeStepIndex]?.key)}>
           {editOpen && editError && (
             <p className="kam-inline-edit-error" role="alert">
               {editError}
@@ -4684,7 +4670,7 @@ const Lifecyclemodal = ({
                       <strong>Remarks</strong>
                       <p>
                         {editOpen ? (
-                          <textarea
+                          <textarea disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
                             className="kam-original-edit-textarea"
                             value={editForm.remark ?? ""}
                             onChange={(e) =>
@@ -4783,7 +4769,7 @@ const Lifecyclemodal = ({
                   count={requirements.length}
                   action={
                     editOpen && !editRequirementsLocked ? (
-                      <button
+                      <KeyAccountPermission permission="orders.edit"><button
                         type="button"
                         onClick={addEnquiryVehicle}
                         style={{
@@ -4799,7 +4785,7 @@ const Lifecyclemodal = ({
                         }}
                       >
                         + Add Vehicle
-                      </button>
+                      </button></KeyAccountPermission>
                     ) : null
                   }
                 />
@@ -4838,7 +4824,7 @@ const Lifecyclemodal = ({
                                 ].map(([key, placeholder]) => (
                                   <td key={key}>
                                     <div className="kam-line-create-input-wrap">
-                                      <input
+                                      <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
                                         value={
                                           editForm.vehicleRequirements?.[
                                           index
@@ -4868,7 +4854,7 @@ const Lifecyclemodal = ({
                                   </td>
                                 ))}
                                 <td>
-                                  <input
+                                  <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
                                     className="kam-line-create-date"
                                     type="date"
                                     value={
@@ -4892,7 +4878,7 @@ const Lifecyclemodal = ({
                                       (key, i) => (
                                         <React.Fragment key={key}>
                                           {i > 0 && <span>×</span>}
-                                          <input
+                                          <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
                                             type="number"
                                             min="0"
                                             placeholder={key[0].toUpperCase()}
@@ -4920,14 +4906,14 @@ const Lifecyclemodal = ({
                                   </div>
                                 </td>
                                 <td className="kam-line-create-remove">
-                                  <button
+                                  <KeyAccountPermission permission="orders.edit"><button
                                     type="button"
                                     aria-label={`Remove vehicle ${index + 1}`}
                                     disabled={requirements.length <= 1}
                                     onClick={() => removeEnquiryVehicle(index)}
                                   >
                                     ×
-                                  </button>
+                                  </button></KeyAccountPermission>
                                 </td>
                               </tr>
                             ))}
@@ -4973,7 +4959,7 @@ const Lifecyclemodal = ({
                                   {editOpen &&
                                     !editRequirementsLocked &&
                                     requirements.length > 1 && (
-                                      <button
+                                      <KeyAccountPermission permission="orders.edit"><button
                                         type="button"
                                         onClick={() =>
                                           removeEnquiryVehicle(index)
@@ -4991,7 +4977,7 @@ const Lifecyclemodal = ({
                                         }}
                                       >
                                         Remove
-                                      </button>
+                                      </button></KeyAccountPermission>
                                     )}
                                 </td>
                                 <td>
@@ -5042,7 +5028,7 @@ const Lifecyclemodal = ({
                                 </td>
                                 <td>
                                   {editOpen && !editRequirementsLocked ? (
-                                    <input
+                                    <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
                                       type="date"
                                       className="kam-original-edit-input kam-original-vehicle-input"
                                       style={{
@@ -5176,7 +5162,7 @@ const Lifecyclemodal = ({
                                 {editOpen &&
                                   !editRequirementsLocked &&
                                   requirements.length > 1 && (
-                                    <button
+                                    <KeyAccountPermission permission="orders.edit"><button
                                       type="button"
                                       onClick={() =>
                                         removeEnquiryVehicle(index)
@@ -5194,7 +5180,7 @@ const Lifecyclemodal = ({
                                       }}
                                     >
                                       Remove
-                                    </button>
+                                    </button></KeyAccountPermission>
                                   )}
                               </td>
                               <td>
@@ -5426,7 +5412,7 @@ const Lifecyclemodal = ({
                           ? "Automatically fetched from Approval Management enquiry amounts"
                           : ""
                       }
-                      disabled={
+                      disabled={((
                         !lineAmountsReady ||
                         (isCraneOrder &&
                           getCraneApprovalQuotedRate(workingOrder) === null) ||
@@ -5434,7 +5420,7 @@ const Lifecyclemodal = ({
                           getIntercartingApprovalQuotedRate(workingOrder) ===
                           null) ||
                         (!editOpen && finalizationLocked)
-                      }
+                      ) || !canKeyAccount("orders.confirmRate")) || !canKeyAccount("orders.confirmRate")}
                     />
                   </div>
                   {/* FINAL RATE */}
@@ -5468,9 +5454,9 @@ const Lifecyclemodal = ({
                           : "Enter final rate"
                       }
                       readOnly={isPerVehicleAmountOrder}
-                      disabled={
+                      disabled={((
                         !lineAmountsReady || (!editOpen && finalizationLocked)
-                      }
+                      ) || !canKeyAccount("orders.confirmRate")) || !canKeyAccount("orders.confirmRate")}
                     />
                   </div>
                   {isPerVehicleAmountOrder && (
@@ -5653,7 +5639,7 @@ const Lifecyclemodal = ({
                       }
                       placeholder="Enter commercial terms and payment SLAs"
                       rows={3}
-                      disabled={editOpen ? false : finalizationLocked}
+                      disabled={(editOpen ? false : finalizationLocked) || !canKeyAccount("orders.edit")}
                     />
                   </div>
                   {/* DELIVERY COMMITMENTS */}
@@ -5680,7 +5666,7 @@ const Lifecyclemodal = ({
                       }
                       placeholder="Enter delivery commitments and transit SLAs"
                       rows={3}
-                      disabled={editOpen ? false : finalizationLocked}
+                      disabled={(editOpen ? false : finalizationLocked) || !canKeyAccount("orders.edit")}
                     />
                   </div>
                   {/* CLIENT CONFIRMATION */}
@@ -5712,7 +5698,7 @@ const Lifecyclemodal = ({
                       }
                       placeholder="Enter client confirmation notes"
                       rows={3}
-                      disabled={editOpen ? false : finalizationLocked}
+                      disabled={((editOpen ? false : finalizationLocked) || !canKeyAccount("orders.discussion")) || !canKeyAccount("orders.discussion")}
                     />
                   </div>
                   {/* APPROVAL REMARKS — READ ONLY, AFTER CLIENT CONFIRMATION */}
@@ -6266,9 +6252,9 @@ const Lifecyclemodal = ({
                                     step="1"
                                     placeholder="Enter qty"
                                     value={quantityValue}
-                                    disabled={
+                                    disabled={(
                                       remaining < 1 || projectAllocationSaving
-                                    }
+                                    ) || !canKeyAccount("orders.edit")}
                                     onChange={(event) =>
                                       setProjectAllocationRows((previous) => ({
                                         ...previous,
@@ -6318,7 +6304,7 @@ const Lifecyclemodal = ({
                                     ).length;
                                     return (
                                       <div className="kam-placement-action">
-                                        <button
+                                        <KeyAccountPermission permission="orders.edit"><button
                                           type="button"
                                           disabled={
                                             !count || projectAllocationSaving
@@ -6348,7 +6334,7 @@ const Lifecyclemodal = ({
                                           {count > 0 && completed === count
                                             ? "Edit Details"
                                             : "Add Details"}
-                                        </button>
+                                        </button></KeyAccountPermission>
                                         {count > 0 && (
                                           <small
                                             className={
@@ -6387,7 +6373,7 @@ const Lifecyclemodal = ({
                     Only rows with Request Qty above 0 will be submitted. All
                     selected rows are sent in one action. Set numbers are taken from the original order.
                   </span>
-                  <button
+                  <KeyAccountPermission permission="orders.edit"><button
                     type="button"
                     onClick={submitProjectVehicleAllocationRequest}
                     disabled={
@@ -6402,9 +6388,9 @@ const Lifecyclemodal = ({
                     }
                   >
                     {projectAllocationSaving
-                      ? "Submitting Requests..."
+                      ? <ICButtonBusy label="Saving changes..." />
                       : "Submit All Vehicle Requests"}
-                  </button>
+                  </button></KeyAccountPermission>
                 </div>
                 {projectAllocationError && (
                   <div className="kam-form-error">{projectAllocationError}</div>
@@ -6613,7 +6599,7 @@ const Lifecyclemodal = ({
                             >
                               Cancel
                             </button>
-                            <button
+                            <KeyAccountPermission permission="orders.edit"><button
                               type="button"
                               disabled={placementPopup.vehicles.some(
                                 (v) =>
@@ -6635,7 +6621,7 @@ const Lifecyclemodal = ({
                               }}
                             >
                               Save Details
-                            </button>
+                            </button></KeyAccountPermission>
                           </div>
                         </footer>
                       </div>
@@ -7597,14 +7583,14 @@ const Lifecyclemodal = ({
                 >
                   Cancel
                 </button>
-                <button
+                <KeyAccountPermission permission="lifecycle.edit"><button
                   type="button"
                   className="kam-request-approval-btn"
                   disabled={editSaving || poSaving}
                   onClick={() => saveAllLifecycleEdits()}
                 >
-                  {editSaving || poSaving ? "Saving..." : "Save Changes"}
-                </button>
+                  {editSaving || poSaving ? <ICButtonBusy label="Saving changes..." /> : "Save Changes"}
+                </button></KeyAccountPermission>
               </>
             )}
             {!completedDisplayedOrder && !editOpen && (
@@ -7644,6 +7630,7 @@ const Lifecyclemodal = ({
                 {/* ORDER FINALIZATION */}
                 {activeStepIndex === 1 && (
                   <>
+                    {!finalizationLocked && <KeyAccountPermission permission={["orders.edit", "orders.discussion"]} any><button type="button" className="kam-request-approval-btn" disabled={finalizationSaving} onClick={() => saveOrderFinalization(false)}>{finalizationSaving ? <ICButtonBusy label="Saving changes..." /> : "Save Changes"}</button></KeyAccountPermission>}
                     {order?.orderApproval?.status === "Approved" ? (
                       <button
                         type="button"
@@ -7665,7 +7652,7 @@ const Lifecyclemodal = ({
                         <span>Waiting for Approval</span>
                       </button>
                     ) : (
-                      <button
+                      <KeyAccountPermission permission="orders.confirmRate"><button
                         type="button"
                         className="kam-request-approval-btn"
                         disabled={finalizationSaving}
@@ -7694,7 +7681,7 @@ const Lifecyclemodal = ({
                             ? "Request Approval Again"
                             : "Request for Approval"}
                         </span>
-                      </button>
+                      </button></KeyAccountPermission>
                     )}
                   </>
                 )}
@@ -7752,7 +7739,7 @@ const Lifecyclemodal = ({
                       <span>Order Placed</span>
                     </button>
                   ) : (
-                    <button
+                    <KeyAccountPermission permission="orders.edit"><button
                       type="button"
                       className="kam-request-approval-btn kam-place-order-btn"
                       disabled={
@@ -7770,7 +7757,7 @@ const Lifecyclemodal = ({
                             : "Place Order"}
                       </span>
                       {!placeOrderSaving && <span aria-hidden="true">→</span>}
-                    </button>
+                    </button></KeyAccountPermission>
                   ))}
                 <button
                   type="button"
@@ -7870,7 +7857,9 @@ const Lifecyclemodal = ({
     </div>
   );
 };
-export default function LifecyclePage() {
+export default function LifecycleEntry() { const identity = useContext(EmployeeAccessContext); return <LifecyclePage key={identity ? identity.id + JSON.stringify(identity.effectivePermissions) : "admin"} />; }
+
+function LifecyclePage() {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -7886,16 +7875,10 @@ export default function LifecyclePage() {
     setResult(null);
     async function load() {
       try {
-        const token = sessionStorage.getItem("kamToken");
-        if (!token?.trim())
-          throw new Error(
-            "Please sign in with your Key Account credentials again.",
-          );
-        const response = await fetch(
+        const response = await lifecycleApiFetch(
           `${TRIP_API_URL}/${encodeURIComponent(orderId)}`,
           {
             headers: {
-              Authorization: `Bearer ${token}`,
               Accept: "application/json",
             },
             signal: controller.signal,
@@ -7974,7 +7957,7 @@ function FinanceTable({ mode, order, locked, onSaved }) {
     return (Date.parse(expiry) - Date.parse(today)) / 86400000 <= 7 ? "Expiring Soon" : "Active";
   };
   const statusBadge = status => <span className={`finance-status status-${status.toLowerCase().replace(/ /g, "-")}`}>{status}</span>;
-  const open = (kind, row) => { setError(""); setPopup({ kind, row, amount: "", gst: "0", number: "", date: "", expiry: "", gstin: order?.poDocument?.billingGstin || "", remarks: "", file: null }); };
+  const open = (kind, row) => { if (!canKeyAccount(kind === "history" ? "payments.view" : kind === "payment" ? "payments.add" : po ? "documents.upload" : "invoices.add")) return; setError(""); setPopup({ kind, row, amount: "", gst: "0", number: "", date: "", expiry: "", gstin: order?.poDocument?.billingGstin || "", remarks: "", file: null }); };
   const change = (key, value) => setPopup(p => ({ ...p, [key]: value }));
   const base = `${TRIP_API_URL}/${encodeURIComponent(order?._id || "")}`;
   const save = async e => {
@@ -7987,8 +7970,8 @@ function FinanceTable({ mode, order, locked, onSaved }) {
   };
   const documentAction = async (row, download) => { const preview = download ? null : window.open("about:blank", "_blank"); try { if (!download && !preview) throw new Error("Allow popups to view documents."); if (preview) preview.opener = null; const q = new URLSearchParams({ disposition: download ? "attachment" : "inline" }); if (po && row._id) q.set("poId", row._id); if (!po && row._id !== "legacy") q.set("invoiceId", row._id); const response = await lifecycleApiFetch(base + (po ? "/po-document/file" : "/invoice-payment/invoiceDocument/file") + "?" + q); if (!response.ok) throw new Error("Document unavailable."); const url = URL.createObjectURL(await response.blob()); if (download) { const a = document.createElement("a"); a.href = url; a.download = (po ? row.fileName : row.invoiceDocument?.fileName) || "document"; a.click(); } else preview.location.replace(url); setTimeout(() => URL.revokeObjectURL(url), 300000); } catch (e) { preview?.close(); setError(e.message); } };
   const input = (label, key, type = "text", extra = {}) => <label>{label}<input required type={type} value={popup[key]} onChange={e => change(key, e.target.value)} {...extra} /></label>;
-  return <section className="kam-finance-table"><header><h3>{po ? "PO Documents" : "Invoice & Payment"}</h3><button disabled={locked} onClick={() => open(po ? "po" : "invoice")}>+ Add {po ? "PO" : "Invoice"}</button></header>{error && !popup && <p role="alert">{error}</p>}
-    {!po && <div className="kam-finance-summary">{[["Total PO Amount", totalPo], ["Invoiced Amount", sum("totalAmount")], ["Received Amount", rows.reduce((n, x) => n + paid(x), 0)], ["Outstanding", rows.reduce((n, x) => n + due(x), 0)]].map(([label, value], i) => <div key={label} className={`finance-metric metric-${i}`}><span>{label}</span><strong>{money(value)}</strong></div>)}</div>}
-    <div className="kam-finance-scroll"><table><thead><tr>{(po ? ["PO Number", "Type", "PO Date", "Expiry Date", "PO Value", "GST", "Net Amount", "Status", "Document"] : ["Invoice Number", "Date", "Amount", "GST", "Net Amount", "Received", "Balance", "Status", "Document", "Action"]).map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((x, i) => <tr key={x._id || i}>{po ? <><td>{x.poNumber}</td><td>{x.poType || "Original PO"}</td><td>{formatDate(x.poDate)}</td><td>{formatDate(x.poValidityPeriod)}</td><td>{money(x.poAmount)}</td><td>{x.poAmount == null ? "—" : `${x.gstPercentage}%`}</td><td>{money(x.netAmount)}</td><td>{statusBadge(poStatus(x))}</td></> : <><td>{x.invoiceNumber}</td><td>{formatDate(x.invoiceDate)}</td><td>{money(x.invoiceAmount)}</td><td>{x.gstPercentage}%</td><td>{money(x.totalAmount)}</td><td>{money(paid(x))}</td><td>{money(due(x))}</td><td>{statusBadge(due(x) <= 0 && Number(x.totalAmount) > 0 ? "Paid" : paid(x) > 0 ? "Partial" : "Pending")}</td></>}<td>{(po ? x.fileName : x.invoiceDocument?.fileName) ? <><button onClick={() => documentAction(x, false)}>View</button> <button onClick={() => documentAction(x, true)}>Download</button></> : "—"}</td>{!po && <td><button disabled={locked || due(x) <= 0} onClick={() => open("payment", x)}>+ Payment</button> <button onClick={() => open("history", x)}>History</button></td>}</tr>)}{!rows.length && <tr><td colSpan={po ? 9 : 10}>No records added.</td></tr>}</tbody><tfoot><tr>{po ? <><td colSpan={4}>Grand Total</td><td>{money(sum("poAmount"))}</td><td>—</td><td>{money(sum("netAmount"))}</td><td colSpan={2} /></> : <><td colSpan={2}>Grand Total</td><td>{money(sum("invoiceAmount"))}</td><td>—</td><td>{money(sum("totalAmount"))}</td><td>{money(rows.reduce((n, x) => n + paid(x), 0))}</td><td>{money(rows.reduce((n, x) => n + due(x), 0))}</td><td colSpan={3} /></>}</tr></tfoot></table></div>
-    {popup && createPortal(<div className="kam-finance-overlay"><section className="kam-finance-dialog" role="dialog" aria-modal="true" aria-label={popup.kind}><header><h3>{popup.kind === "history" ? "Payment History" : `Add ${popup.kind === "po" ? "PO" : popup.kind === "invoice" ? "Invoice" : "Payment"}`}</h3><button disabled={busy} onClick={() => setPopup(null)}>×</button></header>{popup.kind === "history" ? <div className="kam-finance-scroll"><table><thead><tr><th>Date</th><th>Amount</th><th>Remarks</th></tr></thead><tbody>{safeArray(popup.row.payments).map((x, i) => <tr key={x._id || i}><td>{formatDate(x.paymentDate)}</td><td>{money(x.amount)}</td><td>{x.remarks || "—"}</td></tr>)}</tbody></table></div> : <form onSubmit={save}><div className="kam-finance-fields">{popup.kind !== "payment" && input(po ? "PO Number" : "Invoice Number", "number")}{input(popup.kind === "payment" ? "Payment Date" : po ? "PO Date" : "Invoice Date", "date", "date")}{po && input("PO Expiry Date", "expiry", "date", { min: popup.date })}{po && input("Billing GSTIN", "gstin", "text", { maxLength: 15 })}{input("Amount", "amount", "number", { min: 0.01, step: 0.01, ...(popup.kind === "payment" ? { max: due(popup.row) } : {}) })}{popup.kind !== "payment" && <><label>GST<select value={popup.gst} onChange={e => change("gst", e.target.value)}>{[0, 5, 12, 18, 28].map(n => <option key={n} value={n}>{n}%</option>)}</select></label><label>GST Amount<input readOnly value={money(Math.round(Math.round(Number(popup.amount) * 100) * Number(popup.gst) / 100) / 100)} /></label><label>Net Amount<input readOnly value={money((Math.round(Number(popup.amount) * 100) + Math.round(Math.round(Number(popup.amount) * 100) * Number(popup.gst) / 100)) / 100)} /></label><label>Upload Document<input required={po} type="file" accept={po ? ".pdf,.doc,.docx,.jpg,.jpeg,.png" : ".pdf,.jpg,.jpeg,.png"} onChange={e => change("file", e.target.files[0])} /></label></>}{!po && <label>Remarks<textarea value={popup.remarks} onChange={e => change("remarks", e.target.value)} /></label>}</div>{error && <p role="alert">{error}</p>}<footer><button type="button" disabled={busy} onClick={() => setPopup(null)}>Cancel</button><button disabled={busy || locked} type="submit">{busy ? "Saving..." : "Save"}</button></footer></form>}</section></div>, document.body)}</section>;
+  return <section className="kam-finance-table"><header><h3>{po ? "PO Documents" : "Invoice & Payment"}</h3><KeyAccountPermission permission={po ? "documents.upload" : "invoices.add"}><button disabled={locked} onClick={() => open(po ? "po" : "invoice")}>+ Add {po ? "PO" : "Invoice"}</button></KeyAccountPermission></header>{error && !popup && <p role="alert">{error}</p>}
+    {!po && <div className="kam-finance-summary">{[["Total PO Amount", totalPo], ["Invoiced Amount", sum("totalAmount")], ["Received Amount", rows.reduce((n, x) => n + paid(x), 0)], ["Outstanding", rows.reduce((n, x) => n + due(x), 0)]].filter(([label]) => !["Received Amount", "Outstanding"].includes(label) || canKeyAccount("payments.view")).map(([label, value], i) => <div key={label} className={`finance-metric metric-${i}`}><span>{label}</span><strong>{money(value)}</strong></div>)}</div>}
+    <div className="kam-finance-scroll"><table><thead><tr>{(po ? ["PO Number", "Type", "PO Date", "Expiry Date", "PO Value", "GST", "Net Amount", "Status", "Document"] : ["Invoice Number", "Date", "Amount", "GST", "Net Amount", "Received", "Balance", "Status", "Document", "Action"]).map(x => <th key={x} hidden={!po && (["Received", "Balance", "Status", "Action"].includes(x) ? !canKeyAccount("payments.view") : !canKeyAccount("invoices.view"))}>{x}</th>)}</tr></thead><tbody>{rows.map((x, i) => <tr key={x._id || i}>{po ? <><td>{x.poNumber}</td><td>{x.poType || "Original PO"}</td><td>{formatDate(x.poDate)}</td><td>{formatDate(x.poValidityPeriod)}</td><td>{money(x.poAmount)}</td><td hidden={!po && !canKeyAccount("invoices.view")}>{x.poAmount == null ? "—" : `${x.gstPercentage}%`}</td><td>{money(x.netAmount)}</td><td>{statusBadge(poStatus(x))}</td></> : <><td hidden={!po && !canKeyAccount("invoices.view")}>{x.invoiceNumber}</td><td hidden={!po && !canKeyAccount("invoices.view")}>{formatDate(x.invoiceDate)}</td><td hidden={!po && !canKeyAccount("invoices.view")}>{money(x.invoiceAmount)}</td><td hidden={!po && !canKeyAccount("invoices.view")}>{x.gstPercentage}%</td><td hidden={!po && !canKeyAccount("invoices.view")}>{money(x.totalAmount)}</td><td hidden={!po && !canKeyAccount("payments.view")}>{money(paid(x))}</td><td hidden={!po && !canKeyAccount("payments.view")}>{money(due(x))}</td><td hidden={!po && !canKeyAccount("payments.view")}>{statusBadge(due(x) <= 0 && Number(x.totalAmount) > 0 ? "Paid" : paid(x) > 0 ? "Partial" : "Pending")}</td></>}<td hidden={!po && !canKeyAccount("invoices.view")}>{(po ? x.fileName : x.invoiceDocument?.fileName) ? <><KeyAccountPermission permission={po ? "documents.download" : "invoices.download"}><button onClick={() => documentAction(x, false)}>View</button></KeyAccountPermission> <KeyAccountPermission permission={po ? "documents.download" : "invoices.download"}><button onClick={() => documentAction(x, true)}>Download</button></KeyAccountPermission></> : "—"}</td>{!po && <td hidden={!po && !canKeyAccount("payments.view")}><KeyAccountPermission permission="payments.add"><button disabled={locked || due(x) <= 0} onClick={() => open("payment", x)}>+ Payment</button></KeyAccountPermission> <KeyAccountPermission permission="payments.view"><button onClick={() => open("history", x)}>History</button></KeyAccountPermission></td>}</tr>)}{!rows.length && <tr><td colSpan={po ? 9 : 10}>No records added.</td></tr>}</tbody><tfoot><tr>{po ? <><td colSpan={4}>Grand Total</td><td>{money(sum("poAmount"))}</td><td>—</td><td>{money(sum("netAmount"))}</td><td colSpan={2} /></> : <><td colSpan={2}>Grand Total</td><td>{money(sum("invoiceAmount"))}</td><td>—</td><td>{money(sum("totalAmount"))}</td><td hidden={!po && !canKeyAccount("payments.view")}>{money(rows.reduce((n, x) => n + paid(x), 0))}</td><td hidden={!po && !canKeyAccount("payments.view")}>{money(rows.reduce((n, x) => n + due(x), 0))}</td><td colSpan={3} /></>}</tr></tfoot></table></div>
+    {popup && createPortal(<div className="kam-finance-overlay"><section className="kam-finance-dialog" role="dialog" aria-modal="true" aria-label={popup.kind}><header><h3>{popup.kind === "history" ? "Payment History" : `Add ${popup.kind === "po" ? "PO" : popup.kind === "invoice" ? "Invoice" : "Payment"}`}</h3><button disabled={busy} onClick={() => setPopup(null)}>×</button></header>{popup.kind === "history" ? <div className="kam-finance-scroll"><table><thead><tr><th>Date</th><th>Amount</th><th>Remarks</th></tr></thead><tbody>{safeArray(popup.row.payments).map((x, i) => <tr key={x._id || i}><td>{formatDate(x.paymentDate)}</td><td>{money(x.amount)}</td><td>{x.remarks || "—"}</td></tr>)}</tbody></table></div> : <form onSubmit={save}><div className="kam-finance-fields">{popup.kind !== "payment" && input(po ? "PO Number" : "Invoice Number", "number")}{input(popup.kind === "payment" ? "Payment Date" : po ? "PO Date" : "Invoice Date", "date", "date")}{po && input("PO Expiry Date", "expiry", "date", { min: popup.date })}{po && input("Billing GSTIN", "gstin", "text", { maxLength: 15 })}{input("Amount", "amount", "number", { min: 0.01, step: 0.01, ...(popup.kind === "payment" ? { max: due(popup.row) } : {}) })}{popup.kind !== "payment" && <><label>GST<select value={popup.gst} onChange={e => change("gst", e.target.value)}>{[0, 5, 12, 18, 28].map(n => <option key={n} value={n}>{n}%</option>)}</select></label><label>GST Amount<input readOnly value={money(Math.round(Math.round(Number(popup.amount) * 100) * Number(popup.gst) / 100) / 100)} /></label><label>Net Amount<input readOnly value={money((Math.round(Number(popup.amount) * 100) + Math.round(Math.round(Number(popup.amount) * 100) * Number(popup.gst) / 100)) / 100)} /></label><KeyAccountPermission permission={po ? "documents.upload" : "invoices.upload"}><label>Upload Document<input required={po} type="file" accept={po ? ".pdf,.doc,.docx,.jpg,.jpeg,.png" : ".pdf,.jpg,.jpeg,.png"} onChange={e => change("file", e.target.files[0])} /></label></KeyAccountPermission></>}{!po && <label>Remarks<textarea value={popup.remarks} onChange={e => change("remarks", e.target.value)} /></label>}</div>{error && <p role="alert">{error}</p>}<footer><button type="button" disabled={busy} onClick={() => setPopup(null)}>Cancel</button><KeyAccountPermission permission={popup.kind === "payment" ? "payments.add" : po ? "documents.upload" : "invoices.add"}><button disabled={busy || locked} type="submit">{busy ? "Saving..." : "Save"}</button></KeyAccountPermission></footer></form>}</section></div>, document.body)}</section>;
 }

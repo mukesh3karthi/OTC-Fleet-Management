@@ -1,4 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { KeyAccountPermission } from "../administration/administrationAccess";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { EmployeeAccessContext } from "../administration/administrationAccess";
+import { keyAccountFetch, canKeyAccount, keyAccountActor } from "../administration/employeeSessionApi";
+import { WorkspaceLoader } from "../icaccounts/ICAccountsSkeleton";
+import { useRef } from "react";
 import {
   Wallet,
   Download,
@@ -692,22 +697,15 @@ const getResponseData = (data) => {
   API REQUEST
 ========================================================= */
 const kamFetch = async (url, options = {}) => {
-  const token = sessionStorage.getItem("kamToken");
-  if (!token) {
-    throw new Error("Please login to Key Account again.");
-  }
   const headers = new Headers(options.headers || {});
-  headers.set("Authorization", `Bearer ${token}`);
   // The browser sets the multipart boundary for file uploads.
   if (options.body instanceof FormData) {
     headers.delete("Content-Type");
   }
-  const response = await fetch(url, { ...options, headers });
+  const response = await keyAccountFetch(url, { ...options, headers });
   if (response.status === 401) {
-    ["kamToken", "kamUser", "kamUserId", "kamUsername", "kamLoggedIn"].forEach(
-      (key) => sessionStorage.removeItem(key),
-    );
-    throw new Error("Your Key Account session expired. Please login again.");
+
+    throw new Error("Your session expired. Please use Main Login.");
   }
   return response;
 };
@@ -952,22 +950,11 @@ const downloadMovementPdf = async order => {
   MAIN COMPONENT
 ========================================================= */
 const KeyAccount = () => {
+  const employee = useContext(EmployeeAccessContext);
   const navigate = useNavigate();
   const location = useLocation();
   const [refreshing, setRefreshing] = useState(false);
-  const [loggedInName] = useState(() => {
-    try {
-      const user = JSON.parse(sessionStorage.getItem("kamUser") || "{}") || {};
-      return String(
-        user.name ||
-        user.username ||
-        sessionStorage.getItem("kamUsername") ||
-        "",
-      ).trim();
-    } catch {
-      return sessionStorage.getItem("kamUsername") || "";
-    }
-  });
+  const loggedInName = employee?.employeeName || keyAccountActor();
   const profileInitials =
     loggedInName
       .split(/\s+/)
@@ -1078,6 +1065,8 @@ const KeyAccount = () => {
     filteredPaymentOrders.length > 0 &&
     selectedVisiblePaymentIds.length === filteredPaymentOrders.length;
   const downloadPaymentAlerts = async () => {
+    try { await apiRequest(TRIP_API_URL + "?purpose=payment-export"); }
+    catch (error) { setToast(error.message || "Payment export is unavailable."); return; }
     const exportOrders = selectedPaymentOrderIds.length
       ? pendingPaymentOrders.filter(({ order }) =>
         selectedPaymentOrderIds.includes(getOrderKey(order)),
@@ -1281,30 +1270,38 @@ const KeyAccount = () => {
   }, [paymentAlertsOpen]);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
+  const [ordersError, setOrdersError] = useState("");
+  const loadSerial = useRef(0), submitting = useRef(false);
   const [openActionMenu, setOpenActionMenu] = useState(null);
   const [actionMenuPosition, setActionMenuPosition] = useState(null);
   /* =======================================================
     LOAD ORDERS
   ======================================================= */
   const loadOrders = useCallback(async (isRefresh = false) => {
+    const request = ++loadSerial.current;
     const manualRefresh = isRefresh === true;
     if (manualRefresh) setRefreshing(true);
     else setIsLoadingOrders(true);
     try {
       const data = await apiRequest(TRIP_API_URL);
-      const list = Array.isArray(data) ? data : [];
+      if (request !== loadSerial.current) return;
+      if (!Array.isArray(data)) throw new Error("Unable to read your orders. Please retry.");
+      const list = data;
       setOrders(list.map(mapDbTripToOrder));
+      setOrdersError("");
     } catch (error) {
+      if (request !== loadSerial.current) return;
       console.error("Load trip orders error:", error);
-      if (!manualRefresh) setOrders([]);
+      setOrdersError(error.message || "Unable to load your orders.");
       setToast(error.message || "Unable to load orders.");
     } finally {
-      setIsLoadingOrders(false);
-      setRefreshing(false);
+      if (request === loadSerial.current) { setIsLoadingOrders(false); setRefreshing(false); }
     }
   }, []);
   useEffect(() => {
+    const sequence = loadSerial;
     loadOrders();
+    return () => { sequence.current++; };
   }, [loadOrders]);
   /* =======================================================
     TOAST
@@ -1478,11 +1475,12 @@ const KeyAccount = () => {
       state: { ...options, listState: { search, stageFilter } },
     });
   };
-  const handleOrderClick = (order) => openLifecycle(order);
+  const handleOrderClick = (order) => { if (canKeyAccount("lifecycle.view")) openLifecycle(order); };
   /* =======================================================
     NEW TRIP
   ======================================================= */
   const handleOpenTripModal = () => {
+    if (!canKeyAccount("orders.add")) return;
     setEditingOrderId(null);
     setTripForm(createEmptyTripForm(getNextTripId(orders)));
     setTripUpload([]);
@@ -1518,6 +1516,7 @@ const KeyAccount = () => {
     setShowTripModal(true);
   };
   const handleEditLifecycle = (order) => {
+    if (!canKeyAccount("lifecycle.edit")) return;
     if (getDisplayStage(order) === "Trip Complete") {
       setToast("Completed trips are read-only.");
       return;
@@ -1533,7 +1532,7 @@ const KeyAccount = () => {
     CLOSE MODAL
   ======================================================= */
   const handleCloseTripModal = () => {
-    if (isSaving) {
+    if (isSaving || submitting.current) {
       return;
     }
     setShowTripModal(false);
@@ -1834,7 +1833,7 @@ const KeyAccount = () => {
     CREATE / UPDATE
   ======================================================= */
   const handleCreateTrip = async () => {
-    if (isSaving) {
+    if (isSaving || submitting.current) {
       return;
     }
     const validationError = validateTripForm();
@@ -1857,6 +1856,7 @@ const KeyAccount = () => {
       return;
     }
     const payload = buildTripPayload();
+    submitting.current = true;
     setIsSaving(true);
     try {
       let savedData;
@@ -1922,6 +1922,7 @@ const KeyAccount = () => {
       console.error("Save trip order error:", error);
       setToast(error.message || "Unable to save order.");
     } finally {
+      submitting.current = false;
       setIsSaving(false);
     }
   };
@@ -1929,6 +1930,7 @@ const KeyAccount = () => {
     DELETE
   ======================================================= */
   const handleDeleteTrip = async (order) => {
+    if (employee) return;
     const orderId = getMongoId(order?._id);
     if (!orderId) {
       setToast("Order database ID is missing.");
@@ -1966,11 +1968,13 @@ const KeyAccount = () => {
     setSearch("");
     setStageFilter("All Stages");
   };
+  if (isLoadingOrders || (ordersError && !orders.length)) return <WorkspaceLoader variant="orders" message="Loading your orders..." error={ordersError} retry={loadOrders} />;
   /* =======================================================
     PAGE
   ======================================================= */
   return (
     <div className="key-account-page">
+      {ordersError && orders.length > 0 && <p role="alert">{ordersError}<button onClick={() => loadOrders(true)}>Retry</button></p>}
       {toast && (
         <div
           className={`kam-toast ${/success|created|updated|deleted|sent for approval/i.test(toast)
@@ -2152,7 +2156,7 @@ const KeyAccount = () => {
                     <option value="pdf">PDF</option>
                     <option value="csv">Excel (CSV)</option>
                   </select>
-                  <button
+                  <KeyAccountPermission permission="orders.export"><button
                     type="button"
                     className="kam-payment-download"
                     onClick={downloadPaymentAlerts}
@@ -2164,7 +2168,7 @@ const KeyAccount = () => {
                     <Download size={15} /> Download
                     {selectedPaymentOrderIds.length > 0 &&
                       ` (${selectedPaymentOrderIds.length})`}
-                  </button>
+                  </button></KeyAccountPermission>
                 </div>
               </div>
               <div className="kam-payment-modal-list">
@@ -2323,7 +2327,7 @@ const KeyAccount = () => {
               </button>
               <span className="kam-actions-divider" aria-hidden="true" />
               <div className="kam-payment-alerts">
-                <button
+                <KeyAccountPermission permission="payments.view"><button
                   type="button"
                   className={`kam-payment-alert-button ${paymentAlertsOpen ? "is-open" : ""}`}
                   aria-expanded={paymentAlertsOpen}
@@ -2340,7 +2344,7 @@ const KeyAccount = () => {
                         : pendingPaymentOrders.length}
                     </span>
                   )}
-                </button>
+                </button></KeyAccountPermission>
               </div>
             </div>
             {loggedInName && (
@@ -2359,14 +2363,14 @@ const KeyAccount = () => {
                 />
               </div>
             )}
-            <button
+            <KeyAccountPermission permission="orders.add"><button
               type="button"
               className="new-trip-button"
               onClick={handleOpenTripModal}
             >
               <span className="new-trip-plus">+</span>
               New Trip
-            </button>
+            </button></KeyAccountPermission>
           </div>
         </section>
         {/* =================================================
@@ -2397,12 +2401,12 @@ const KeyAccount = () => {
             caption="Awaiting transporter confirmation"
             icon={<MessageSquareText size={18} strokeWidth={2} />}
           />
-          <SummaryCard
+          <KeyAccountPermission permission="documents.view"><SummaryCard
             label="PO Pending"
             value={stats.poPending}
             caption="Awaiting PO document"
             icon={<ClipboardList size={18} strokeWidth={2} />}
-          />
+          /></KeyAccountPermission>
         </section>
         {/* =================================================
               ORDER LIST
@@ -2619,7 +2623,7 @@ const KeyAccount = () => {
                                 onClick={(event) => event.stopPropagation()}
                               >
                                 {/* EDIT LIFECYCLE */}
-                                <button
+                                <KeyAccountPermission permission="lifecycle.edit"><button
                                   type="button"
                                   className="kam-dropdown-item"
                                   role="menuitem"
@@ -2638,9 +2642,9 @@ const KeyAccount = () => {
                                   <span className="kam-action-item-text">
                                     <strong>Edit Lifecycle</strong>
                                   </span>
-                                </button>
+                                </button></KeyAccountPermission>
                                 {/* DOWNLOAD PDF */}
-                                <button
+                                <KeyAccountPermission permission="orders.export"><button
                                   type="button"
                                   className="kam-dropdown-item"
                                   role="menuitem"
@@ -2649,7 +2653,7 @@ const KeyAccount = () => {
                                     setOpenActionMenu(null);
                                     setActionMenuPosition(null);
                                     try {
-                                      const fullOrder = await apiRequest(`${TRIP_API_URL}/${encodeURIComponent(getOrderKey(order))}`);
+                                      const fullOrder = await apiRequest(`${TRIP_API_URL}/${encodeURIComponent(getOrderKey(order))}?purpose=export`);
                                       await downloadMovementPdf({ ...order, ...fullOrder });
                                       setToast(
                                         `${order.tripId || "Order"} PDF downloaded successfully.`,
@@ -2683,9 +2687,9 @@ const KeyAccount = () => {
                                   <span className="kam-action-item-text">
                                     <strong>Download PDF</strong>
                                   </span>
-                                </button>
+                                </button></KeyAccountPermission>
                                 {/* DOWNLOAD EXCEL */}
-                                <button
+                                <KeyAccountPermission permission="orders.export"><button
                                   type="button"
                                   className="kam-dropdown-item"
                                   role="menuitem"
@@ -2728,9 +2732,9 @@ const KeyAccount = () => {
                                   <span className="kam-action-item-text">
                                     <strong>Download Excel</strong>
                                   </span>
-                                </button>
-                                {/* DELETE */}
-                                <button
+                                </button></KeyAccountPermission>
+                                {/* Whole-order deletion is not a common employee entitlement. */}
+                                {!employee && <button
                                   type="button"
                                   className="kam-dropdown-item kam-dropdown-delete"
                                   role="menuitem"
@@ -2760,7 +2764,7 @@ const KeyAccount = () => {
                                   <span className="kam-action-item-text">
                                     <strong>Delete</strong>
                                   </span>
-                                </button>
+                                </button>}
                               </div>
                             )}
                           </div>
@@ -2841,4 +2845,7 @@ const SummaryCard = ({ label, value, caption, icon }) => (
     </div>
   </article>
 );
-export default KeyAccount;
+export default function KeyAccountEntry() {
+  const identity = useContext(EmployeeAccessContext);
+  return <KeyAccount key={identity ? identity.id + JSON.stringify(identity.effectivePermissions) : "admin"} />;
+}

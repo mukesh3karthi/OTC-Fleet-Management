@@ -1,5 +1,8 @@
+import { KeyAccountPermission } from "../administration/administrationAccess";
+import { getVerifiedEmployee, keyAccountFetch, canKeyAccount } from "../administration/employeeSessionApi";
 import React, { useEffect, useRef, useState } from "react";
 import "./tripcreatemodal.css";
+import { ICButtonBusy } from "../icaccounts/ICAccountsSkeleton";
 
 /* =========================================================
    OPTIONS
@@ -504,20 +507,9 @@ const VehicleRequirementRow = ({
    TRIP CREATE MODAL
 ========================================================= */
 
-const getLoggedInKamUsername = () => {
-  try {
-    if (
-      !sessionStorage.getItem("kamToken")?.trim() ||
-      sessionStorage.getItem("kamLoggedIn") !== "true"
-    )
-      return "";
-    return String(sessionStorage.getItem("kamUsername") || "").trim();
-  } catch {
-    return "";
-  }
-};
+const getLoggedInEmployeeCode = () => getVerifiedEmployee()?.employeeCode || "";
 
-const formatKamName = (value) =>
+const formatAssignedName = (value) =>
   String(value || "")
     .trim()
     .toLowerCase()
@@ -550,13 +542,6 @@ const formatSize = (bytes = 0) =>
     ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-const getToken = () => {
-  try {
-    return sessionStorage.getItem("kamToken") || "";
-  } catch {
-    return "";
-  }
-};
 
 /**
  * Props
@@ -582,7 +567,7 @@ const CraneFilesSection = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const authHeaders = { Authorization: `Bearer ${getToken()}` };
+
   const fileUrl = (file, disposition) =>
     `${apiBase}/api/triporders/${orderId}/crane-documents/${file._id}/file?disposition=${disposition}`;
 
@@ -602,9 +587,9 @@ const CraneFilesSection = ({
     try {
       const form = new FormData();
       files.forEach((f) => form.append("documents", f));
-      const res = await fetch(`${apiBase}/api/triporders/${orderId}/crane-documents`, {
+      const res = await keyAccountFetch(`${apiBase}/api/triporders/${orderId}/crane-documents`, {
         method: "POST",
-        headers: authHeaders,
+
         body: form,
       });
       const json = await res.json().catch(() => ({}));
@@ -649,8 +634,8 @@ const CraneFilesSection = ({
 
   const fetchSaved = async (file, download) => {
     try {
-      const res = await fetch(fileUrl(file, download ? "attachment" : "inline"), {
-        headers: authHeaders,
+      const res = await keyAccountFetch(fileUrl(file, download ? "attachment" : "inline"), {
+
       });
       if (!res.ok) throw new Error("Unable to load document.");
       const url = URL.createObjectURL(await res.blob());
@@ -675,9 +660,9 @@ const CraneFilesSection = ({
     if (!window.confirm(`Remove ${file.fileName}?`)) return;
     setBusy(true);
     try {
-      const res = await fetch(
+      const res = await keyAccountFetch(
         `${apiBase}/api/triporders/${orderId}/crane-documents/${file._id}`,
-        { method: "DELETE", headers: authHeaders },
+        { method: "DELETE" },
       );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.message || "Unable to remove document.");
@@ -716,7 +701,7 @@ const CraneFilesSection = ({
           type="file"
           multiple
           hidden
-          disabled={busy}
+          disabled={(busy) || !canKeyAccount("documents.upload")}
           onClick={(event) => event.stopPropagation()}
           onChange={handlePick}
           accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png"
@@ -745,10 +730,10 @@ const CraneFilesSection = ({
               <span className="trip-selected-file-name">
                 {file.fileName} <small>({formatSize(file.fileSize)})</small>
               </span>
-              <button type="button" onClick={() => fetchSaved(file, false)}>View</button>
-              <button type="button" onClick={() => fetchSaved(file, true)}>Download</button>
+              <KeyAccountPermission permission="documents.download"><button type="button" onClick={() => fetchSaved(file, false)}>View</button></KeyAccountPermission>
+              <KeyAccountPermission permission="documents.download"><button type="button" onClick={() => fetchSaved(file, true)}>Download</button></KeyAccountPermission>
               {existingFiles.length > 1 && (
-                <button
+                <KeyAccountPermission permission="documents.delete"><button
                   type="button"
                   className="trip-selected-file-remove"
                   disabled={busy}
@@ -756,7 +741,7 @@ const CraneFilesSection = ({
                   aria-label={`Remove ${file.fileName}`}
                 >
                   ×
-                </button>
+                </button></KeyAccountPermission>
               )}
             </div>
           ))}
@@ -815,15 +800,15 @@ const Tripcreatemodal = ({
 }) => {
 
   const selectedTripFiles = Array.isArray(tripUpload) ? tripUpload : [];
-  const loggedInKamUsername = getLoggedInKamUsername();
-  const loggedInKamName = formatKamName(loggedInKamUsername);
+  const employeeCode = getLoggedInEmployeeCode();
+  const employeeName = getVerifiedEmployee()?.employeeName || "";
   const totalVehicles = getTotalVehicles(
     tripForm.vehicleRequirements,
     tripForm.movementType,
   );
   const assignedKamValue = isEditing
-    ? formatKamName(tripForm.assignedKam)
-    : loggedInKamName;
+    ? formatAssignedName(tripForm.assignedKam)
+    : employeeName;
 
   // Keep the parent's form in sync so its existing save handler receives the KAM.
   // Hooks must run before the conditional return when the modal is closed.
@@ -831,18 +816,18 @@ const Tripcreatemodal = ({
     if (
       showTripModal &&
       !isEditing &&
-      loggedInKamUsername &&
-      tripForm.assignedKam !== loggedInKamName
+      employeeCode &&
+      tripForm.assignedKam !== employeeName
     ) {
       handleTripFieldChange("assignedKam")({
-        target: { name: "assignedKam", value: loggedInKamName },
+        target: { name: "assignedKam", value: employeeName },
       });
     }
   }, [
     showTripModal,
     isEditing,
-    loggedInKamUsername,
-    loggedInKamName,
+    employeeCode,
+    employeeName,
     tripForm.assignedKam,
     handleTripFieldChange,
   ]);
@@ -897,7 +882,7 @@ const Tripcreatemodal = ({
 
   const assignedKamReady =
     isEditing ||
-    Boolean(loggedInKamUsername && tripForm.assignedKam === loggedInKamName);
+    Boolean(employeeCode && tripForm.assignedKam === employeeName);
 
   if (!showTripModal) {
     return null;
@@ -1095,7 +1080,7 @@ const Tripcreatemodal = ({
                     label="Assigned KAM"
                     required
                     value={assignedKamValue}
-                    placeholder="Login required"
+                    placeholder="Authenticated employee"
                     readOnly
                   />
 
@@ -1321,7 +1306,7 @@ const Tripcreatemodal = ({
                     label="Assigned KAM"
                     required
                     value={assignedKamValue}
-                    placeholder="Login required"
+                    placeholder="Authenticated employee"
                     readOnly
                   />
 
@@ -1543,7 +1528,7 @@ const Tripcreatemodal = ({
                     label="Assigned KAM"
                     required
                     value={assignedKamValue}
-                    placeholder="Login required"
+                    placeholder="Authenticated employee"
                     readOnly
                   />
 
@@ -1643,11 +1628,7 @@ const Tripcreatemodal = ({
             FOOTER
         ================================================= */}
 
-        {!isEditing && !loggedInKamUsername && (
-          <p className="trip-login-error" role="alert">
-            Please sign in with your Key Account credentials to create an order.
-          </p>
-        )}
+
 
         {invalidSetQty && (
           <p className="trip-login-error" role="alert">
@@ -1676,14 +1657,13 @@ const Tripcreatemodal = ({
               isSaving ||
               !tripForm.movementType ||
               !assignedKamReady ||
+              !canKeyAccount(isEditing ? "orders.edit" : "orders.add") ||
               !totalVehiclesReady ||
               invalidSetQty
             }
           >
             {isSaving
-              ? isEditing
-                ? "Saving Changes..."
-                : "Creating Order..."
+              ? <ICButtonBusy label={isEditing ? "Saving changes..." : "Creating Order..."} />
               : isEditing
                 ? "Save Changes"
                 : "Create Order"}

@@ -2,17 +2,22 @@
 
 const express = require("express");
 const { login, loginTracking, verifyAdminSession, getAdministrationAccess } = require("../controllers/authController");
-const { loginKeyAccount, getCurrentKeyAccount } = require("../controllers/kamAuthController");
-const kamAuth = require("../middleware/kamAuth");
 const tripAccess = require("../middleware/tripAccess");
+const employeeAuth = require("../controllers/employeeAuthController");
 
 const router = express.Router();
 
 router.post("/login", login);
+router.use("/employee", employeeAuth.security);
+router.get("/employee/session", employeeAuth.auth, employeeAuth.session);
+router.get("/employee/welcome", employeeAuth.auth, employeeAuth.welcome);
+router.post("/employee/activity", employeeAuth.auth, employeeAuth.activity);
+router.post("/employee/change-password", employeeAuth.auth, employeeAuth.changePassword);
+router.post("/employee/logout", employeeAuth.logout);
+router.use("/employee/key-account", require("./employeeKeyAccountRoutes"));
+router.use("/employee", employeeAuth.error);
 router.post("/tracking/login", loginTracking);
 router.get("/verify", verifyAdminSession);
 router.get("/administration-access", tripAccess, getAdministrationAccess);
-router.post("/kam/login", loginKeyAccount);
-router.get("/kam/me", kamAuth, getCurrentKeyAccount);
 
 module.exports = router;

@@ -60,3 +60,25 @@
 @media (prefers-reduced-motion: reduce) {
   .administration-chevron { transition: none; }
 }
+
+/* Administration design contract: IC Accounts Monthly Entry / Payments. */
+.administration-page.content,
+.employee-dialog {
+  --administration-gradient: linear-gradient(105deg, #083344, #0b5260 55%, #0d8078);
+  font: 13px Poppins, Arial, sans-serif;
+  color: #07364a;
+  min-width: 0;
+}
+.administration-page.content { width:100%; max-width:none; margin:0; padding:10px; border:0; border-radius:0; box-shadow:none; background:#f4f8fa; }
+.administration-page .administration-page-header,
+.employee-dialog > .logout-confirm-header { background:radial-gradient(circle at 88% -70%, #ffffff12 0 28%, transparent 28.5%),var(--administration-gradient); color:#fff; }
+.administration-page .administration-page-header { display:flex; align-items:center; gap:12px; padding:8px 14px; min-height:60px; border-radius:9px; margin-bottom:8px; flex-wrap:wrap; }
+.administration-page-header > div:first-child { margin-right:auto; }
+.administration-page-header small,.employee-modal-title small { color:#a5e6e2; font-size:10px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; }
+.administration-page .administration-page-header h1 { color:#fff; font-size:20px; line-height:1.2; margin:2px 0 0; font-weight:700; }
+.administration-page-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
+.administration-panel { background:#fff; border:1px solid #dce7ed; border-radius:8px; overflow:hidden; margin-bottom:8px; }
+.administration-placeholder .administration-panel { padding:16px; }
+.administration-page .ica-skeleton-row > td { height:38px; padding:9px 10px; background:#fff; }
+.administration-page .ica-skeleton-value { display:block; margin:0; height:26px; }
+@media(max-width:560px) { .administration-page.content { padding:6px; } .administration-page-actions { justify-content:flex-start; width:100%; } }

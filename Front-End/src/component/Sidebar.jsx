@@ -20,6 +20,9 @@ import {
   FaTools,
   FaTruck,
   FaUsers,
+  FaUserCircle,
+  FaCog,
+  FaChevronDown,
 } from "react-icons/fa";
 
 import Intercarttinglogin from "../Loginpage/Intercartinglogin";
@@ -29,6 +32,7 @@ import AssetsLogin from "../Loginpage/Assetslogin";
 
 import "../css/sidebar.css";
 import { AdministrationNavigation } from "../administration/Administration";
+import { canViewEmployeeOrders, canViewEmployeeDashboard, canViewEmployeeOrderDashboard } from "../administration/administrationAccess";
 
 /* ==========================================
    LOGOUT CONFIRMATION POPUP
@@ -293,13 +297,6 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
       location.pathname ===
       "/trip-dashboard"
     ) {
-      sessionStorage.removeItem(
-        "kamLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "kamUsername"
-      );
 
       sessionStorage.removeItem(
         "trafficLoggedIn"
@@ -603,13 +600,6 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
     }
 
     if (subLink.key === "traffic") {
-      sessionStorage.removeItem(
-        "kamLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "kamUsername"
-      );
 
       navigate(subLink.path);
       closeMobileSidebar();
@@ -698,10 +688,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
       "trackingLoggedIn",
       "trackingUsername",
       "assetsLoggedIn",
-      "assetsUsername",
-      "kamLoggedIn",
-      "kamUsername",
-      "trafficLoggedIn",
+      "assetsUsername",      "trafficLoggedIn",
       "trafficUsername",
     ];
 
@@ -1078,4 +1065,41 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
   );
 };
 
-export default Sidebar;
+function EmployeeSidebar({ employee, collapsed, setCollapsed, onEmployeeLogout }) {
+  const { pathname } = useLocation();
+  const orderActive = pathname === "/trip-dashboard" || pathname.startsWith("/trip-dashboard/key-account");
+  const [menu, setMenu] = useState({ path: pathname, open: orderActive });
+  const expanded = menu.path === pathname ? menu.open : orderActive;
+  const personal = canViewEmployeeOrders(employee);
+  const close = () => { if (window.innerWidth <= 560) setCollapsed(true); };
+  return <>
+    {!collapsed && <div className="sidebar-mobile-overlay" onClick={() => setCollapsed(true)} aria-hidden="true" />}
+    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+      <nav className="sidebar-menu">
+        {canViewEmployeeDashboard(employee) && <NavLink to="/dashboard" className="sidebar-link" onClick={close} title="Dashboard"><FaTachometerAlt /><span className="sidebar-text">Dashboard</span></NavLink>}
+        <NavLink to="/employee/welcome" className="sidebar-link" onClick={close} title="Employee Welcome"><FaUserCircle /><span className="sidebar-text">Employee Welcome</span></NavLink>
+        {canViewEmployeeOrderDashboard(employee) && <div className="sidebar-section">
+          {!collapsed && <div className="sidebar-section-title">Operations</div>}
+          <div className="sidebar-section-menu"><div className="sidebar-menu-group">
+            <NavLink to="/trip-dashboard" className={"sidebar-link" + (orderActive ? " active" : "")} title="Order Management"
+              aria-current={orderActive ? "page" : undefined} aria-expanded={personal ? expanded && !collapsed : undefined} aria-controls={personal ? "employee-orders-submenu" : undefined}
+              onClick={() => { setMenu({ path: "/trip-dashboard", open: pathname !== "/trip-dashboard" || !expanded }); close(); }}>
+              <span className="sidebar-icon"><FaFileAlt /></span><span className="sidebar-text">Order Management</span>
+              {personal && !collapsed && <FaChevronDown className={"administration-chevron" + (expanded ? " expanded" : "")} aria-hidden="true" />}
+            </NavLink>
+            {personal && expanded && !collapsed && <div className="sidebar-submenu" id="employee-orders-submenu">
+              <NavLink to="/trip-dashboard/key-account" className={({ isActive }) => "sidebar-submenu-link" + (isActive ? " active" : "")} onClick={close}>
+                <span className="sidebar-submenu-connector" aria-hidden="true" /><span className="sidebar-submenu-icon" aria-hidden="true"><FaDatabase /></span><span className="sidebar-submenu-text">Key-Account</span>
+              </NavLink>
+            </div>}
+          </div></div>
+        </div>}
+        <NavLink to="/employee/change-password" className="sidebar-link" onClick={close} title="Change Password"><FaCog /><span className="sidebar-text">Change Password</span></NavLink>
+      </nav>
+      <div className="sidebar-footer"><button type="button" className="logout-button" onClick={onEmployeeLogout} title="Sign Out"><FaSignOutAlt /><span className="logout-text">Sign Out</span></button></div>
+    </aside>
+  </>;
+}
+export default function SidebarEntry(props) {
+  return props.employee ? <EmployeeSidebar {...props} /> : <Sidebar {...props} />;
+}

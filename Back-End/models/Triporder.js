@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+require("./KeyAccountUser"); // Historical creator population remains supported.
 
 const { Schema } = mongoose;
 
@@ -1796,11 +1797,15 @@ const tripOrderSchema = new Schema(
   {
     createdBy: {
       type: Schema.Types.ObjectId,
-      ref: "KeyAccountUser",
+      ref: function () { return this.createdByModel || "KeyAccountUser"; },
       index: true,
       immutable: true,
     },
 
+    // Additive discriminator for NEW orders; historical ownership is untouched.
+    createdByModel: { type: String, enum: ["KeyAccountUser", "Employee"], immutable: true },
+    createdByEmployeeCode: { type: String, immutable: true },
+    createdByEmployeeName: { type: String, immutable: true },
     lifecycleChangeHistory: { type: [lifecycleChangeSchema], default: [] },
 
     amountChangeHistory: { type: [amountChangeSchema], default: [] },

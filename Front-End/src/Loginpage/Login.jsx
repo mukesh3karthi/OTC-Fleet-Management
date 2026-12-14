@@ -1,4 +1,5 @@
 import { markMainLoginSuccessful } from "../Protectedroute/MainloginProtectedRoute";
+import { seedEmployeeLogin } from "../administration/employeeSessionApi";
 import React, { useState } from "react";
 import axios from "axios";
 import { FaUser, FaLock, FaEye, FaEyeSlash, FaArrowRight, FaUsers, FaThLarge, FaChartLine } from "react-icons/fa";
@@ -15,7 +16,7 @@ const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
   "http://localhost:5000";
 const LOGIN_API =
-  `${API_BASE_URL}/api/auth/login`;
+  `${import.meta.env.PROD ? "" : API_BASE_URL}/api/auth/login`;
 /* =========================================
    LOGIN COMPONENT
 \========================================= */
@@ -140,11 +141,21 @@ const Login = () => {
                 "application/json",
             },
             timeout: 60000,
+            withCredentials: true,
           }
         );
       /* =====================================
          GET TOKEN
       ===================================== */
+      if (response.data?.authentication === "employee") {
+        seedEmployeeLogin(response.data);
+        localStorage.removeItem("token");
+        localStorage.removeItem("username");
+        sessionStorage.removeItem("mainSessionToken");
+        sessionStorage.removeItem("mainLastActivity");
+        navigate(response.data.employee?.mustChangePassword ? "/employee/change-password" : "/employee/welcome", { replace: true });
+        return;
+      }
       const token =
         response.data?.token;
       if (!token) {
@@ -189,7 +200,7 @@ const Login = () => {
     } catch (loginError) {
       console.error(
         "Login error:",
-        loginError
+        loginError.response?.status || loginError.code || "Request failed"
       );
       /* =====================================
          TIMEOUT

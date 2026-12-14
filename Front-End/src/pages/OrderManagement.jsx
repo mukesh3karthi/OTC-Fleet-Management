@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
+import { employeeFetch, employeeApiBase, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { WorkspaceLoader } from "../icaccounts/ICAccountsSkeleton";
 import {
   FaArrowRight,
   FaBoxOpen,
@@ -88,7 +90,7 @@ const getOrderCreatorName = (trip) => {
   const creator = trip?.createdBy;
 
   if (creator && typeof creator === "object") {
-    const name = String(getFirstValue(creator.name, creator.username)).trim();
+    const name = String(getFirstValue(creator.employeeName, creator.name, creator.username, creator.employeeCode)).trim();
 
     if (name) return name;
   }
@@ -214,6 +216,7 @@ const isTransportCompleted = (trip) => {
 };
 
 const isInvoiceFullyPaid = (trip) => {
+  if (typeof trip?.dashboardInvoiceFullyPaid === "boolean") return trip.dashboardInvoiceFullyPaid;
   const invoice = trip?.invoicePayment || {};
   const total = Number(invoice.totalAmount);
   const payments = Array.isArray(invoice.payments) ? invoice.payments : [];
@@ -246,7 +249,7 @@ const getProjectOperationalStage = (order) => {
     const total = Number(invoice.totalAmount);
     const payments = Array.isArray(invoice.payments) ? invoice.payments : [];
     const received = payments.length ? payments.reduce((sum, item) => sum + Math.round(Number(item.amount || 0) * 100), 0) : Math.round(Number(invoice.receivedAmount || 0) * 100);
-    const paid = Boolean(String(invoice.invoiceNumber || "").trim() && invoice.invoiceDate && Number.isFinite(total) && total > 0 && received >= Math.round(total * 100));
+    const paid = typeof order.dashboardInvoiceFullyPaid === "boolean" ? order.dashboardInvoiceFullyPaid : Boolean(String(invoice.invoiceNumber || "").trim() && invoice.invoiceDate && Number.isFinite(total) && total > 0 && received >= Math.round(total * 100));
     const vendorComplete = requests.length > 0 && approved.length === requests.length && !(order.transportReplacementRequests || []).some((item) => norm(item.status) === "pending");
     return paid && vendorComplete ? "Trip Complete" : "Invoice & Payment";
   }
@@ -413,9 +416,10 @@ const KpiCard = ({ variant, icon, title, subtitle, value }) => (
    COMPONENT
 ========================================================= */
 
-const OrderManagement = () => {
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+const OrderManagement = ({ providedOrders, onRefresh } = {}) => {
+  const [loadedOrders, setOrders] = useState([]);
+  const orders = providedOrders ?? loadedOrders;
+  const [loading, setLoading] = useState(providedOrders === undefined);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
@@ -428,16 +432,16 @@ const OrderManagement = () => {
      FETCH ORDERS
   ------------------------------------------------------- */
 
-  const fetchOrders = async (isRefresh = false) => {
+  const fetchOrders = useCallback(async (isRefresh = false) => {
+    if (providedOrders !== undefined) return onRefresh?.();
     const manualRefresh = isRefresh === true;
     try {
       if (manualRefresh) setRefreshing(true);
       else setLoading(true);
       setError("");
 
-      const response = await axios.get(TRIP_API, {
-        headers: getAdminAuthHeaders(),
-      });
+      const response = getVerifiedEmployee() ? { data: await (await employeeFetch(employeeApiBase + "/key-account/dashboard/orders?scope=orderManagement")).json().then(data => { if (!data.success || !Array.isArray(data.data)) throw new Error(data.message || "Unable to load dashboard."); return data; }) }
+        : await axios.get(TRIP_API, { headers: getAdminAuthHeaders() });
 
       const result = getArray(
         response.data,
@@ -461,11 +465,11 @@ const OrderManagement = () => {
       setRefreshing(false);
       setLoading(false);
     }
-  };
+  }, [providedOrders, onRefresh]);
 
   useEffect(() => {
-    fetchOrders();
-  }, []);
+    if (providedOrders === undefined) fetchOrders();
+  }, [fetchOrders, providedOrders]);
 
   /* -------------------------------------------------------
      KAM OPTIONS AND DASHBOARD SCOPE
@@ -793,20 +797,7 @@ const OrderManagement = () => {
 
   if (loading) {
     return (
-      <div className="control-dashboard">
-        <div
-          style={{
-            minHeight: "240px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#0b5260",
-            fontWeight: 700,
-          }}
-        >
-          Loading dashboard...
-        </div>
-      </div>
+      <WorkspaceLoader message="Loading dashboard..." variant="dashboard" />
     );
   }
 

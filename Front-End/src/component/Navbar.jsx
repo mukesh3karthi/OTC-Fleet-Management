@@ -152,6 +152,8 @@ export const buildDocumentAlerts = (vehicles, today = new Date(), includeExpired
 const Navbar = ({
   collapsed,
   toggleSidebar,
+  employee = null,
+  onEmployeeLogout,
 }) => {
   const navigate =
     useNavigate();
@@ -223,13 +225,14 @@ const Navbar = ({
     }
   }, []);
   useEffect(() => {
+    if (employee) return;
     mounted.current = true;
     refreshAlerts();
     const timer = window.setInterval(refreshAlerts, 60000);
     const onFocus = () => refreshAlerts();
     window.addEventListener("focus", onFocus);
     return () => { mounted.current = false; window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
-  }, [refreshAlerts]);
+  }, [refreshAlerts, employee]);
   /* =========================================================
      REFS
   ========================================================= */
@@ -243,10 +246,10 @@ const Navbar = ({
       "username"
     );
   const username =
-    storedUsername &&
+    employee?.employeeName || (storedUsername &&
     storedUsername.trim()
       ? storedUsername.trim()
-      : "OTCL";
+      : "OTCL");
   const avatarLetter =
     username
       .charAt(0)
@@ -377,6 +380,7 @@ const Navbar = ({
      LOGOUT
   ========================================================= */
   const handleLogout = () => {
+    if (employee) return onEmployeeLogout?.();
     localStorage.removeItem(
       "username"
     );
@@ -478,6 +482,7 @@ const Navbar = ({
         <button
           type="button"
           className="navbar-menu-button"
+          disabled={!toggleSidebar}
           onClick={
             toggleSidebar
           }
@@ -523,6 +528,7 @@ const Navbar = ({
             />
             <input
               type="search"
+              disabled={Boolean(employee)}
               value={searchText}
               onChange={
                 handleSearchChange
@@ -601,6 +607,7 @@ const Navbar = ({
               toggleNotifications
             }
             aria-label="Notifications"
+            disabled={Boolean(employee)}
             title="Notifications"
           >
             <FaBell />
@@ -684,6 +691,7 @@ const Navbar = ({
               toggleSettings
             }
             aria-label="Settings"
+            disabled={Boolean(employee)}
             title="Settings"
           >
             <FaCog />
@@ -719,7 +727,7 @@ const Navbar = ({
                 {username}
               </strong>
               <span>
-                Administrator
+                {employee?.designation || "Administrator"}
               </span>
             </div>
           </button>
@@ -734,7 +742,7 @@ const Navbar = ({
                     {username}
                   </strong>
                   <span>
-                    Administrator
+                    {employee?.designation || "Administrator"}
                   </span>
                 </div>
               </div>

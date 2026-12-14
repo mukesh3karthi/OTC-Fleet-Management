@@ -323,6 +323,14 @@ const createTrip = async (req, res) => {
     const trip = await TripOrder.create({
       ...data,
       createdBy: req.user._id,
+      ...(req.employeeIdentity
+        ? {
+            createdByModel: "Employee",
+            createdByEmployeeCode: req.employeeIdentity.employeeCode,
+            createdByEmployeeName: req.employeeIdentity.employeeName,
+            assignedKam: req.employeeIdentity.employeeName,
+          }
+        : {}),
       status: "Draft",
       stage: "Order Finalization",
       orderApproval: {
@@ -450,6 +458,14 @@ const createCraneTrip = async (req, res) => {
     const trip = await TripOrder.create({
       ...data,
       createdBy: req.user._id,
+      ...(req.employeeIdentity
+        ? {
+            createdByModel: "Employee",
+            createdByEmployeeCode: req.employeeIdentity.employeeCode,
+            createdByEmployeeName: req.employeeIdentity.employeeName,
+            assignedKam: req.employeeIdentity.employeeName,
+          }
+        : {}),
       movementType: "Crane",
       vehicleRequirements: [craneRequirement],
       craneDocuments: craneFiles.map((f) => toCraneFileRecord(f, uploadedBy)),
@@ -533,8 +549,12 @@ const downloadCraneDocument = async (req, res) => {
 };
 const getAllTrips = async (req, res) => {
   try {
-    const trips = await TripOrder.find(req.tripAccessFilter || {})
-      .populate("createdBy", "name username")
+    const query = TripOrder.find(req.tripAccessFilter || {});
+    // Own-order cards use the stored Assigned KAM; employee identity was already
+    // verified by middleware. Preserve population for administrator consumers.
+    if (!req.employeeIdentity)
+      query.populate("createdBy", "name username employeeName employeeCode");
+    const trips = await query
       .sort({
         createdAt: -1,
       })
@@ -887,7 +907,10 @@ const saveOrderFinalization = async (req, res) => {
       req.body.clientConfirmationNotes,
     );
 
-    const updatedBy = cleanString(req.body.updatedBy) || "Key Account";
+    const updatedBy =
+      req.employeeIdentity?.employeeName ||
+      cleanString(req.body.updatedBy) ||
+      "Key Account";
 
     const requestApproval = req.body.requestApproval === true;
 
@@ -988,6 +1011,7 @@ const savePoDocument = async (req, res) => {
     }
     const trip = result.trip;
     const updatedBy =
+      req.employeeIdentity?.employeeName ||
       cleanString(req.body?.updatedBy) ||
       cleanString(req.body?.uploadedBy) ||
       "Key Account";
@@ -1076,7 +1100,9 @@ const savePoDocument = async (req, res) => {
       req.file?.originalname ||
       "PO Document";
     trip.poDocument.uploadedBy =
-      cleanString(req.body.uploadedBy) || "Key Account";
+      req.employeeIdentity?.employeeName ||
+      cleanString(req.body.uploadedBy) ||
+      "Key Account";
     if (req.file) {
       trip.poDocument.fileName = req.file.originalname;
       trip.poDocument.mimeType = req.file.mimetype;

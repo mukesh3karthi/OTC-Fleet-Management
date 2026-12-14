@@ -27,6 +27,8 @@ console.log("IC Accounts configuration:", {
 
 const icAccountsRoutes = require("./routes/icAccountsRoutes");
 const authRoutes = require("./routes/authRoutes");
+const employeeRoutes = require("./routes/employeeRoutes");
+const roleRoutes = require("./routes/roleRoutes");
 const intercartingRoutes = require("./routes/intercarting");
 const ownvehicleRoutes = require("./routes/ownvehicleRoutes");
 const triporderRoutes = require("./routes/triporderRoute");
@@ -109,6 +111,7 @@ const corsOptions = {
 // ======================================================
 
 app.use(cors(corsOptions));
+app.locals.employeeOriginCheck = corsOptions.origin;
 
 app.use(express.json({ limit: "50mb" }));
 
@@ -150,6 +153,8 @@ if (!IS_PRODUCTION || process.env.ENABLE_PUBLIC_UPLOADS === "true") {
 // ======================================================
 
 app.use("/api/auth", authRoutes);
+app.use("/api/administration/employees", employeeRoutes);
+app.use("/api/administration/roles", roleRoutes);
 
 app.use("/api/intercarting", intercartingRoutes);
 app.use("/api/ic-accounts", icAccountsRoutes);

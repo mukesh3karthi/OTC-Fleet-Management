@@ -1,5 +1,6 @@
 import React, {
   useEffect,
+  Suspense,
   useState,
 } from "react";
 
@@ -9,6 +10,7 @@ import {
 
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
+import { WorkspaceLoader } from "../icaccounts/ICAccountsSkeleton";
 
 import "../css/dashboard.css";
 
@@ -185,7 +187,7 @@ const Dashboard = () => {
           }`}
         >
 
-          <Outlet />
+          <Suspense fallback={<WorkspaceLoader />}><Outlet /></Suspense>
 
         </main>
 
