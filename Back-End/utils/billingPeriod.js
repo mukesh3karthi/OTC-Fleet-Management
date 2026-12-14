@@ -83,10 +83,18 @@ const calculateBillingPeriod = (
   };
 };
 
+const billingPeriodKey = (period) =>
+  `${period.billingFrom}_${period.billingTo}`;
+
+const isDateInBillingPeriod = (date, period) =>
+  date >= period.billingFrom && date <= period.billingTo;
+
 module.exports = {
   STARTING_MONTH,
   ENDING_MONTH,
   BASIS_VALUES,
   calculateBillingPeriod,
   defaultBillingMonthBasis,
+  billingPeriodKey,
+  isDateInBillingPeriod,
 };

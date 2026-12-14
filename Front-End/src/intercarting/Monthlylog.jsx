@@ -173,18 +173,25 @@ const normalizeDailyLoadIdleLogs = (vehicle) => {
   return {};
 };
 
-const normalizeMonthlyOpenKmLogs = (vehicle) => {
-  const rawLogs = vehicle?.monthlyOpenKmLogs;
-
-  if (rawLogs instanceof Map) {
-    return Object.fromEntries(rawLogs);
-  }
-
-  if (rawLogs && typeof rawLogs === "object" && !Array.isArray(rawLogs)) {
+const normalizeBillingPeriodOpenKmLogs = (vehicle) => {
+  const rawLogs = vehicle?.billingPeriodOpenKmLogs;
+  if (rawLogs instanceof Map) return Object.fromEntries(rawLogs);
+  if (rawLogs && typeof rawLogs === "object" && !Array.isArray(rawLogs))
     return { ...rawLogs };
-  }
-
   return {};
+};
+const billingPeriodKey = (period) =>
+  `${period.billingFrom}_${period.billingTo}`;
+const getClosingKmBefore = (vehicle, cutoff) => {
+  const logs =
+    vehicle?.dailyClosingKmLogs instanceof Map
+      ? Object.fromEntries(vehicle.dailyClosingKmLogs)
+      : { ...(vehicle?.dailyClosingKmLogs || {}) };
+  const date = Object.keys(logs)
+    .filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key) && key < cutoff)
+    .sort()
+    .pop();
+  return date ? Number(logs[date]) : "";
 };
 
 const getDailyKmForDate = (vehicle, dateValue) => {
@@ -242,8 +249,6 @@ const Monthlylog = () => {
   const [downloadType, setDownloadType] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const periodKey = `${startDate}_${endDate}`;
-
   useEffect(() => {
     if (!message && !error) return undefined;
 
@@ -261,7 +266,10 @@ const Monthlylog = () => {
         setLoadingVehicles(true);
         setError("");
 
-        const response = await axios.get(API_URL, API_OPTIONS);
+        const response = await axios.get(API_URL, {
+          ...API_OPTIONS,
+          params: { date: startDate },
+        });
 
         const list = Array.isArray(response.data)
           ? response.data
@@ -283,7 +291,7 @@ const Monthlylog = () => {
     };
 
     fetchVehicles();
-  }, []);
+  }, [startDate]);
 
   useEffect(() => {
     const handleEscape = (event) => {
@@ -357,15 +365,20 @@ const Monthlylog = () => {
       return;
     }
 
-    const monthlyOpenKmLogs = normalizeMonthlyOpenKmLogs(selectedVehicle);
+    const billingPeriod = selectedVehicle.billingPeriod;
+    const billingPeriodOpenKmLogs =
+      normalizeBillingPeriodOpenKmLogs(selectedVehicle);
+    const periodKey = billingPeriodKey(billingPeriod);
+    const previousClosingKm = getClosingKmBefore(
+      selectedVehicle,
+      billingPeriod.billingFrom,
+    );
 
     setSiteName(selectedVehicle.siteName || "");
 
     setOpenKm(
-      monthlyOpenKmLogs[periodKey] ??
-        monthlyOpenKmLogs[startDate.slice(0, 7)] ??
-        selectedVehicle.monthOpenKm ??
-        selectedVehicle.closingKm ??
+      billingPeriodOpenKmLogs[periodKey] ??
+        (previousClosingKm !== "" ? previousClosingKm : selectedVehicle.closingKm) ??
         "",
     );
 
@@ -379,7 +392,7 @@ const Monthlylog = () => {
 
     setMessage("");
     setError("");
-  }, [selectedVehicle, startDate, endDate, periodKey]);
+  }, [selectedVehicle, startDate, endDate]);
 
   const totalKm = useMemo(
     () => rows.reduce((sum, row) => sum + Number(row.km || 0), 0),
@@ -1283,6 +1296,15 @@ const Monthlylog = () => {
             disabled={loadingVehicles}
             onChange={(event) => {
               setSelectedVehicleId(event.target.value);
+              const vehicle = vehicles.find(
+                (item) =>
+                  String(item._id ?? item.id) === event.target.value,
+              );
+              if (vehicle) {
+                const period = vehicle.billingPeriod;
+                setStartDate(period.billingFrom);
+                setEndDate(period.billingTo);
+              }
               setMessage("");
               setError("");
             }}

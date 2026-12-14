@@ -56,7 +56,7 @@ const vehicleSchema = new mongoose.Schema(
     attendance: { type: String, trim: true, default: "Present" },
     vehicleStatus: { type: String, trim: true, default: "Active" },
     ...Object.fromEntries(
-      "dailyKmLogs dailyStartingKmLogs dailyClosingKmLogs dailyDieselLogs dailyDieselConsumptionLogs monthlyOpenKmLogs"
+      "dailyKmLogs dailyStartingKmLogs dailyClosingKmLogs dailyDieselLogs dailyDieselConsumptionLogs monthlyOpenKmLogs billingPeriodOpenKmLogs"
         .split(" ")
         .map((k) => [k, { type: Map, of: Number, default: {} }]),
     ),

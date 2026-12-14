@@ -5,6 +5,7 @@ const test = require("node:test");
 const {
   calculateBillingPeriod,
   defaultBillingMonthBasis,
+  isDateInBillingPeriod,
 } = require("../utils/billingPeriod");
 
 test("Starting Month uses the selected month as the period start", () => {
@@ -98,4 +99,17 @@ test("SUZLON defaults to Ending Month and other customers to Starting Month", ()
   assert.equal(defaultBillingMonthBasis("SUZLON"), "Ending Month");
   assert.equal(defaultBillingMonthBasis("  Suzlon  "), "Ending Month");
   assert.equal(defaultBillingMonthBasis("Other Customer"), "Starting Month");
+});
+
+test("Monthly KM includes only dates inside the configured billing period", () => {
+  const period = calculateBillingPeriod("2026-07", {
+    startDay: 16,
+    endDay: 15,
+    billingMonthBasis: "Ending Month",
+  });
+
+  assert.equal(isDateInBillingPeriod("2026-06-15", period), false);
+  assert.equal(isDateInBillingPeriod("2026-06-16", period), true);
+  assert.equal(isDateInBillingPeriod("2026-07-15", period), true);
+  assert.equal(isDateInBillingPeriod("2026-07-16", period), false);
 });

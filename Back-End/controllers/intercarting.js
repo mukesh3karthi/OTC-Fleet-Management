@@ -1,4 +1,11 @@
 const Vehicle = require("../models/Intercarting");
+const CustomerBilling = require("../models/ICCustomerBilling");
+const {
+  calculateBillingPeriod,
+  defaultBillingMonthBasis,
+  billingPeriodKey,
+  isDateInBillingPeriod,
+} = require("../utils/billingPeriod");
 const VALID_VEHICLE_STATUSES = [
   "Active",
   "Maintenance",
@@ -157,13 +164,45 @@ const getClosingKmBefore = (vehicle, cutoff, lower = "") => {
     .pop();
   return date ? Number(logs[date]) : "";
 };
-const getOpening = (vehicle, date, openings) => {
-  const month = date.slice(0, 7);
-  if (validOpening(openings[month])) return Number(openings[month]);
-  return getClosingKmBefore(vehicle, `${month}-01`);
+const normalizeCustomerName = (value) =>
+  String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+const getBillingConfig = (customerName, rulesByCustomer) => {
+  const rule = rulesByCustomer.get(normalizeCustomerName(customerName));
+  return {
+    startDay: rule?.startDay ?? 1,
+    endDay: rule?.endDay ?? 0,
+    billingMonthBasis:
+      rule?.billingMonthBasis || defaultBillingMonthBasis(customerName),
+  };
 };
-const getStarting = (vehicle, date, opening) => {
-  const previous = getClosingKmBefore(vehicle, date, `${date.slice(0, 7)}-01`);
+const getBillingPeriod = (vehicle, date, rulesByCustomer) =>
+  calculateBillingPeriod(String(date || "").slice(0, 7), {
+    ...getBillingConfig(vehicle.customerName, rulesByCustomer),
+  });
+const addBillingPeriod = (vehicle, rulesByCustomer, date) => {
+  const billingPeriodConfig = getBillingConfig(
+    vehicle.customerName,
+    rulesByCustomer,
+  );
+  return {
+    ...vehicle.toObject(),
+    billingPeriodConfig,
+    ...(isValidDateKey(date)
+      ? {
+          billingPeriod: calculateBillingPeriod(date.slice(0, 7), {
+            ...billingPeriodConfig,
+          }),
+        }
+      : {}),
+  };
+};
+const getBillingPeriodOpening = (vehicle, period, openings) => {
+  const key = billingPeriodKey(period);
+  if (validOpening(openings[key])) return Number(openings[key]);
+  return getClosingKmBefore(vehicle, period.billingFrom);
+};
+const getStarting = (vehicle, date, opening, lower = `${date.slice(0, 7)}-01`) => {
+  const previous = getClosingKmBefore(vehicle, date, lower);
   return previous !== "" ? previous : opening;
 };
 
@@ -203,10 +242,16 @@ const getVehicles = async (req, res) => {
     const vehicles = await Vehicle.find().sort({
       id: 1,
     });
+    const rules = await CustomerBilling.find().lean();
+    const rulesByCustomer = new Map(
+      rules.map((rule) => [rule.nameKey, rule]),
+    );
 
     return res.status(200).json({
       success: true,
-      vehicles,
+      vehicles: vehicles.map((vehicle) =>
+        addBillingPeriod(vehicle, rulesByCustomer, req.query.date),
+      ),
     });
   } catch (error) {
     console.error("Get vehicles error:", error);
@@ -244,9 +289,18 @@ const getVehicleById = async (req, res) => {
       });
     }
 
+    const rules = await CustomerBilling.find().lean();
+    const rulesByCustomer = new Map(
+      rules.map((rule) => [rule.nameKey, rule]),
+    );
+
     return res.status(200).json({
       success: true,
-      vehicle,
+      vehicle: addBillingPeriod(
+        vehicle,
+        rulesByCustomer,
+        req.query.date,
+      ),
     });
   } catch (error) {
     console.error("Get vehicle error:", error);
@@ -739,7 +793,10 @@ const bulkUpdateDailyLog = async (req, res) => {
         ...issueSnapshot(vehicle),
       });
     }
-    const monthKey = selectedDate.slice(0, 7);
+    const rules = await CustomerBilling.find().lean();
+    const rulesByCustomer = new Map(
+      rules.map((rule) => [rule.nameKey, rule]),
+    );
 
     const updatedVehicles = [];
     const skippedRows = [];
@@ -802,6 +859,15 @@ const bulkUpdateDailyLog = async (req, res) => {
       );
 
       const monthlyOpenKmLogs = mapToObject(existingVehicle.monthlyOpenKmLogs);
+      const billingPeriodOpenKmLogs = mapToObject(
+        existingVehicle.billingPeriodOpenKmLogs,
+      );
+      const billingPeriod = getBillingPeriod(
+        existingVehicle,
+        selectedDate,
+        rulesByCustomer,
+      );
+      const billingPeriodKeyValue = billingPeriodKey(billingPeriod);
 
       const legacyDate = String(existingVehicle.dailyLogDate || "").slice(
         0,
@@ -820,21 +886,25 @@ const bulkUpdateDailyLog = async (req, res) => {
       if (
         validOpening(row.monthOpenKm) &&
         (row.monthOpenKmCorrection === true ||
-          !validOpening(monthlyOpenKmLogs[monthKey]))
+          !validOpening(billingPeriodOpenKmLogs[billingPeriodKeyValue]))
       ) {
-        monthlyOpenKmLogs[monthKey] = Number(row.monthOpenKm);
+        billingPeriodOpenKmLogs[billingPeriodKeyValue] = Number(
+          row.monthOpenKm,
+        );
       }
-      const opening = getOpening(
+      const opening = getBillingPeriodOpening(
         existingVehicle,
-        selectedDate,
-        monthlyOpenKmLogs,
+        billingPeriod,
+        billingPeriodOpenKmLogs,
       );
-      if (opening !== "") monthlyOpenKmLogs[monthKey] = opening;
+      if (opening !== "")
+        billingPeriodOpenKmLogs[billingPeriodKeyValue] = opening;
       const todayKm = toFiniteNumber(row.todayKm, 0);
       const automaticStart = getStarting(
         existingVehicle,
         selectedDate,
         opening,
+        billingPeriod.billingFrom,
       );
       if (todayKm < 0 || (automaticStart === "" && todayKm > 0)) {
         skippedRows.push({
@@ -896,7 +966,7 @@ const bulkUpdateDailyLog = async (req, res) => {
 
       const monthlyKm = Object.entries(dailyKmLogs).reduce(
         (total, [date, km]) => {
-          if (String(date).slice(0, 7) !== monthKey) {
+          if (!isDateInBillingPeriod(date, billingPeriod)) {
             return total;
           }
 
@@ -911,7 +981,7 @@ const bulkUpdateDailyLog = async (req, res) => {
         todayKm,
         monthlyKm,
 
-        monthOpenKm: monthlyOpenKmLogs[monthKey] ?? "",
+        monthOpenKm: billingPeriodOpenKmLogs[billingPeriodKeyValue] ?? "",
 
         loadIdle,
         attendance,
@@ -932,6 +1002,7 @@ const bulkUpdateDailyLog = async (req, res) => {
         dailyDieselLogs,
         dailyDieselConsumptionLogs,
         monthlyOpenKmLogs,
+        billingPeriodOpenKmLogs,
 
         dailyLogDate: selectedDate,
       };
@@ -992,7 +1063,9 @@ const bulkUpdateDailyLog = async (req, res) => {
       );
 
       if (updatedVehicle) {
-        updatedVehicles.push(updatedVehicle);
+        updatedVehicles.push(
+          addBillingPeriod(updatedVehicle, rulesByCustomer, selectedDate),
+        );
       } else {
         return res.status(409).json({
           success: false,
