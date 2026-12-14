@@ -1,7 +1,7 @@
 "use strict";
 const mongoose = require("mongoose");
-const { Role, registry, validatePermissions, initializeRoleStorage } = require("../models/Role");
-const { Employee, EmployeeCredential } = require("../models/Employee");
+const { Role, registry, validatePermissions, initializeRoleStorage } = require("../../models/administration/Role");
+const { Employee, EmployeeCredential } = require("../../models/administration/Employee");
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const id = value => { if (typeof value !== "string" || !/^[a-f\d]{24}$/i.test(value)) fail(400, "Invalid record ID."); return value.toLowerCase(); };
 const wrap = handler => async (req, res) => {

@@ -97,6 +97,12 @@ export async function employeeFetch(url, options = {}) {
   }
   return response.clone();
 }
+export function employeeModuleFetch(module, url, options = {}) {
+  if (!identity) return fetch(url, options);
+  const headers = new Headers(options.headers);
+  headers.set("X-Employee-Module", module);
+  return employeeFetch(url, { ...options, headers });
+}
 export async function employeeSessionRequest(path, body) {
   const response = await employeeFetch(
     employeeApiBase + path,

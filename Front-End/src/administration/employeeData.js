@@ -1,10 +1,16 @@
 import axios from "axios";
 
+import { getVerifiedEmployee, employeeApiBase } from "./employeeSessionApi";
 export const employeeApi = axios.create({
   baseURL: (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "") + "/api/administration/employees",
   timeout: 60000,
 });
 employeeApi.interceptors.request.use(config => {
+  if (getVerifiedEmployee()) {
+    config.baseURL = employeeApiBase + "/access-management/employees";
+    config.withCredentials = true;
+    return config;
+  }
   config.headers.Authorization = "Bearer " + (localStorage.getItem("token") || "");
   return config;
 });

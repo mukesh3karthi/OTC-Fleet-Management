@@ -1,11 +1,11 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useContext } from "react";
 import { Navigate, Route, Routes, Outlet } from "react-router-dom";
 import Login from "./Loginpage/Login";
 import ICAccountsToastProvider from "./icaccounts/ICAccountsToast";
 import Dashboard from "./component/Dashboard";
 import EmployeeSession, { EmployeeProvider } from "./administration/EmployeeSession";
 import { WorkspaceLoader } from "./icaccounts/ICAccountsSkeleton";
-import { hrGroups, accessPages } from "./administration/administrationAccess";
+import { hrGroups, accessPages, EmployeeAccessContext, canEmployeeAccessPath } from "./administration/administrationAccess";
 import {
   AdministrationProvider,
   AdministrationGate,
@@ -74,8 +74,39 @@ const Dailylog = lazy(() => import("./intercarting/Dailylog"));
 const ICAccounts = lazy(() => import("./icaccounts/ICAccounts"));
 const Monthlylog = lazy(() => import("./intercarting/Monthlylog"));
 
-function OrderManagementLayout() {
+function EmployeeAwareLayout() {
   return hasActiveMainSession() ? <ProtectedRoute><Dashboard /></ProtectedRoute> : <EmployeeSession />;
+}
+
+function HumanResourcesEntry() {
+  return hasActiveMainSession()
+    ? <ProtectedRoute><AdministrationGate module="humanResources"><HumanResourcesLayout /></AdministrationGate></ProtectedRoute>
+    : <EmployeeSession standalone><HumanResourcesLayout /></EmployeeSession>;
+}
+
+function HumanResourcesIndex() {
+  const employee = useContext(EmployeeAccessContext);
+  const firstPage = hrGroups.flatMap(group => group.pages).find(([path]) =>
+    !employee || canEmployeeAccessPath(employee, "/human-resources/" + path));
+  return <Navigate to={firstPage ? "/human-resources/" + firstPage[0] : "/employee/welcome"} replace />;
+}
+
+function AccountsEntry() {
+  return hasActiveMainSession()
+    ? <ProtectedRoute><IcAccountProtectedRoute><ICAccounts /></IcAccountProtectedRoute></ProtectedRoute>
+    : <EmployeeSession standalone><ICAccounts /></EmployeeSession>;
+}
+
+function AccessManagementEntry() {
+  return hasActiveMainSession()
+    ? <ProtectedRoute><AdministrationGate module="accessManagement"><Dashboard /></AdministrationGate></ProtectedRoute>
+    : <EmployeeSession />;
+}
+
+function AccessManagementIndex() {
+  const employee = useContext(EmployeeAccessContext);
+  const firstPage = accessPages.find(([path]) => !employee || canEmployeeAccessPath(employee, "/access-management/" + path));
+  return <Navigate to={firstPage ? "/access-management/" + firstPage[0] : "/employee/welcome"} replace />;
 }
 
 function App() {
@@ -99,7 +130,7 @@ function App() {
             {/* DASHBOARD */}
             <Route
               path="/dashboard"
-              element={<OrderManagementLayout />}
+              element={<EmployeeAwareLayout />}
             >
               <Route index element={<DashContent />} />
             </Route>
@@ -127,9 +158,7 @@ function App() {
             <Route
               path="/tracking"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route index element={<Tracking />} />
@@ -140,9 +169,7 @@ function App() {
             <Route
               path="/project-movement/:id"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route index element={<ProjectMovement />} />
@@ -152,9 +179,7 @@ function App() {
             <Route
               path="/crane-tracking/:id"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route
@@ -167,9 +192,7 @@ function App() {
             <Route
               path="/vehicle-details/:id"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route index element={<VehicleDetails />} />
@@ -179,9 +202,7 @@ function App() {
             <Route
               path="/trip-details"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route
@@ -198,9 +219,7 @@ function App() {
             <Route
               path="/crane-vehicles/:id"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route
@@ -217,9 +236,7 @@ function App() {
             <Route
               path="/crane-vehicles/:id/movement/:allocationId"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route
@@ -236,9 +253,7 @@ function App() {
             <Route
               path="/tracking-input"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route
@@ -267,9 +282,7 @@ function App() {
             <Route
               path="/vehicle-maintenance"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route index element={<Vehiclemaintenance />} />
@@ -291,9 +304,7 @@ function App() {
             <Route
               path="/driver-management"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route index element={<DriverManagement />} />
@@ -303,9 +314,7 @@ function App() {
             <Route
               path="/vehicle-documents"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route index element={<VehicleDocuments />} />
@@ -315,9 +324,7 @@ function App() {
             <Route
               path="/ownvehicledetaildash"
               element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
+                <EmployeeAwareLayout />
               }
             >
               <Route index element={<Ownvehicledash />} />
@@ -335,23 +342,13 @@ function App() {
             {/* IC ACCOUNTS — independent layout, same existing URL */}
             <Route
               path="/intercartingdash/ic-accounts/*"
-              element={
-                <ProtectedRoute>
-                  <IcAccountProtectedRoute>
-                    <ICAccounts />
-                  </IcAccountProtectedRoute>
-                </ProtectedRoute>
-              }
+              element={<AccountsEntry />}
             />
 
             {/* INTERCARTING DASHBOARD */}
             <Route
               path="/intercartingdash"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
+              element={<EmployeeAwareLayout />}
             >
               <Route index element={<Intercartingdash />} />
 
@@ -409,7 +406,7 @@ function App() {
             {/* ORDER MANAGEMENT DASHBOARD */}
             <Route
               path="/trip-dashboard"
-              element={<OrderManagementLayout />}
+              element={<EmployeeAwareLayout />}
             >
               <Route index element={<TripDashboard />} />
 
@@ -455,15 +452,9 @@ function App() {
             {/* Step 01 administration: independent module guards, existing main login. */}
             <Route
               path="/human-resources"
-              element={
-                <ProtectedRoute>
-                  <AdministrationGate module="humanResources">
-                    <HumanResourcesLayout />
-                  </AdministrationGate>
-                </ProtectedRoute>
-              }
+              element={<HumanResourcesEntry />}
             >
-              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route index element={<HumanResourcesIndex />} />
               {hrGroups.flatMap((group) =>
                 group.pages.map(([path, title]) => (
                   <Route
@@ -485,15 +476,9 @@ function App() {
             </Route>
             <Route
               path="/access-management"
-              element={
-                <ProtectedRoute>
-                  <AdministrationGate module="accessManagement">
-                    <Dashboard />
-                  </AdministrationGate>
-                </ProtectedRoute>
-              }
+              element={<AccessManagementEntry />}
             >
-              <Route index element={<Navigate to="employee-login" replace />} />
+              <Route index element={<AccessManagementIndex />} />
               {accessPages.map(([path, title]) => (
                 <Route
                   key={path}

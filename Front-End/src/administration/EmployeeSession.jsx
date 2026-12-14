@@ -14,8 +14,9 @@ import {
   EmployeeAccessContext,
   EmployeeSessionContext,
   canViewEmployeeOrders,
-  canViewEmployeeDashboard,
   canViewEmployeeOrderDashboard,
+  canViewEmployeeIntercarting,
+  canEmployeeAccessPath,
 } from "./administrationAccess";
 import {
   clearEmployeeRequests,
@@ -217,7 +218,7 @@ export function EmployeeProvider({ children }) {
   );
 }
 
-export default function EmployeeSession() {
+export default function EmployeeSession({ children, standalone = false }) {
   const {
     employee,
     error: sessionError,
@@ -229,14 +230,56 @@ export default function EmployeeSession() {
   const { pathname } = useLocation();
   const changing = pathname === "/employee/change-password";
   const operational =
-    pathname.startsWith("/trip-dashboard") || pathname === "/dashboard";
+    pathname.startsWith("/trip-dashboard") ||
+    pathname === "/dashboard" ||
+    pathname.startsWith("/intercartingdash") ||
+    pathname.startsWith("/tracking") ||
+    pathname.startsWith("/trip-details") ||
+    pathname.startsWith("/vehicle-details") ||
+    pathname.startsWith("/crane-vehicles") ||
+    pathname.startsWith("/crane-tracking") ||
+    pathname.startsWith("/project-movement") ||
+    pathname.startsWith("/ownvehicledetaildash") ||
+    pathname.startsWith("/assets") ||
+    pathname.startsWith("/vehicle-documents") ||
+    pathname.startsWith("/vehicle-maintenance") ||
+    pathname.startsWith("/driver-management") ||
+    pathname.startsWith("/human-resources") ||
+    pathname.startsWith("/access-management");
   const ordersPath =
     /^\/trip-dashboard\/key-account(?:\/orders\/[a-f0-9]{24})?\/?$/i.test(
       pathname,
     );
   const dashboardPath =
     pathname === "/dashboard" || pathname === "/trip-dashboard";
+  const availableOperationalModules = [
+    canViewEmployeeIntercarting(employee) && "Intercarting",
+    canViewEmployeeOrderDashboard(employee) && "Order Management",
+    canEmployeeAccessPath(employee, "/trip-dashboard/traffic-management") &&
+      "Traffic Management",
+    canEmployeeAccessPath(employee, "/trip-dashboard/approval-management") &&
+      "Management Approval",
+    canEmployeeAccessPath(employee, "/tracking") && "Tracking",
+    canEmployeeAccessPath(employee, "/ownvehicledetaildash") && "Own Vehicle",
+    canEmployeeAccessPath(employee, "/vehicle-documents") &&
+      "Vehicle Documents",
+    canEmployeeAccessPath(employee, "/vehicle-maintenance") &&
+      "Vehicle Maintenance",
+    canEmployeeAccessPath(employee, "/driver-management") &&
+      "Driver Management",
+  ].filter(Boolean);
   const [collapsed, setCollapsed] = useState(() => window.innerWidth <= 560);
+  useEffect(() => {
+    const resize = () => { if (window.innerWidth <= 560) setCollapsed(true); };
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  useEffect(() => {
+    if (window.innerWidth > 560 || collapsed) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [collapsed]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
@@ -304,12 +347,11 @@ export default function EmployeeSession() {
     operational &&
     !(
       (ordersPath && canViewEmployeeOrders(employee)) ||
-      (pathname === "/dashboard" && canViewEmployeeDashboard(employee)) ||
-      (pathname === "/trip-dashboard" &&
-        canViewEmployeeOrderDashboard(employee))
+      canEmployeeAccessPath(employee, pathname)
     )
   )
     return <Navigate to="/employee/welcome" replace />;
+  if (standalone) return children;
   return (
     <div className="employee-session dashboard-layout">
       <Navbar
@@ -326,7 +368,7 @@ export default function EmployeeSession() {
           setCollapsed={setCollapsed}
         />
         <main
-          className={`dashboard-main-content administration-page employee-page ${collapsed ? "sidebar-collapsed" : ""}`}
+          className={`dashboard-main-content ${operational ? "" : "administration-page employee-page"} ${collapsed ? "sidebar-collapsed" : ""}`}
         >
           {operational ? (
             <Suspense
@@ -422,8 +464,8 @@ export default function EmployeeSession() {
                     Assigned role: {employee.roleName} ({employee.roleStatus})
                   </p>
                   <p className="employee-help">
-                    {canViewEmployeeOrders(employee)
-                      ? "Order Management is available according to your assigned role permissions."
+                    {availableOperationalModules.length
+                      ? `${availableOperationalModules.join(" and ")} ${availableOperationalModules.length > 1 ? "are" : "is"} available according to your assigned role permissions.`
                       : "No implemented operational module is authorized for your account."}
                   </p>
                   <button

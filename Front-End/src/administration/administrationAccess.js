@@ -4,9 +4,56 @@ import { hasActiveMainSession } from "../Protectedroute/MainloginProtectedRoute"
 export const EmployeeAccessContext = createContext(null);
 export const EmployeeSessionContext = createContext(null);
 export const canEmployee = (employee, key) => employee?.mustChangePassword === false && employee?.roleStatus === "Active" && employee.effectivePermissions?.includes(key) === true;
+export const canViewEmployeeModule = (employee, module) => canEmployee(employee, module + ".view");
+export const canEmployeeAction = (employee, module, action) => canEmployee(employee, module + "." + action);
+export function useEmployeeAction(module) {
+  const employee = useContext(EmployeeAccessContext);
+  return action => !employee || canEmployeeAction(employee, module, action);
+}
 export const canViewEmployeeOrders = employee => canEmployee(employee, "orderManagement.view") && canEmployee(employee, "orderManagement.orders.view");
 export const canViewEmployeeDashboard = employee => canEmployee(employee, "dashboard.view");
 export const canViewEmployeeOrderDashboard = employee => canEmployee(employee, "orderManagement.view");
+export const canViewEmployeeIntercarting = employee => canViewEmployeeModule(employee, "intercarting");
+export function employeeModuleForPath(pathname) {
+  const hrPage = pathname.replace(/\/+$/, "").split("/")[2];
+  const hrGroup = hrGroups.find(group => group.pages.some(([page]) => page === hrPage));
+  const hrPermissions = ["employeeManagement", "attendanceLeave", "payroll", "settings"];
+  if (/^\/human-resources\/?$/.test(pathname)) return ["humanResources.view"];
+  if (/^\/human-resources\/[^/]+\/?$/.test(pathname) && hrGroup)
+    return ["humanResources.view", `humanResources.${hrPermissions[hrGroups.indexOf(hrGroup)]}.view`];
+  const routes = [
+    [/^\/access-management\/?$/, ["accessManagement.view"]],
+    [/^\/access-management\/employee-login\/?$/, ["accessManagement.view", "accessManagement.employees.view"]],
+    [/^\/access-management\/roles-permissions\/?$/, ["accessManagement.view", "accessManagement.roles.view"]],
+    [/^\/intercartingdash\/ic-accounts\/?$/, ["icAccounts.view"]],
+    [/^\/intercartingdash\/ic-accounts\/monthly-entry\/?$/, ["icAccounts.view", "icAccounts.monthlyEntry.view"]],
+    [/^\/intercartingdash\/ic-accounts\/payments\/?$/, ["icAccounts.view", "icAccounts.payments.view"]],
+    [/^\/intercartingdash\/ic-accounts\/vendor-ledger\/?$/, ["icAccounts.view", "icAccounts.vendorLedger.view"]],
+    [/^\/intercartingdash\/ic-accounts\/history\/?$/, ["icAccounts.view", "icAccounts.history.view"]],
+    [/^\/dashboard\/?$/, ["dashboard.view"]],
+    [/^\/trip-dashboard\/?$/, ["orderManagement.view"]],
+    [/^\/trip-dashboard\/key-account(?:\/|$)/, ["orderManagement.view", "orderManagement.orders.view"]],
+    [/^\/trip-dashboard\/traffic-management(?:\/|$)/, ["trafficManagement.view"]],
+    [/^\/trip-dashboard\/approval-management(?:\/|$)/, ["managementApproval.view"]],
+    [/^\/intercartingdash\/?$/, ["intercarting.view"]],
+    [/^\/intercartingdash\/intercarting(?:\/vehicle-details)?\/?$/, ["intercarting.view"]],
+    [/^\/intercartingdash\/intercarting\/(?:daily-logs|monthly-logs)\/?$/, ["intercarting.dailyLogs.view"]],
+    [/^\/intercartingdash\/reports\/inout\/?$/, ["intercarting.dailyLogs.view"]],
+    [/^\/intercartingdash\/reports\/issues\/?$/, ["intercarting.issues.view"]],
+    [/^\/tracking-input\/?$/, ["tracking.view", "tracking.add"]],
+    [/^\/(?:tracking|trip-details|vehicle-details|crane-vehicles|crane-tracking|project-movement)(?:\/|$)/, ["tracking.view"]],
+    [/^\/ownvehicledetaildash(?:\/|$)/, ["ownVehicle.view"]],
+    [/^\/assets\/?$/, ["ownVehicle.view"]],
+    [/^\/vehicle-documents(?:\/|$)/, ["vehicleDocuments.view"]],
+    [/^\/vehicle-maintenance(?:\/|$)/, ["vehicleMaintenance.view"]],
+    [/^\/driver-management(?:\/|$)/, ["driverManagement.view"]],
+  ];
+  return routes.find(([pattern]) => pattern.test(pathname))?.[1] || null;
+}
+export const canEmployeeAccessPath = (employee, pathname) => {
+  const required = employeeModuleForPath(pathname);
+  return Boolean(required?.every(permission => canEmployee(employee, permission)));
+};
 export function KeyAccountPermission({ permission, children, any = false }) {
   const employee = useContext(EmployeeAccessContext);
   const keys = Array.isArray(permission) ? permission : [permission];

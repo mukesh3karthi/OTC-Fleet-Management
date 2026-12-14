@@ -1,11 +1,11 @@
 const router = require("express").Router();
-const c = require("../controllers/icAccountsController");
-const { security, auth } = require("../middleware/icAccountsAuth");
-const login = require("../controllers/icAccountsAuthController");
+const c = require("../../controllers/icaccounts/icAccountsController");
+const { security, auth } = require("../../middleware/icAccountsAuth");
+const login = require("../../controllers/icaccounts/icAccountsAuthController");
 router.use(security);
 router.post("/auth/login", login.login);
 router.use(auth);
-router.use("/vendors", require("./vendorRoutes"));
+router.use("/vendors", require("../vendorRoutes"));
 router.get("/auth/session", login.session);
 router.post("/auth/logout", login.logout);
 router.get("/customer-billing", c.customerBilling);

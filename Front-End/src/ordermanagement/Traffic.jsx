@@ -1,4 +1,5 @@
 const getAdminAuthHeaders = () => {
+  if (getVerifiedEmployee()) return {};
   const token =
     sessionStorage.getItem("trafficToken") || localStorage.getItem("token");
   if (!token)
@@ -28,6 +29,7 @@ import {
   XCircle,
 } from "lucide-react";
 import "./traffic.css";
+import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
 /* =========================================================
    API
 ========================================================= */
@@ -35,6 +37,8 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/$/, "");
 const TRIP_API_URL = `${API_BASE_URL}/api/triporders`;
+const fetch = (url, options) =>
+  employeeModuleFetch("trafficManagement", url, options);
 /* =========================================================
    HELPERS
 ========================================================= */

@@ -1,7 +1,7 @@
 ﻿"use strict";
 const router = require("express").Router();
-const TripOrder = require("../models/Triporder");
-const employeeAuth = require("../controllers/employeeAuthController");
+const TripOrder = require("../../models/Triporder");
+const employeeAuth = require("../../controllers/administration/employeeAuthController");
 const has = (req, key) => req.employeeAccess.effectivePermissions.includes(key);
 router.use(employeeAuth.auth);
 router.use((req, res, next) => {
@@ -406,7 +406,7 @@ router.use(
       next(error);
     }
   },
-  require("./triporderRoute"),
+  require("../triporderRoute"),
 );
 router.use((req, res) =>
   res

@@ -4,6 +4,8 @@ import { FaShieldAlt, FaUsers, FaUserCheck, FaUserTimes } from "react-icons/fa";
 import { AdministrationPageHeader } from "./Administration";
 import { EmployeeDialog } from "./EmployeeLogin";
 import { employeeApi } from "./employeeData";
+import { getVerifiedEmployee, employeeApiBase } from "./employeeSessionApi";
+import { useEmployeeAction } from "./administrationAccess";
 import { useICAccountsToast } from "../icaccounts/ICAccountsToast";
 import ICAccountsSkeleton, {
   ICButtonBusy,
@@ -16,6 +18,11 @@ const api = axios.create({
   timeout: 60000,
 });
 api.interceptors.request.use((config) => {
+  if (getVerifiedEmployee()) {
+    config.baseURL = employeeApiBase + "/access-management/roles";
+    config.withCredentials = true;
+    return config;
+  }
   config.headers.Authorization =
     "Bearer " + (localStorage.getItem("token") || "");
   return config;
@@ -25,6 +32,7 @@ const message = (error) =>
   "Unable to complete the request. Please retry.";
 
 function RoleForm({ role, mode, onClose, onSaved }) {
+  const allowed = useEmployeeAction("accessManagement.roles");
   const [draft, setDraft] = useState({
     name: mode === "duplicate" ? role.name + " Copy" : role?.name || "",
     description: role?.description || "",
@@ -35,7 +43,7 @@ function RoleForm({ role, mode, onClose, onSaved }) {
   const readOnly = mode === "view";
   async function save(event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !allowed(mode === "edit" ? "edit" : "add")) return;
     setBusy(true);
     setError("");
     try {
@@ -109,7 +117,7 @@ function RoleForm({ role, mode, onClose, onSaved }) {
           <span>Status</span>
           <select
             value={draft.status}
-            disabled={busy || readOnly}
+            disabled={busy || readOnly || (mode === "edit" && !allowed("deactivate"))}
             onChange={(event) =>
               setDraft((previous) => ({
                 ...previous,
@@ -153,6 +161,7 @@ function RoleForm({ role, mode, onClose, onSaved }) {
 }
 
 export default function RolesPermissions() {
+  const allowed = useEmployeeAction("accessManagement.roles");
   const notify = useICAccountsToast();
   const [tab, setTab] = useState(0),
     [data, setData] = useState(null),
@@ -251,6 +260,7 @@ export default function RolesPermissions() {
     );
   }
   function selectPermissions(module, action, checked) {
+    if (!allowed("edit")) return;
     const next = new Set(matrix.permissions);
     if (checked) {
       (action === "all" ? module.actions : [{ key: action }]).forEach((item) =>
@@ -265,7 +275,7 @@ export default function RolesPermissions() {
     setMatrix((previous) => ({ ...previous, permissions: [...next] }));
   }
   async function savePermissions() {
-    if (!matrix || busy) return;
+    if (!matrix || busy || !allowed("edit")) return;
     setBusy(true);
     try {
       const { data: result } = await api.put("/" + matrix.id + "/permissions", {
@@ -295,7 +305,7 @@ export default function RolesPermissions() {
     }
   }
   async function assign(employees) {
-    if (!targetRole || !employees.length || busy) return;
+    if (!targetRole || !employees.length || busy || !allowed("assign")) return;
     const removing = targetRole === "remove";
     if (
       !window.confirm(
@@ -342,7 +352,7 @@ export default function RolesPermissions() {
       <AdministrationPageHeader title="Roles & Permissions">
         <button
           className="employee-button"
-          disabled={busy || !data}
+          disabled={!allowed("add") || busy || !data}
           onClick={() => setDialog({ mode: "create", role: null })}
         >
           Create Role
@@ -410,7 +420,7 @@ export default function RolesPermissions() {
                 id={"roles-tab-" + index}
                 className={tab === index ? "selected" : ""}
                 key={title}
-                disabled={busy}
+                disabled={busy || (index === 1 && !allowed("assign"))}
                 onClick={() => {
                   if (confirmDiscard()) {
                     setTab(index);
@@ -474,14 +484,14 @@ export default function RolesPermissions() {
                               >
                                 View
                               </button>
-                              <button
+                              <button disabled={!allowed("edit")}
                                 onClick={() =>
                                   setDialog({ role, mode: "edit" })
                                 }
                               >
                                 Edit
                               </button>
-                              <button
+                              <button disabled={!allowed("add")}
                                 onClick={() =>
                                   setDialog({ role, mode: "duplicate" })
                                 }
@@ -583,7 +593,7 @@ export default function RolesPermissions() {
                   </label>
                   <button
                     className="employee-button primary"
-                    disabled={busy || !targetRole || !selected.length}
+                    disabled={!allowed("assign") || busy || !targetRole || !selected.length}
                     onClick={() => assign(selectedEmployees)}
                   >
                     Apply to Selected ({selected.length})
@@ -671,7 +681,7 @@ export default function RolesPermissions() {
                               <td>
                                 <div className="employee-row-actions">
                                   <button
-                                    disabled={busy || !targetRole}
+                                    disabled={!allowed("assign") || busy || !targetRole}
                                     onClick={() => assign([employee])}
                                   >
                                     {targetRole === "remove"
@@ -754,7 +764,7 @@ export default function RolesPermissions() {
                   </label>
                   <button
                     className="employee-button primary"
-                    disabled={busy || !matrix || !dirty}
+                    disabled={!allowed("edit") || busy || !matrix || !dirty}
                     onClick={savePermissions}
                   >
                     {busy ? (
@@ -789,7 +799,7 @@ export default function RolesPermissions() {
                                   <label key={action.key}>
                                     <input
                                       type="checkbox"
-                                      disabled={busy}
+                                      disabled={busy || !allowed("edit")}
                                       checked={matrix.permissions.includes(
                                         module.key + "." + action.key,
                                       )}

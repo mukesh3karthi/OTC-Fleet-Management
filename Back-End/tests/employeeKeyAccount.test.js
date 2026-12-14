@@ -6,14 +6,16 @@ const crypto = require("node:crypto");
 const mongoose = require("mongoose");
 const express = require("express");
 const bcrypt = require("bcryptjs");
-const { Employee, EmployeeCredential } = require("../models/Employee");
-const { Role } = require("../models/Role");
+const { Employee, EmployeeCredential } = require("../models/administration/Employee");
+const { Role } = require("../models/administration/Role");
 const TripOrder = require("../models/Triporder");
+const Vehicle = require("../models/Intercarting");
+const CustomerBilling = require("../models/icaccounts/ICCustomerBilling");
 const KeyAccountUser = require("../models/KeyAccountUser");
 process.env.ADMIN_USERNAME = "fixture-admin";
 process.env.ADMIN_PASSWORD = "fixture-admin-password";
 process.env.JWT_SECRET = "isolated-test-secret-never-used-in-production";
-const permissions = require("../models/Role").registry.filter(module => module.key === "dashboard" || module.key.startsWith("orderManagement")).flatMap(module => module.actions.map(action => module.key + "." + action.key));
+const permissions = require("../models/administration/Role").registry.filter(module => module.key === "dashboard" || module.key.startsWith("orderManagement")).flatMap(module => module.actions.map(action => module.key + "." + action.key));
 const employee = { _id: new mongoose.Types.ObjectId(), employeeCode: "OTL-RSV023", employeeName: "Employee A", designation: "Account Executive", assignedRole: new mongoose.Types.ObjectId().toString() };
 const employeeB = { _id: new mongoose.Types.ObjectId(), employeeCode: "OTL-RSV024", employeeName: "Employee B", designation: "Engineer", assignedRole: null };
 const employees = [employee, employeeB];
@@ -24,7 +26,7 @@ const credentialB = { ...credential, employeeId: employeeB._id };
 const credentials = [credential, credentialB];
 const role = { name: "Dashboard Viewer", status: "Active", permissions: [...permissions] };
 const legacy = { _id: new mongoose.Types.ObjectId(), name: "Legacy Fixture", username: "fixture-kam", role: "keyaccount", active: true, passwordHash: bcrypt.hashSync("Fixture-legacy-password", 4) };
-const sessions = new Map(), orders = [];
+const sessions = new Map(), orders = [], vehicles = [];
 let roleFailure = false, sequence = 0;
 const equal = (a, b) => String(a) === String(b);
 const matches = (doc, filter) => Object.entries(filter).every(([key, value]) => key === "$and" ? value.every(part => matches(doc, part)) : value && value.$ne !== undefined ? !equal(doc[key], value.$ne) : equal(doc[key], value));
@@ -60,6 +62,8 @@ EmployeeCredential.findOne = filter => query(() => credentials.find(row => equal
 Role.findById = () => query(() => { if (roleFailure) throw new Error("fixture role storage failure"); return role; });
 KeyAccountUser.findOne = filter => query(() => (!filter.username || filter.username === legacy.username) && (!filter._id || equal(filter._id, legacy._id)) && legacy.active ? legacy : null);
 TripOrder.find = filter => query(() => orders.filter(order => matches(order, filter)));
+Vehicle.find = () => query(() => vehicles);
+CustomerBilling.find = () => query([]);
 const detached = source => {
   if (!source) return null;
   const doc = new TripOrder(source.toObject()); doc.isNew = false;
@@ -71,7 +75,7 @@ TripOrder.findById = id => query(() => detached(orders.find(order => equal(order
 TripOrder.exists = async filter => orders.some(order => matches(order, filter)) ? { _id: "fixture" } : null;
 TripOrder.create = async data => { const doc = new TripOrder(data); await doc.validate(); doc.isNew = false; doc.save = async () => { await doc.validate(); return doc; }; orders.push(doc); return doc; };
 require("../utils/allocateTripId").allocateTripId = async () => `2026-${++sequence}`;
-const auth = require("../controllers/employeeAuthController");
+const auth = require("../controllers/administration/employeeAuthController");
 const Session = mongoose.models.EmployeeSession;
 Session.create = async session => { sessions.set(session._id, session); return session; };
 Session.findOne = filter => query(() => { const session = sessions.get(filter._id); return session && session.expiresAt > filter.expiresAt.$gt && session.lastActivity > filter.lastActivity.$gt ? session : null; });
@@ -80,9 +84,11 @@ const app = express();
 app.use(express.json());
 app.locals.employeeOriginCheck = (origin, callback) => callback(null, origin === "http://localhost:5173");
 app.use("/api/auth", require("../routes/authRoutes"));
+app.use("/api/intercarting", require("../routes/intercarting"));
+app.use("/api/ownvehicles", require("../routes/ownvehicleRoutes"));
 app.use("/api/triporders", require("../middleware/tripAccess"), (req, res) => res.json({ success: true, filter: req.tripAccessFilter }));
 app.use(auth.error);
-module.exports = { app, employee, employeeB, credential, credentialB, role, legacy, sessions, permissions, orders };
+module.exports = { app, employee, employeeB, credential, credentialB, role, legacy, sessions, permissions, orders, vehicles };
 if (require.main === module) {
   const { test } = require("node:test");
   test("employee ownership and original Key Account workflow", async t => {
@@ -171,7 +177,7 @@ if (require.main === module) {
     });
     await t.test("departmental actions and whole-order deletion are always denied", async () => {
       for (const [method, suffix] of [["PUT", "/order-approval"], ["PUT", "/enquiry-amounts"], ["POST", "/quotations"], ["PUT", "/confirm-quotation"], ["POST", "/traffic-allocated-vehicles"], ["POST", "/allocated-vehicles"], ["PUT", "/route-locations"], ["DELETE", ""], ["PUT", "/project-vehicle-allocation-requests/request/decision"], ["PUT", "/project-vehicle-allocation-requests/request/quotation"]]) assert.equal((await call(`${endpoint}/${ownId}${suffix}`, method, {})).status, 403, suffix);
-      assert.equal((await call("/api/triporders")).status, 401);
+      assert.equal((await call("/api/triporders")).status, 403);
     });
     await t.test("Dashboard View is company-wide, read-only and does not grant Key Account ownership", async () => {
       assert.equal((await call(dashboard)).data.data.length, orders.length);
@@ -197,6 +203,95 @@ if (require.main === module) {
       assert.equal(overview.dashboardInvoiceFullyPaid, true); assert.equal(overview.invoicePayment, undefined); assert.equal(overview.email, undefined);
       role.permissions = ["dashboard.view"];
       assert.equal((await call(dashboard)).status, 200); assert.equal((await call(dashboard + "?scope=orderManagement")).status, 403);
+      role.permissions = [...permissions];
+    });
+    await t.test("Intercarting View grants only sanitized vehicle dashboard data and revokes immediately", async () => {
+      const endpoint = "/api/auth/employee/intercarting/vehicles";
+      vehicles.push(new Vehicle({
+        _id: new mongoose.Types.ObjectId(),
+        id: 1,
+        vehicleNumber: "FIXTURE-1",
+        status: "Active",
+        activeStatus: true,
+        siteName: "Fixture Site",
+        vehicleType: "Truck",
+        vendorName: "Fixture Vendor",
+        dieselScope: "Company",
+        vehicleInDate: "2026-06-01",
+        vehicleOutDate: "",
+        transportProvider: "Market",
+        hireAmount: "sensitive",
+        customerName: "sensitive",
+        dailyKmLogs: { "2026-06-01": 100 },
+      }));
+      role.permissions = ["dashboard.view"];
+      assert.equal((await call(endpoint)).status, 403);
+      role.permissions = ["dashboard.view", "intercarting.view"];
+      const response = await call(endpoint);
+      assert.equal(response.status, 200);
+      assert.equal(response.data.vehicles[0].vehicleNumber, "FIXTURE-1");
+      for (const key of ["hireAmount", "customerName", "dailyKmLogs"])
+        assert.equal(response.data.vehicles[0][key], undefined);
+      assert.equal((await call("/api/intercarting")).status, 200);
+      for (const [method, path] of [
+        ["POST", "/api/intercarting"],
+        ["PUT", "/api/intercarting/1"],
+        ["DELETE", "/api/intercarting/1"],
+        ["PUT", "/api/intercarting/daily-log/bulk"],
+        ["PUT", "/api/intercarting/issues/1/close"],
+      ])
+        assert.equal(
+          (await call(path, method, method === "GET" ? null : {})).status,
+          403,
+          `${method} ${path}`,
+        );
+      role.permissions = ["dashboard.view"];
+      assert.equal((await call(endpoint)).status, 403);
+      assert.equal((await call("/api/intercarting")).status, 403);
+      role.permissions = [...permissions];
+      vehicles.length = 0;
+    });
+    await t.test("Traffic, approval and tracking enforce their own action permissions and revocation", async () => {
+      const moduleHeaders = module => ({ "X-Employee-Module": module });
+      role.permissions = [
+        "dashboard.view",
+        "trafficManagement.view",
+        "trafficManagement.add",
+        "trafficManagement.edit",
+        "managementApproval.view",
+        "managementApproval.approve",
+        "tracking.view",
+        "tracking.add",
+        "tracking.edit",
+        "tracking.upload",
+        "tracking.download",
+      ];
+      assert.equal((await call("/api/triporders", "GET", null, moduleHeaders("tracking"))).status, 200);
+      assert.equal((await call("/api/triporders", "GET", null, moduleHeaders("trafficManagement"))).status, 200);
+      assert.equal((await call("/api/triporders", "GET", null, moduleHeaders("managementApproval"))).status, 200);
+      assert.equal((await call("/api/triporders")).status, 403);
+      assert.equal((await call("/api/triporders/2026-1/allocated-vehicles", "POST", {}, moduleHeaders("tracking"))).status, 200);
+      assert.equal((await call("/api/triporders/2026-1/allocated-vehicles/1/lr", "PUT", {}, moduleHeaders("tracking"))).status, 200);
+      assert.equal((await call("/api/triporders/2026-1/allocated-vehicles/1/lr/file", "GET", null, moduleHeaders("tracking"))).status, 200);
+      assert.equal((await call("/api/triporders/2026-1/quotations", "POST", {}, moduleHeaders("trafficManagement"))).status, 200);
+      assert.equal((await call("/api/triporders/2026-1/order-approval", "PUT", { status: "Rejected" }, moduleHeaders("managementApproval"))).status, 403);
+      role.permissions.push("managementApproval.reject");
+      assert.equal((await call("/api/triporders/2026-1/order-approval", "PUT", { status: "Rejected" }, moduleHeaders("managementApproval"))).status, 200);
+      role.permissions = ["dashboard.view", "tracking.view"];
+      assert.equal((await call("/api/triporders/2026-1/allocated-vehicles", "POST", {}, moduleHeaders("tracking"))).status, 403);
+      assert.equal((await call("/api/triporders", "GET", null, moduleHeaders("trafficManagement"))).status, 403);
+      role.permissions = [...permissions];
+    });
+    await t.test("Own Vehicle and Vehicle Documents use separate view and write permissions", async () => {
+      role.permissions = ["dashboard.view"];
+      assert.equal((await call("/api/ownvehicles")).status, 403);
+      role.permissions = ["dashboard.view", "ownVehicle.view"];
+      assert.equal((await call("/api/ownvehicles/1", "PUT", {})).status, 403);
+      assert.equal((await call("/api/ownvehicles/1", "DELETE")).status, 403);
+      assert.equal((await call("/api/ownvehicles", "POST", {})).status, 403);
+      role.permissions = ["dashboard.view", "vehicleDocuments.view"];
+      assert.equal((await call("/api/ownvehicles/download/private.pdf")).status, 403);
+      assert.equal((await call("/api/ownvehicles/1/documents", "PUT", {})).status, 403);
       role.permissions = [...permissions];
     });
     await t.test("completed and approved-order workflow restrictions still apply", async () => {

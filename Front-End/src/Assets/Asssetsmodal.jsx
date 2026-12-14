@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import "./assetsmodal.css";
+import { useEmployeeAction } from "../administration/administrationAccess";
 
 export default function Assetsmodal({
   selectedVehicle,
@@ -42,6 +43,8 @@ export default function Assetsmodal({
   formatDate,
   deleteReplacementHistory,
 }) {
+  const allowed = useEmployeeAction("ownVehicle");
+  const readOnly = !allowed("edit");
   if (!selectedVehicle || !currentRecord) return null;
 
   const ActiveCategoryIcon =
@@ -122,7 +125,7 @@ export default function Assetsmodal({
                 <label htmlFor="asset-inspection-date">
                   <CalendarDays size={15} /> Last Inspection
                 </label>
-                <input
+                <input disabled={readOnly}
                   id="asset-inspection-date"
                   type="date"
                   value={currentRecord.inspectionDate || ""}
@@ -135,7 +138,7 @@ export default function Assetsmodal({
                 <label htmlFor="asset-inspected-by">
                   <CheckCircle2 size={15} /> Inspected By
                 </label>
-                <input
+                <input disabled={readOnly}
                   id="asset-inspected-by"
                   type="text"
                   placeholder="Inspector name"
@@ -252,7 +255,7 @@ export default function Assetsmodal({
                                 type="button"
                                 title="Remove image"
                                 aria-label={`Remove ${item.itemName} image`}
-                                onClick={() => removeImage(index)}
+                                disabled={readOnly} onClick={() => removeImage(index)}
                               >
                                 <X size={12} />
                               </button>
@@ -260,7 +263,7 @@ export default function Assetsmodal({
                           ) : (
                             <label title="Upload image">
                               <Camera size={17} />
-                              <input
+                              <input disabled={readOnly}
                                 type="file"
                                 accept="image/*"
                                 aria-label={`Upload ${item.itemName} image`}
@@ -271,7 +274,7 @@ export default function Assetsmodal({
                         </div>
                       </td>
                       <td>
-                        <input
+                        <input disabled={readOnly}
                           type="number"
                           min="0"
                           step="1"
@@ -283,7 +286,7 @@ export default function Assetsmodal({
                         />
                       </td>
                       <td>
-                        <select
+                        <select disabled={readOnly}
                           aria-label={`${item.itemName} status`}
                           value={item.status}
                           className={`asset-status-select ${statusClass(item.status)}`}
@@ -305,7 +308,7 @@ export default function Assetsmodal({
                         </select>
                       </td>
                       <td>
-                        <input
+                        <input disabled={readOnly}
                           type="text"
                           maxLength={250}
                           aria-label={`${item.itemName} remarks`}
@@ -393,7 +396,7 @@ export default function Assetsmodal({
             <div className="replacement-history-form">
               <label>
                 Replacement Date
-                <input
+                <input disabled={readOnly}
                   type="date"
                   value={replacementDate}
                   onChange={(e) => setReplacementDate(e.target.value)}
@@ -401,7 +404,7 @@ export default function Assetsmodal({
               </label>
               <label>
                 Details
-                <textarea
+                <textarea disabled={readOnly}
                   rows={2}
                   maxLength={300}
                   placeholder="Enter replacement details"
@@ -409,7 +412,7 @@ export default function Assetsmodal({
                   onChange={(e) => setReplacementNote(e.target.value)}
                 />
               </label>
-              <button type="button" onClick={addReplacementHistory}>
+              <button type="button" disabled={readOnly} onClick={addReplacementHistory}>
                 <Upload size={15} /> Add History
               </button>
             </div>
@@ -424,6 +427,7 @@ export default function Assetsmodal({
                     <button
                       type="button"
                       aria-label="Delete replacement entry"
+                      disabled={readOnly}
                       onClick={() =>
                         deleteReplacementHistory(replacementItem.id, history.id)
                       }

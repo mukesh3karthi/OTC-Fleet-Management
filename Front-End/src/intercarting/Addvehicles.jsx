@@ -108,6 +108,7 @@ const Addvehicles = ({
         const token = localStorage.getItem("token");
         const response = await axios.get(VEHICLES_URL, {
           timeout: 15000,
+          withCredentials: true,
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         const rows = Array.isArray(response.data)

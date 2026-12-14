@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { STARTING_MONTH, BASIS_VALUES } = require("../utils/billingPeriod");
+const { STARTING_MONTH, BASIS_VALUES } = require("../../utils/billingPeriod");
 const schema = new mongoose.Schema(
   {
     nameKey: { type: String, required: true, unique: true },

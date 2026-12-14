@@ -1,8 +1,8 @@
 "use strict";
 const router = require("express").Router();
-const tripAccess = require("../middleware/tripAccess");
-const { initializeEmployeeStorage } = require("../models/Employee");
-const controller = require("../controllers/employeeController");
+const tripAccess = require("../../middleware/tripAccess");
+const { initializeEmployeeStorage } = require("../../models/administration/Employee");
+const controller = require("../../controllers/administration/employeeController");
 router.use((req, res, next) => { res.set("Cache-Control", "no-store, private"); next(); });
 router.use(tripAccess);
 router.use(async (req, res, next) => {

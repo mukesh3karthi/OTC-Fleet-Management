@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -16,6 +16,8 @@ import "./projectmovement.css";
 import ExcelJS from "exceljs/dist/exceljs.min.js";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 const reportDate = (value) => {
   if (!value) return "";
   const date = new Date(value);
@@ -37,6 +39,7 @@ const API =
     import.meta.env.VITE_API_BASE_URL ||
     "http://localhost:5000"
   ).replace(/\/+$/, "") + "/api/triporders";
+const fetch = (url, options) => employeeModuleFetch("tracking", url, options);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => String(v?.$oid ?? v ?? "");
 const materialOf = (order, vehicle) => {
@@ -278,6 +281,9 @@ function viewGroupsFor(order, batches, viewBy) {
 }
 
 export default function ProjectMovement() {
+  const employee = useContext(EmployeeAccessContext);
+  const canDownload =
+    !employee || canEmployeeAction(employee, "tracking", "download");
   const navigate = useNavigate();
   const { id } = useParams();
   const [order, setOrder] = useState(null);
@@ -308,11 +314,11 @@ export default function ProjectMovement() {
     (async () => {
       try {
         const token = localStorage.getItem("token");
-        if (!token) throw new Error("Please sign in again.");
+        if (!token && !getVerifiedEmployee()) throw new Error("Please sign in again.");
         const response = await fetch(
           `${API}/${/^[a-f0-9]{24}$/i.test(id) ? "" : "trip/"}${encodeURIComponent(id)}`,
           {
-            headers: { Authorization: `Bearer ${token}` },
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
             signal: controller.signal,
           },
         );
@@ -374,6 +380,7 @@ export default function ProjectMovement() {
   const summaryValues = r => [r.total, ...r.stages, r.placed, r.pending];
   const summaryTotals = summaryRows.reduce((a, r) => summaryValues(r).map((n, i) => n + a[i]), Array(9).fill(0));
   const downloadSummary = async (format) => {
+    if (!canDownload) return;
     if (!order || summaryBusy) return;
     setSummaryError("");
     setSummaryBusy(true);
@@ -504,6 +511,7 @@ export default function ProjectMovement() {
     ];
   };
   const downloadVehicleReport = async () => {
+    if (!canDownload) return;
     if (!trip) return;
     try {
       const workbook = new ExcelJS.Workbook();
@@ -670,6 +678,7 @@ export default function ProjectMovement() {
     }
   };
   const downloadPdfReport = () => {
+    if (!canDownload) return;
     if (!trip) return;
     try {
       setDocumentError("");
@@ -898,7 +907,7 @@ export default function ProjectMovement() {
               {groups.reduce((n, g) => n + g.vehicles.length, 0)} allocated
               vehicles
             </span>
-            <button
+            {canDownload && <button
               type="button"
               className="pm-button pm-export-button"
               disabled={!visibleCount}
@@ -908,7 +917,7 @@ export default function ProjectMovement() {
               }}
             >
               <Download size={14} /> Export Report
-            </button>
+            </button>}
           </section>
           {(material || selectedSet) && !visibleCount && (
             <section className="pm-panel">
@@ -1005,8 +1014,8 @@ export default function ProjectMovement() {
             <header className="pm-summary-header">
               <div><h2>Movement Summary</h2><p>{order.tripId || id} · {order.customer || "—"}</p></div>
               <div className="pm-summary-downloads">
-                <button type="button" className="pm-summary-download pm-summary-excel" disabled={summaryBusy} onClick={() => downloadSummary("excel")} title="Download Excel"><FileSpreadsheet size={13} /> Excel</button>
-                <button type="button" className="pm-summary-download pm-summary-pdf" disabled={summaryBusy} onClick={() => downloadSummary("pdf")} title="Download PDF"><FileText size={13} /> PDF</button>
+                {canDownload && <button type="button" className="pm-summary-download pm-summary-excel" disabled={summaryBusy} onClick={() => downloadSummary("excel")} title="Download Excel"><FileSpreadsheet size={13} /> Excel</button>}
+                {canDownload && <button type="button" className="pm-summary-download pm-summary-pdf" disabled={summaryBusy} onClick={() => downloadSummary("pdf")} title="Download PDF"><FileText size={13} /> PDF</button>}
                 <button autoFocus type="button" className="pm-summary-close" aria-label="Close summary" title="Close" onClick={() => setSummaryOpen(false)}><X size={15} /></button>
               </div>
             </header>
@@ -1018,7 +1027,7 @@ export default function ProjectMovement() {
           </section>
         </div>
       )}
-      {exportChoiceOpen && (
+      {exportChoiceOpen && canDownload && (
         <div
           className="pm-export-overlay"
           onClick={() => setExportChoiceOpen(false)}

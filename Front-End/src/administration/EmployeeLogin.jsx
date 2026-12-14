@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FaClock, FaDownload, FaEdit, FaEye, FaFileImport, FaKey, FaPlus, FaTimes, FaUserCheck, FaUsers, FaUserTimes } from "react-icons/fa";
+import { useEmployeeAction } from "./administrationAccess";
 import { employeeApi, employeeTabs, employeePayload, editableEmployeeFields, readEmployeeWorkbook, downloadEmployeeTemplate } from "./employeeData";
 import { AdministrationPageHeader } from "./Administration";
 import ICAccountsSkeleton, { ICButtonBusy, ICState } from "../icaccounts/ICAccountsSkeleton";
@@ -26,13 +27,14 @@ export function EmployeeDialog({ title, children, footer, onClose, busy = false 
 }
 
 function EmployeeForm({ employee, readOnly, onClose, onSaved, onGenerate }) {
+  const allowed = useEmployeeAction("accessManagement.employees");
   const [tab, setTab] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [draft, setDraft] = useState(() => Object.fromEntries(editableEmployeeFields.map(field => [field, employee?.[field] ?? ""])));
   const selected = employeeTabs[tab];
   const dirty = editableEmployeeFields.some(field => String(draft[field] ?? "") !== String(employee?.[field] ?? ""));
   const close = () => { if (!busy && (readOnly || !dirty || window.confirm("Discard unsaved employee changes?"))) onClose(); };
   async function save(event) {
-    event.preventDefault(); if (busy) return;
+    event.preventDefault(); if (busy || !allowed(employee?.id ? "edit" : "add")) return;
     if (!["employeeCode", "employeeName", "designation"].every(field => String(draft[field] || "").trim())) {
       setError("Employee Code, Employee Name and Designation are required. All other employee fields are optional."); setTab(0); return;
     }
@@ -71,7 +73,7 @@ function EmployeeForm({ employee, readOnly, onClose, onSaved, onGenerate }) {
               ["Account Status", employee?.accountStatus || "Inactive"], ["Assigned Role", employee?.assignedRole || "Unassigned"]].map(([label, value]) =>
               <label key={label} className="employee-field"><span>{label}</span><input readOnly value={value} /></label>)}
             <div className="employee-field wide">
-              <button type="button" className="employee-button" disabled={!employee?.id || dirty || busy}
+              <button type="button" className="employee-button" disabled={!allowed("edit") || !employee?.id || dirty || busy}
                 onClick={async () => {
                   setBusy(true);
                   try { if (await onGenerate([employee.id], employee.credentialStatus === "Created", employee.credentialVersion)) onClose(); }
@@ -87,6 +89,7 @@ function EmployeeForm({ employee, readOnly, onClose, onSaved, onGenerate }) {
 }
 
 export default function EmployeeLogin() {
+  const allowed = useEmployeeAction("accessManagement.employees");
   const [data, setData] = useState(null), [loading, setLoading] = useState(true), [loadError, setLoadError] = useState("");
   const [filters, setFilters] = useState({ search: "", designation: "", credentialStatus: "", accountStatus: "", page: 1 });
   const [revision, setRevision] = useState(0), [selected, setSelected] = useState(() => new Set()), [busy, setBusy] = useState(false);
@@ -114,6 +117,7 @@ export default function EmployeeLogin() {
     catch (error) { notify("error", errorMessage(error)); } finally { setBusy(false); }
   }
   async function generate(ids, reset = false, generationVersion) {
+    if (!allowed("edit")) return;
     if (busy || !ids.length) return;
     if (!window.confirm(reset ? "Reset this employee's password? The previous password will stop being valid. The new temporary password is shown once." : "Generate temporary credentials for " + ids.length + " selected employee(s)? Existing credentials will not be reset.")) return;
     setBusy(true);
@@ -135,6 +139,7 @@ export default function EmployeeLogin() {
     } catch { notify("error", "Clipboard access is unavailable. Select and copy the displayed credentials manually."); }
   }
   async function changeAccount(employee) {
+    if (!allowed("deactivate")) return;
     const accountStatus = employee.accountStatus === "Active" ? "Inactive" : "Active";
     if (!window.confirm(accountStatus + " account for " + employee.employeeCode + "?")) return;
     setBusy(true);
@@ -142,12 +147,14 @@ export default function EmployeeLogin() {
     catch (error) { notify("error", errorMessage(error)); } finally { setBusy(false); }
   }
   async function importFile(event) {
+    if (!allowed("add")) return;
     const file = event.target.files?.[0]; event.target.value = ""; if (!file) return;
     setBusy(true);
     try { const records = await readEmployeeWorkbook(file); const response = await employeeApi.post("/import/preview", { rows: records }); setPreview(response.data); }
     catch (error) { notify("error", errorMessage(error)); } finally { setBusy(false); }
   }
   async function confirmImport() {
+    if (!allowed("add")) return;
     setBusy(true);
     try {
       const response = await employeeApi.post("/import/confirm", { rows: preview.ready, previewToken: preview.previewToken });
@@ -161,11 +168,11 @@ export default function EmployeeLogin() {
     </div> : null;
   return <section className="content administration-page employee-page" aria-busy={busy || loading}>
     <AdministrationPageHeader title="Employee Login">
-      <button className="employee-button primary" disabled={busy} onClick={() => setForm({ employee: null, readOnly: false })}><FaPlus /> Add Employee</button>
-      <button className="employee-button" disabled={busy} onClick={() => fileInput.current.click()}><FaFileImport /> Import Excel</button>
+      <button className="employee-button primary" disabled={!allowed("add") || busy} onClick={() => setForm({ employee: null, readOnly: false })}><FaPlus /> Add Employee</button>
+      <button className="employee-button" disabled={!allowed("add") || busy} onClick={() => fileInput.current.click()}><FaFileImport /> Import Excel</button>
       <input ref={fileInput} type="file" accept=".xlsx,.xls" hidden onChange={importFile} />
       <button className="employee-button" disabled={busy} onClick={() => downloadEmployeeTemplate().catch(error => notify("error", errorMessage(error)))}><FaDownload /> Download Excel Template</button>
-      <button className="employee-button" disabled={busy || !selected.size} onClick={() => generate([...selected])}><FaKey /> Generate Credentials ({selected.size})</button>
+      <button className="employee-button" disabled={!allowed("edit") || busy || !selected.size} onClick={() => generate([...selected])}><FaKey /> Generate Credentials ({selected.size})</button>
       <button className="employee-button" type="button" disabled={busy || loading} onClick={refresh}>{loading ? <ICButtonBusy label="Refreshing..." /> : "Refresh"}</button>
     </AdministrationPageHeader>
     <div className="employee-stats">{stats.map(([label, key, Icon, accent]) => <div key={key} style={{ "--administration-accent": accent }}><div><span>{label}</span><Icon aria-hidden="true" /></div><strong>{loading && !data ? <span className="ica-skeleton ica-skeleton-value" /> : data?.stats?.[key] ?? "—"}</strong></div>)}</div>
@@ -184,9 +191,9 @@ export default function EmployeeLogin() {
       <td>{employee.employeeCode}</td><td>{employee.employeeName}</td><td>{employee.designation}</td><td><span className={"employee-status " + (employee.credentialStatus === "Created" ? "active" : "pending")}>{employee.credentialStatus}</span></td><td><span className={"employee-status " + (employee.accountStatus === "Active" ? "active" : "inactive")}>{employee.accountStatus}</span></td>
       <td><div className="employee-row-actions">
         <button type="button" disabled={busy} title="View Employee" aria-label={"View " + employee.employeeCode} onClick={() => view(employee, true)}><FaEye /></button>
-        <button type="button" disabled={busy} title="Edit Employee" aria-label={"Edit " + employee.employeeCode} onClick={() => view(employee, false)}><FaEdit /></button>
-        <button type="button" disabled={busy} onClick={() => generate([employee.id], employee.credentialStatus === "Created", employee.credentialVersion)}><FaKey /> {employee.credentialStatus === "Created" ? "Reset Password" : "Generate"}</button>
-        <button type="button" disabled={busy || employee.credentialStatus !== "Created"} onClick={() => changeAccount(employee)}>{employee.accountStatus === "Active" ? "Deactivate" : "Activate"}</button>
+        <button type="button" disabled={!allowed("edit") || busy} title="Edit Employee" aria-label={"Edit " + employee.employeeCode} onClick={() => view(employee, false)}><FaEdit /></button>
+        <button type="button" disabled={!allowed("edit") || busy} onClick={() => generate([employee.id], employee.credentialStatus === "Created", employee.credentialVersion)}><FaKey /> {employee.credentialStatus === "Created" ? "Reset Password" : "Generate"}</button>
+        <button type="button" disabled={!allowed("deactivate") || busy || employee.credentialStatus !== "Created"} onClick={() => changeAccount(employee)}>{employee.accountStatus === "Active" ? "Deactivate" : "Activate"}</button>
       </div></td>
     </tr>)}</tbody></table></div>
     <footer className="employee-pagination"><span>{data ? data.total + " matching employees · page " + data.page : "Loading counts..."}</span><div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import ExcelJS from "exceljs";
@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 
 import "./monthlylog.css";
+import { getSavedOpeningKm } from "./openingKm";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -27,6 +29,7 @@ const API_URL = `${API_BASE_URL}/api/intercarting`;
 
 const API_OPTIONS = {
   timeout: 60000,
+  withCredentials: true,
 };
 
 const COMPANY = {
@@ -221,6 +224,10 @@ const getLoadIdleForDate = (vehicle, dateValue) => {
 };
 
 const Monthlylog = () => {
+  const employee = useContext(EmployeeAccessContext);
+  const canExportLogs =
+    !employee ||
+    canEmployeeAction(employee, "intercarting.dailyLogs", "export");
   const navigate = useNavigate();
 
   const initialRange = getCurrentMonthRange();
@@ -369,6 +376,7 @@ const Monthlylog = () => {
     const billingPeriodOpenKmLogs =
       normalizeBillingPeriodOpenKmLogs(selectedVehicle);
     const periodKey = billingPeriodKey(billingPeriod);
+    const savedOpening = getSavedOpeningKm(selectedVehicle, billingPeriod);
     const previousClosingKm = getClosingKmBefore(
       selectedVehicle,
       billingPeriod.billingFrom,
@@ -377,7 +385,7 @@ const Monthlylog = () => {
     setSiteName(selectedVehicle.siteName || "");
 
     setOpenKm(
-      billingPeriodOpenKmLogs[periodKey] ??
+      (savedOpening !== "" ? savedOpening : billingPeriodOpenKmLogs[periodKey]) ??
         (previousClosingKm !== "" ? previousClosingKm : selectedVehicle.closingKm) ??
         "",
     );
@@ -1137,6 +1145,7 @@ const Monthlylog = () => {
   };
 
   const requestDownload = (type) => {
+    if (!canExportLogs) return;
     if (isDownloading) return;
 
     if (!selectedVehicle) {
@@ -1200,7 +1209,7 @@ const Monthlylog = () => {
           </div>
         </div>
 
-        <div className="monthly-toolbar-actions">
+        {canExportLogs && <div className="monthly-toolbar-actions">
           <button
             type="button"
             className="excel-log-button"
@@ -1220,7 +1229,7 @@ const Monthlylog = () => {
             <FileText size={17} />
             PDF
           </button>
-        </div>
+        </div>}
       </div>
 
       <div className="monthly-filter-card no-print">

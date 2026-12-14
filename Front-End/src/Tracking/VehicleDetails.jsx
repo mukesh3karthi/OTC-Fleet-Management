@@ -34,6 +34,7 @@ const isIntercartingOrder = (order) => {
 
 import React, {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -68,6 +69,8 @@ import "./vehicledetails.css";
 import ExcelJS from "exceljs/dist/exceljs.min.js";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 
 const API_BASE = (
   import.meta.env.VITE_API_URL ||
@@ -321,11 +324,11 @@ const tripEndpoint = (id) =>
     : `${API_URL}/trip/${encodeURIComponent(idText(id).trim())}`;
 const authFetch = (url, options = {}) => {
   const token = localStorage.getItem("token");
-  if (!token?.trim())
+  if (!token?.trim() && !getVerifiedEmployee())
     throw new Error("Please sign in with your main administrator account.");
   const headers = new Headers(options.headers);
-  headers.set("Authorization", `Bearer ${token}`);
-  return fetch(url, { ...options, headers });
+  if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
+  return employeeModuleFetch("tracking", url, { ...options, headers });
 };
 const getRouteLocation = (trip, requirement, vehicle, field) => {
   const aliases =
@@ -602,6 +605,9 @@ const Card = ({
 );
 
 const VehicleDetails = ({ CraneTable } = {}) => {
+  const employee = useContext(EmployeeAccessContext);
+  const canDownload =
+    !employee || canEmployeeAction(employee, "tracking", "download");
   const params = useParams(),
     location = useLocation(),
     navigate = useNavigate();
@@ -837,6 +843,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     ];
   };
   const downloadCraneVehicleReport = async () => {
+    if (!canDownload) return;
     if (!trip) return;
     try {
       const workbook = new ExcelJS.Workbook();
@@ -969,6 +976,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     }
   };
   const downloadCranePdfReport = () => {
+    if (!canDownload) return;
     if (!trip) return;
     try {
       setDocumentError("");
@@ -1175,6 +1183,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   ]);
   const safeHistoryFilename = `${String(trip?.tripId || "Trip").replace(/[^a-z0-9_-]/gi, "_")}_${String(vehicle?.vehicleNumber || vehicle?.vehicleNo || "Vehicle").replace(/[^a-z0-9_-]/gi, "_")}_movement_history`;
   const downloadMovementHistoryExcel = async () => {
+    if (!canDownload) return;
     if (!history.length) return;
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "OTC Groups";
@@ -1299,6 +1308,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     window.setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
   const downloadMovementHistoryPdf = () => {
+    if (!canDownload) return;
     if (!history.length) return;
     const doc = new jsPDF({
       orientation: "landscape",
@@ -1374,6 +1384,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     activateTab(target);
   };
   const openDocument = async (type, download = false) => {
+    if (!canDownload) return;
     const preview = download ? null : window.open("about:blank", "_blank");
     setDocumentBusy(type);
     setDocumentError("");
@@ -1423,7 +1434,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   };
   const documentButtons = (type) =>
     hasFile(vehicle?.[type]) ? (
-      <div className="vdt-document-actions">
+      canDownload && <div className="vdt-document-actions">
         <button
           type="button"
           onClick={() => openDocument(type)}
@@ -1511,7 +1522,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
           <p>{trip ? display(trip.tripId) : "Trip vehicle information"}</p>
         </div>
         <div className="vdt-heading-actions">
-          {!projectDetail && (
+          {!projectDetail && canDownload && (
             <button
               type="button"
               className="vdt-button"
@@ -2144,7 +2155,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                               <Download size={13} />
                               <span>Excel</span>
                             </button>
-                            <button
+                            {canDownload && <button
                               type="button"
                               className="vdt-history-download"
                               onClick={downloadMovementHistoryPdf}
@@ -2152,7 +2163,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                             >
                               <Download size={13} />
                               <span>PDF</span>
-                            </button>
+                            </button>}
                           </div>
                         }
                       >

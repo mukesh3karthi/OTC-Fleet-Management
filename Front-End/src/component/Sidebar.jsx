@@ -32,7 +32,7 @@ import AssetsLogin from "../Loginpage/Assetslogin";
 
 import "../css/sidebar.css";
 import { AdministrationNavigation } from "../administration/Administration";
-import { canViewEmployeeOrders, canViewEmployeeDashboard, canViewEmployeeOrderDashboard } from "../administration/administrationAccess";
+import { canEmployeeAccessPath } from "../administration/administrationAccess";
 
 /* ==========================================
    LOGOUT CONFIRMATION POPUP
@@ -152,9 +152,18 @@ function LogoutConfirm({ open, onCancel, onConfirm }) {
 
 const MOBILE_BREAKPOINT = 560;
 
-const Sidebar = ({ collapsed, setCollapsed }) => {
+const dataEntryPath = (section) => ({
+  Intercarting: "/intercartingdash/intercarting",
+  Tracking: "/trip-details",
+  "Own Vehicle": "/ownvehicledetaildash/ownvehicledetails",
+})[section];
+
+const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [expandedParent, setExpandedParent] = useState(null);
+  const allowedPath = path => !employee || canEmployeeAccessPath(employee, path);
+  const visibleItem = item => allowedPath(item.path) || item.subLinks?.some(link => allowedPath(link.path));
 
   const [
     showLogoutConfirm,
@@ -203,6 +212,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
   ========================================== */
 
   useEffect(() => {
+    if (employee) return;
     const state = location.state || {};
 
     if (state.openAssetsLogin) {
@@ -250,6 +260,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
     location.pathname,
     location.state,
     navigate,
+    employee,
   ]);
 
   /* ==========================================
@@ -516,6 +527,11 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
 
   const handleAssetsClick = (event) => {
     event.preventDefault();
+    if (employee) {
+      navigate("/assets");
+      closeMobileSidebar();
+      return;
+    }
 
     sessionStorage.removeItem(
       "assetsLoggedIn"
@@ -536,6 +552,11 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
   ========================================== */
 
   const handleDataEntry = (section) => {
+    if (employee) {
+      navigate(dataEntryPath(section));
+      closeMobileSidebar();
+      return;
+    }
     if (section === "Intercarting") {
       sessionStorage.removeItem(
         "intercartingLoggedIn"
@@ -668,6 +689,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
 
   const handleLogout = () => {
     setShowLogoutConfirm(false);
+    if (employee) return onEmployeeLogout();
 
     sessionStorage.removeItem(
       "mainSessionToken"
@@ -773,18 +795,20 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
   ========================================== */
 
   const renderMenuItems = (items) => {
-    return items.map((item) => {
+    return items.filter(visibleItem).map((item) => {
       const active = isItemActive(item);
+      const expanded = active || expandedParent === item.path;
 
       const showDataEntry =
         item.dataEntry &&
-        active &&
+        (!employee || canEmployeeAccessPath(employee, dataEntryPath(item.title))) &&
+        expanded &&
         !collapsed;
 
       const showSubLinks =
         Array.isArray(item.subLinks) &&
-        item.subLinks.length > 0 &&
-        active &&
+        item.subLinks.some(link => !employee || canEmployeeAccessPath(employee, link.path)) &&
+        expanded &&
         !collapsed;
 
       return (
@@ -795,7 +819,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
           {/* MAIN HEADING */}
 
           <NavLink
-            to={item.path}
+            to={allowedPath(item.path) ? item.path : location.pathname}
             end={item.path === "/dashboard"}
             className={() =>
               `sidebar-link ${
@@ -805,11 +829,12 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
             aria-current={
               active ? "page" : undefined
             }
+            aria-expanded={item.dataEntry || item.subLinks?.some(link => !employee || canEmployeeAccessPath(employee, link.path)) ? Boolean(showDataEntry || showSubLinks) : undefined}
             title={
               collapsed ? item.title : undefined
             }
             onClick={
-              item.key === "traffic" ||
+              !allowedPath(item.path) ? event => { event.preventDefault(); setExpandedParent(expandedParent === item.path ? null : item.path); } : item.key === "traffic" ||
               item.key === "approval"
                 ? (event) =>
                     handleTripsSubLinkClick(
@@ -869,7 +894,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
 
               {/* ADDITIONAL SUBHEADINGS */}
 
-              {showSubLinks && item.subLinks.map((subLink) => (
+              {showSubLinks && item.subLinks.filter(link => !employee || canEmployeeAccessPath(employee, link.path)).map((subLink) => (
                 <NavLink
                   key={subLink.key}
                   to={subLink.path}
@@ -947,7 +972,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
         <nav className="sidebar-menu">
           {/* OPERATIONS SECTION */}
 
-          <div className="sidebar-section">
+          {operationsMenu.some(visibleItem) && <div className="sidebar-section">
             {!collapsed && (
               <div className="sidebar-section-title">
                 Operations
@@ -957,11 +982,11 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
             <div className="sidebar-section-menu">
               {renderMenuItems(operationsMenu)}
             </div>
-          </div>
+          </div>}
 
           {/* LIVE SECTION */}
 
-          <div className="sidebar-section">
+          {liveMenu.some(visibleItem) && <div className="sidebar-section">
             {!collapsed && (
               <div className="sidebar-section-title">
                 Live
@@ -971,8 +996,12 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
             <div className="sidebar-section-menu">
               {renderMenuItems(liveMenu)}
             </div>
-          </div>
+          </div>}
           <AdministrationNavigation collapsed={collapsed} setCollapsed={setCollapsed} />
+          {employee && <div className="sidebar-section">
+            <NavLink to="/employee/welcome" className="sidebar-link" onClick={handleMenuClick} title="Employee Welcome"><span className="sidebar-icon"><FaUserCircle /></span><span className="sidebar-text">Employee Welcome</span></NavLink>
+            <NavLink to="/employee/change-password" className="sidebar-link" onClick={handleMenuClick} title="Change Password"><span className="sidebar-icon"><FaCog /></span><span className="sidebar-text">Change Password</span></NavLink>
+          </div>}
         </nav>
 
         {/* LOGOUT BUTTON */}
@@ -1065,41 +1094,4 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
   );
 };
 
-function EmployeeSidebar({ employee, collapsed, setCollapsed, onEmployeeLogout }) {
-  const { pathname } = useLocation();
-  const orderActive = pathname === "/trip-dashboard" || pathname.startsWith("/trip-dashboard/key-account");
-  const [menu, setMenu] = useState({ path: pathname, open: orderActive });
-  const expanded = menu.path === pathname ? menu.open : orderActive;
-  const personal = canViewEmployeeOrders(employee);
-  const close = () => { if (window.innerWidth <= 560) setCollapsed(true); };
-  return <>
-    {!collapsed && <div className="sidebar-mobile-overlay" onClick={() => setCollapsed(true)} aria-hidden="true" />}
-    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
-      <nav className="sidebar-menu">
-        {canViewEmployeeDashboard(employee) && <NavLink to="/dashboard" className="sidebar-link" onClick={close} title="Dashboard"><FaTachometerAlt /><span className="sidebar-text">Dashboard</span></NavLink>}
-        <NavLink to="/employee/welcome" className="sidebar-link" onClick={close} title="Employee Welcome"><FaUserCircle /><span className="sidebar-text">Employee Welcome</span></NavLink>
-        {canViewEmployeeOrderDashboard(employee) && <div className="sidebar-section">
-          {!collapsed && <div className="sidebar-section-title">Operations</div>}
-          <div className="sidebar-section-menu"><div className="sidebar-menu-group">
-            <NavLink to="/trip-dashboard" className={"sidebar-link" + (orderActive ? " active" : "")} title="Order Management"
-              aria-current={orderActive ? "page" : undefined} aria-expanded={personal ? expanded && !collapsed : undefined} aria-controls={personal ? "employee-orders-submenu" : undefined}
-              onClick={() => { setMenu({ path: "/trip-dashboard", open: pathname !== "/trip-dashboard" || !expanded }); close(); }}>
-              <span className="sidebar-icon"><FaFileAlt /></span><span className="sidebar-text">Order Management</span>
-              {personal && !collapsed && <FaChevronDown className={"administration-chevron" + (expanded ? " expanded" : "")} aria-hidden="true" />}
-            </NavLink>
-            {personal && expanded && !collapsed && <div className="sidebar-submenu" id="employee-orders-submenu">
-              <NavLink to="/trip-dashboard/key-account" className={({ isActive }) => "sidebar-submenu-link" + (isActive ? " active" : "")} onClick={close}>
-                <span className="sidebar-submenu-connector" aria-hidden="true" /><span className="sidebar-submenu-icon" aria-hidden="true"><FaDatabase /></span><span className="sidebar-submenu-text">Key-Account</span>
-              </NavLink>
-            </div>}
-          </div></div>
-        </div>}
-        <NavLink to="/employee/change-password" className="sidebar-link" onClick={close} title="Change Password"><FaCog /><span className="sidebar-text">Change Password</span></NavLink>
-      </nav>
-      <div className="sidebar-footer"><button type="button" className="logout-button" onClick={onEmployeeLogout} title="Sign Out"><FaSignOutAlt /><span className="logout-text">Sign Out</span></button></div>
-    </aside>
-  </>;
-}
-export default function SidebarEntry(props) {
-  return props.employee ? <EmployeeSidebar {...props} /> : <Sidebar {...props} />;
-}
+export default Sidebar;

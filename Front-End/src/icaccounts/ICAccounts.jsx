@@ -1,9 +1,10 @@
 import { useICAccountsToast } from "./ICAccountsToast";
-import { lazy, Suspense, useState, useEffect, useCallback, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useCallback, useRef, useContext } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { LockKeyhole } from "lucide-react";
 import Navbar from "../component/Navbar";
 import ICAccountsSidebar from "./ICAccountsSidebar";
+import { EmployeeAccessContext, EmployeeSessionContext, canEmployeeAction } from "../administration/administrationAccess";
 import { getAccountsData, peekAccountsData, isAccountsRequestCanceled, isICAccountsSessionExpired } from "./icAccountsApi";
 import { vendorTotals } from "./icAccountsData";
 import "./icaccounts.css";
@@ -16,8 +17,16 @@ const VendorOnboarding = lazy(() => import("./VendorOnboarding"));
 const VehicleMaster = lazy(() => import("./VehicleMaster"));
 const MonthWiseHistory = lazy(() => import("./MonthWiseHistory"));
 const BackupNotes = lazy(() => import("./BackupNotes"));
-export default function ICAccounts() { return <ICAccountsContent />; }
+export default function ICAccounts() {
+ const employee = useContext(EmployeeAccessContext);
+ return <ICAccountsContent key={employee ? JSON.stringify([employee.id, employee.effectivePermissions]) : "module-session"} />;
+}
 function ICAccountsContent() {
+ const employee = useContext(EmployeeAccessContext);
+ const session = useContext(EmployeeSessionContext);
+ const financialReports = !employee || ["vendorLedger", "history"].some(module => canEmployeeAction(employee, "icAccounts." + module, "view"));
+ const canReadEntries = !employee || financialReports || ["monthlyEntry", "payments"].some(module => canEmployeeAction(employee, "icAccounts." + module, "view"));
+ const canReadPayments = !employee || financialReports || canEmployeeAction(employee, "icAccounts.payments", "view");
  const notify = useICAccountsToast();
  const [vehicleCount,setVehicleCount] = useState(null);
  const [collapsed,setCollapsed] = useState(() => window.innerWidth <= 560);
@@ -42,7 +51,7 @@ function ICAccountsContent() {
    const snapshots = new Map();
    const records = await Promise.all(months.map(async m => {
     snapshots.set(m.month,versions.current.get(m.month));
-    const [e,p] = await Promise.all([target && options.payments && peekAccountsData(`/months/${m.month}/entries`) || getAccountsData(`/months/${m.month}/entries`),target && options.entries && peekAccountsData(`/months/${m.month}/payments`) || getAccountsData(`/months/${m.month}/payments`)]);
+    const [e,p] = await Promise.all([canReadEntries ? target && options.payments && peekAccountsData(`/months/${m.month}/entries`) || getAccountsData(`/months/${m.month}/entries`) : {data:{entries:[]}}, canReadPayments ? target && options.entries && peekAccountsData(`/months/${m.month}/payments`) || getAccountsData(`/months/${m.month}/payments`) : {data:{payments:[]}}]);
     return {...m,entries:e.data.entries,payments:p.data.payments};
    }));
    if (versions.current.get(target || "initial") !== version) return;
@@ -54,7 +63,7 @@ function ICAccountsContent() {
   const done = failure => { if(!target && !isAccountsRequestCanceled(failure)) setInitialLoading(false); pending.current.delete(key); setRefreshing(n => Math.max(0,n-1)); };
   request.then(()=>done(),done);
   return request;
- },[]);
+ },[canReadEntries,canReadPayments]);
  const reportLoadError = useCallback(e=>{if(isAccountsRequestCanceled(e) || e.response?.status === 401 || isICAccountsSessionExpired()) return; const message=e.response?.data?.message || (e.code === "ERR_NETWORK" ? "Network connection failed. Please retry." : "Unable to load accounts. Please retry.");setError(message);notify("error",message);},[notify]);
  useEffect(()=>{
   let mounted = true;
@@ -79,10 +88,10 @@ function ICAccountsContent() {
  const titles={"":"Dashboard","monthly-entry":"Monthly Entry",payments:"Payments","vendor-onboarding":"Vendor Onboarding","vendor-ledger":"Vendor Ledger","vehicle-master":"Vehicle Master",history:"Month-wise History","backup-notes":"Backup & Notes"};
  const title=titles[location.pathname.split("/ic-accounts")[1]?.replace(/^\//,"").replace(/\/$/,"")||""]||"Dashboard";
  const financialFailure = !!error && !all && !initialLoading && !["Vendor Onboarding","Vehicle Master","Backup & Notes"].includes(title);
- return <div className={`ica-shell ${collapsed ? "ica-collapsed" : ""}`}><Navbar collapsed={collapsed} toggleSidebar={()=>setCollapsed(v=>!v)}/>{!collapsed&&<button className="ica-overlay" aria-label="Close sidebar" onClick={()=>setCollapsed(true)}/>}<ICAccountsSidebar setCollapsed={setCollapsed}/><main className={`ica-page ${["Vendor Ledger","Vehicle Master","Month-wise History","Backup & Notes"].includes(title) ? "ica-professional-page" : ""}`}>
+ return <div className={`ica-shell ${collapsed ? "ica-collapsed" : ""}`}><Navbar employee={employee} onEmployeeLogout={session?.logout} collapsed={collapsed} toggleSidebar={()=>setCollapsed(v=>!v)}/>{!collapsed&&<button className="ica-overlay" aria-label="Close sidebar" onClick={()=>setCollapsed(true)}/>}<ICAccountsSidebar setCollapsed={setCollapsed}/><main className={`ica-page ${["Vendor Ledger","Vehicle Master","Month-wise History","Backup & Notes"].includes(title) ? "ica-professional-page" : ""}`}>
  {title!=="Monthly Entry"&&title!=="Payments"&&<header className="ica-header"><div><p>INTERCARTING · MONTHLY PAYABLE HIRE</p><h1>{title}{title === "Vehicle Master" && <span className="ica-vehicle-heading-count" title="Vehicles whose verified hire period overlaps the selected account month">{vehicleCount?.month === month && vehicleCount.total !== null ? `${vehicleCount.total}${vehicleCount.missing ? " verified" : ""}` : "\u2014"}</span>}</h1></div>{title!=="Vendor Onboarding"&&<div className="ica-controls"><label htmlFor="ica-month">Month</label><select id="ica-month" value={month} onChange={e=>setMonth(e.target.value)}>{[...new Set([month,...(all||[]).map(m=>m.month)])].sort().reverse().map(m=><option key={m}>{m}</option>)}</select><span className="ica-locked"><LockKeyhole size={13}/>{current.locked?"Locked":"Open"}</span></div>}</header>}
  {financialFailure && ["Monthly Entry","Payments"].includes(title) && <header className="ica-loading-header"><small>INTERCARTING &middot; MONTHLY PAYABLE HIRE</small><h1>{title}</h1></header>}
  {error&&<ICState error message={error} retry={()=>reload().catch(reportLoadError)}/>}
  {all && refreshing > 0 && <div className="ica-refresh-status" role="status"><ICButtonBusy label="Refreshing records..." /></div>}
- <Suspense fallback={<>{["Monthly Entry","Payments"].includes(title) && <header className="ica-loading-header"><small>INTERCARTING &middot; MONTHLY PAYABLE HIRE</small><h1>{title}</h1></header>}<ICAccountsSkeleton page={title}/></>}>{!financialFailure && <Routes><Route index element={<ICDashboard {...props}/>}/><Route path="monthly-entry" element={<MonthlyEntry {...props}/>}/><Route path="payments" element={<Payments {...props}/>}/><Route path="vendor-onboarding" element={<VendorOnboarding/>}/><Route path="vendor-ledger" element={<VendorLedger {...props}/>}/><Route path="vehicle-master" element={<VehicleMaster {...props} onCountChange={setVehicleCount}/>}/><Route path="history" element={<MonthWiseHistory {...props}/>}/><Route path="backup-notes" element={<BackupNotes {...props}/>}/><Route path="*" element={<Navigate to="/intercartingdash/ic-accounts" replace/>}/></Routes>}</Suspense><footer className="ica-footer">OTC Groups · IC Accounts</footer></main></div>;
+ <Suspense fallback={<>{["Monthly Entry","Payments"].includes(title) && <header className="ica-loading-header"><small>INTERCARTING &middot; MONTHLY PAYABLE HIRE</small><h1>{title}</h1></header>}<ICAccountsSkeleton page={title}/></>}>{!financialFailure && <Routes><Route index element={canReadEntries && canReadPayments ? <ICDashboard {...props}/> : <ICState message="Open an authorized Accounts page from the sidebar. The combined dashboard requires permission to view both entries and payments."/>}/><Route path="monthly-entry" element={<MonthlyEntry {...props}/>}/><Route path="payments" element={<Payments {...props}/>}/><Route path="vendor-onboarding" element={<VendorOnboarding/>}/><Route path="vendor-ledger" element={<VendorLedger {...props}/>}/><Route path="vehicle-master" element={<VehicleMaster {...props} onCountChange={setVehicleCount}/>}/><Route path="history" element={<MonthWiseHistory {...props}/>}/><Route path="backup-notes" element={<BackupNotes {...props}/>}/><Route path="*" element={<Navigate to="/intercartingdash/ic-accounts" replace/>}/></Routes>}</Suspense><footer className="ica-footer">OTC Groups · IC Accounts</footer></main></div>;
 }

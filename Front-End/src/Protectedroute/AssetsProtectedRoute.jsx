@@ -6,12 +6,16 @@ import {
 } from "react-router-dom";
 
 
+import { EmployeeAccessContext, canEmployeeAccessPath } from "../administration/administrationAccess";
+
 const AssetsProtectedRoute = ({
   children,
 }) => {
 
   const location =
     useLocation();
+  const employee = React.useContext(EmployeeAccessContext);
+  if (employee) return canEmployeeAccessPath(employee, location.pathname) ? children : <Navigate to="/employee/welcome" replace />;
 
 
   const assetsLoggedIn =

@@ -565,6 +565,7 @@ const Vehicledocument = () => {
             OWN_VEHICLE_API,
             {
               timeout: 60000,
+              withCredentials: true,
             }
           );
 
@@ -1154,6 +1155,7 @@ const Vehicledocument = () => {
       const response = await fetch(downloadUrl, {
         method: "GET",
         cache: "no-store",
+        credentials: "include",
       });
 
       if (!response.ok) {
@@ -1436,6 +1438,7 @@ const Vehicledocument = () => {
           {
             method: "GET",
             cache: "no-store",
+            credentials: "include",
           }
         );
 

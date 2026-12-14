@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
-const Session = require("../models/ICAccountSession");
+const Session = require("../models/icaccounts/ICAccountSession");
 const production = process.env.NODE_ENV === "production";
 const cookie = production ? "__Host-ica_session" : "ica_session";
 const options = {

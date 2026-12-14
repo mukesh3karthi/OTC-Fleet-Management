@@ -1,3 +1,5 @@
+import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+
 const isIntercartingOrder = (order) => {
   const movement =
     order?.movementType ||
@@ -17,14 +19,14 @@ const isIntercartingOrder = (order) => {
 
 const trackingApiFetch = (url, options = {}) => {
   const token = localStorage.getItem("token");
-  if (!token?.trim()) {
+  if (!token?.trim() && !getVerifiedEmployee()) {
     return Promise.reject(
       new Error("Please sign in with your main administrator account."),
     );
   }
   const headers = new Headers(options.headers);
-  headers.set("Authorization", `Bearer ${token}`);
-  return fetch(url, { ...options, headers });
+  if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
+  return employeeModuleFetch("tracking", url, { ...options, headers });
 };
 import React, {
   useCallback,
@@ -4774,3 +4776,4 @@ function CraneBulkAllocation({
     </section>
   );
 }
+

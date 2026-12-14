@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ArrowRight, Calendar, Car, ClipboardList, Truck, Download, Search } from "lucide-react";
 import "./intercarting.css";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 const VEHICLES_URL = `${API_BASE_URL}/api/intercarting`;
@@ -21,6 +22,7 @@ const csvCell = (value) => {
 };
 
 export default function Intercarting() {
+  const employee = useContext(EmployeeAccessContext);
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +37,7 @@ export default function Intercarting() {
     axios.get(VEHICLES_URL, {
       signal: controller.signal,
       timeout: 20000,
+      withCredentials: true,
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     }).then(({ data }) => {
       const records = Array.isArray(data) ? data : data?.vehicles || data?.data || [];
@@ -77,6 +80,21 @@ export default function Intercarting() {
     const totals = sites.map(s => rows.reduce((sum, v) => sum + (v.cells.get(s.id)?.length || 0), 0));
     return { sites, rows, totals, total: totals.reduce((a, b) => a + b, 0) };
   }, [matrix, search, siteFilter]);
+  const availablePages = employee
+    ? pages.filter((page) => {
+        if (page.path.endsWith("/vehicle-details")) return true;
+        if (
+          page.path.endsWith("/daily-logs") ||
+          page.path.endsWith("/monthly-logs")
+        )
+          return canEmployeeAction(
+            employee,
+            "intercarting.dailyLogs",
+            "view",
+          );
+        return false;
+      })
+    : pages;
 
   const download = () => {
     const records = [["Vendor Name", ...visible.sites.map(s => s.name), "Total"], ...visible.rows.map(v => [v.name, ...visible.sites.map(s => v.cells.get(s.id)?.length || 0), v.total]), ["Grand Total", ...visible.totals, visible.total]];
@@ -98,7 +116,7 @@ export default function Intercarting() {
         </div>
       </header>
       <section className="fleet-card-grid" aria-label="Intercarting pages">
-        {pages.map(({ icon: Icon, ...page }) => (
+        {availablePages.map(({ icon: Icon, ...page }) => (
           <article className="fleet-feature-card" key={page.path}>
             <div className="fleet-icon-box"><Icon size={23} aria-hidden="true" /></div>
             <h2>{page.title}</h2>
@@ -113,7 +131,7 @@ export default function Intercarting() {
           <div className="fleet-matrix-tools">
             <label className="fleet-matrix-search"><Search size={14} aria-hidden="true" /><input aria-label="Search vendor" placeholder="Search vendor..." value={search} onChange={e => setSearch(e.target.value)} /></label>
             <select aria-label="Filter site" value={siteFilter} onChange={e => setSiteFilter(e.target.value)}><option value="">All Sites</option>{matrix.sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-            <button type="button" className="fleet-matrix-export" onClick={download} disabled={loading || !!error || !visible.rows.length}><Download size={14} /> Export CSV</button>
+            {(!employee || canEmployeeAction(employee, "intercarting", "export")) && <button type="button" className="fleet-matrix-export" onClick={download} disabled={loading || !!error || !visible.rows.length}><Download size={14} /> Export CSV</button>}
           </div>
         </div>
         {error ? <p className="fleet-error" role="alert">{error}</p> : loading ? <p className="fleet-loading">Loading vendor and site allocation…</p> : (

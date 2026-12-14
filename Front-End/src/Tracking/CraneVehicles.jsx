@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft, Search, RefreshCw, Truck, Navigation, X, Save, Plus, Route, FileText, Upload, Eye } from "lucide-react";
 import "./cranevehicles.css";
+import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
 
 const BASE = (
   import.meta.env.VITE_API_URL ||
   import.meta.env.VITE_API_BASE_URL ||
   "http://localhost:5000"
 ).replace(/\/+$/, "");
+const fetch = (url, options) => employeeModuleFetch("tracking", url, options);
 const text = (value) =>
   value === undefined || value === null || value === "" ? "—" : String(value);
 const items = (value) => (Array.isArray(value) ? value : []);
@@ -47,7 +49,7 @@ const CraneVehicles = () => {
     (async () => {
       try {
         const token = localStorage.getItem("token");
-        if (!token?.trim())
+        if (!token?.trim() && !getVerifiedEmployee())
           throw new Error(
             "Please sign in with your main administrator account.",
           );
@@ -56,7 +58,7 @@ const CraneVehicles = () => {
           ? encodeURIComponent(id)
           : `trip/${encodeURIComponent(id)}`;
         const response = await fetch(`${BASE}/api/triporders/${path}`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: token?.trim() ? { Authorization: `Bearer ${token}` } : {},
           signal: controller.signal,
         });
         const payload = await response.json();
@@ -621,9 +623,9 @@ const CraneJourneyPopup = () => {
   const locked = saving || replaced || orderCompleted;
   const headers = () => {
     const token = localStorage.getItem("token");
-    if (!token?.trim())
+    if (!token?.trim() && !getVerifiedEmployee())
       throw new Error("Please sign in with your main administrator account.");
-    return { Authorization: `Bearer ${token}` };
+    return token?.trim() ? { Authorization: `Bearer ${token}` } : {};
   };
   useEffect(() => {
     const controller = new AbortController();

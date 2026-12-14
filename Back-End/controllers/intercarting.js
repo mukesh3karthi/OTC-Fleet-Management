@@ -1,5 +1,5 @@
 const Vehicle = require("../models/Intercarting");
-const CustomerBilling = require("../models/ICCustomerBilling");
+const CustomerBilling = require("../models/icaccounts/ICCustomerBilling");
 const {
   calculateBillingPeriod,
   defaultBillingMonthBasis,

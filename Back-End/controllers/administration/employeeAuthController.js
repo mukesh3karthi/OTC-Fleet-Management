@@ -3,8 +3,8 @@
 const crypto = require("crypto");
 const { promisify } = require("util");
 const mongoose = require("mongoose");
-const { Employee, EmployeeCredential } = require("../models/Employee");
-const { Role, validatePermissions } = require("../models/Role");
+const { Employee, EmployeeCredential } = require("../../models/administration/Employee");
+const { Role, validatePermissions } = require("../../models/administration/Role");
 const scrypt = promisify(crypto.scrypt);
 const production = process.env.NODE_ENV === "production";
 const cookie = production ? "__Secure-otc_employee" : "otc_employee";
@@ -14,6 +14,9 @@ const options = {
   sameSite: "strict",
   path: "/api/auth/employee",
 };
+const intercartingOptions = { ...options, path: "/api/intercarting" };
+const tripOrdersOptions = { ...options, path: "/api/triporders" };
+const ownVehicleOptions = { ...options, path: "/api/ownvehicles" };
 const lifetime = 8 * 60 * 60 * 1000;
 const idle = 30 * 60 * 1000;
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
@@ -43,6 +46,12 @@ const invalid = (res) =>
       success: false,
       message: "Invalid employee code or password, or account unavailable.",
     });
+const clearCookies = (res) => {
+  res.clearCookie(cookie, options);
+  res.clearCookie(cookie, intercartingOptions);
+  res.clearCookie(cookie, tripOrdersOptions);
+  res.clearCookie(cookie, ownVehicleOptions);
+};
 function security(req, res, next) {
   res.set("Cache-Control", "no-store, private");
   if (req.method === "GET") return next();
@@ -55,7 +64,42 @@ function security(req, res, next) {
     /^\/key-account\/orders\/[a-f0-9]{24}\/crane-documents\/[^/]+\/?$/i.test(req.path) &&
     !req.headers["transfer-encoding"] &&
     Number(req.headers["content-length"] || 0) === 0;
-  if (!origin || (!req.is("application/json") && !orderUpload && !bodylessCraneDelete))
+  const bodylessOwnVehicleDelete =
+    req.baseUrl === "/api/ownvehicles" &&
+    req.method === "DELETE" &&
+    /^\/\d+\/?$/i.test(req.path) &&
+    !req.headers["transfer-encoding"] &&
+    Number(req.headers["content-length"] || 0) === 0;
+  const bodylessIntercartingDelete =
+    req.baseUrl === "/api/intercarting" &&
+    req.method === "DELETE" &&
+    /^\/\d+\/?$/i.test(req.path) &&
+    !req.headers["transfer-encoding"] &&
+    Number(req.headers["content-length"] || 0) === 0;
+  const ownVehicleUpload =
+    req.baseUrl === "/api/ownvehicles" &&
+    req.is("multipart/form-data") &&
+    ((req.method === "POST" && req.path === "/") ||
+      (req.method === "PUT" &&
+        /^\/\d+(?:\/documents)?\/?$/i.test(req.path)));
+  const trackingUpload =
+    req.baseUrl === "/api/triporders" &&
+    req.is("multipart/form-data") &&
+    ((req.method === "POST" && /\/crane-documents\/?$/.test(req.path)) ||
+      (req.method === "PUT" &&
+        /\/(?:lr|pod|ewayBill|crane-trips\/[^/]+\/(?:pod|[^/]+))\/?$/i.test(
+          req.path,
+        )));
+  if (
+    !origin ||
+    (!req.is("application/json") &&
+      !orderUpload &&
+      !ownVehicleUpload &&
+      !trackingUpload &&
+      !bodylessCraneDelete &&
+      !bodylessOwnVehicleDelete &&
+      !bodylessIntercartingDelete)
+  )
     return res
       .status(403)
       .json({ success: false, message: "Invalid request origin or format." });
@@ -177,6 +221,9 @@ const login = wrap(async (req, res) => {
   });
   attempts.delete(key);
   res.cookie(cookie, token, { ...options, maxAge: lifetime });
+  res.cookie(cookie, token, { ...intercartingOptions, maxAge: lifetime });
+  res.cookie(cookie, token, { ...tripOrdersOptions, maxAge: lifetime });
+  res.cookie(cookie, token, { ...ownVehicleOptions, maxAge: lifetime });
   return res.json({
     success: true,
     authentication: "employee",
@@ -192,7 +239,7 @@ const auth = wrap(async (req, res, next) => {
     .find((value) => value.startsWith(cookie + "="))
     ?.slice(cookie.length + 1);
   const deny = () => {
-    res.clearCookie(cookie, options);
+    clearCookies(res);
     return res
       .status(401)
       .json({
@@ -310,7 +357,7 @@ const changePassword = wrap(async (req, res) => {
       });
   // Version binding immediately invalidates every old employee session, including this one.
   // Require a fresh login with the new password; no administrator/module session is touched.
-  res.clearCookie(cookie, options);
+  clearCookies(res);
   return res.json({
     success: true,
     message: "Password changed. Sign in with your new password.",
@@ -327,7 +374,7 @@ const logout = wrap(async (req, res) => {
       { _id: hash(token) },
       { $set: { expiresAt: new Date(0) } },
     );
-  res.clearCookie(cookie, options);
+  clearCookies(res);
   return res.json({ success: true });
 });
 const error = (err, req, res, next) => {

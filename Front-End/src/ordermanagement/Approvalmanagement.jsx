@@ -1,4 +1,5 @@
 const getAdminAuthHeaders = () => {
+  if (getVerifiedEmployee()) return {};
   const token =
     sessionStorage.getItem("approvalToken") || localStorage.getItem("token");
   if (!token)
@@ -7,6 +8,7 @@ const getAdminAuthHeaders = () => {
 };
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./approvalmanagement.css";
+import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
 /* =========================================================
    API
 ========================================================= */
@@ -14,6 +16,8 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 const TRIP_API_URL = `${API_BASE_URL}/api/triporders`;
+const fetch = (url, options) =>
+  employeeModuleFetch("managementApproval", url, options);
 /* =========================================================
    HELPERS
 ========================================================= */

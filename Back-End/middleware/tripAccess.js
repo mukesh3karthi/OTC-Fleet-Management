@@ -1,9 +1,178 @@
 const jwt = require("jsonwebtoken");
+const employeeAuth = require("../controllers/administration/employeeAuthController");
 
+const employeeCookie =
+  process.env.NODE_ENV === "production"
+    ? "__Secure-otc_employee"
+    : "otc_employee";
+
+function employeePermission(req) {
+  const module = req.get("X-Employee-Module");
+  const path = req.path;
+  const method = req.method;
+  const permissions = req.employeeAccess.effectivePermissions;
+  const allowed = (key) => permissions.includes(key);
+  const requireAction = (key) =>
+    allowed(`${module}.${key}`) ? null : `${module} ${key} permission required.`;
+  const documentFile = /\/(?:file|download)(?:\/|$)/i.test(path);
+
+  if (!["trafficManagement", "managementApproval", "tracking"].includes(module))
+    return "A valid employee module is required.";
+  if (method === "GET") {
+    if (
+      module !== "tracking" &&
+      documentFile &&
+      !allowed("orderManagement.documents.download")
+    )
+      return "Order document download permission required.";
+    if (module === "tracking" && documentFile)
+      return requireAction("download");
+    return requireAction("view");
+  }
+  if (!["POST", "PUT", "PATCH", "DELETE"].includes(method))
+    return "This employee operation is not permitted.";
+
+  if (module === "trafficManagement") {
+    if (
+      method === "POST" &&
+      /^\/[^/]+\/(?:quotations|project-vehicle-allocation-requests|transport-replacement-requests|traffic-allocated-vehicles)\/?$/.test(
+        path,
+      )
+    )
+      return requireAction("add");
+    if (
+      method === "PUT" &&
+      /^\/[^/]+\/(?:project-vehicle-allocation-requests\/[^/]+\/quotation|allocated-vehicles\/[^/]+\/traffic-replacement)\/?$/.test(
+        path,
+      )
+    )
+      return requireAction("edit");
+    return "This employee operation is not available in Traffic Management.";
+  }
+
+  if (module === "managementApproval") {
+    if (
+      method !== "PUT" ||
+      !/^\/[^/]+\/(?:order-approval|confirm-quotation|project-vehicle-allocation-requests\/[^/]+\/decision|transport-replacement-requests\/[^/]+\/review)\/?$/.test(
+        path,
+      )
+    )
+      return "This employee operation is not available in Management Approval.";
+    const decision = String(
+      req.body?.status || req.body?.decision || req.body?.action || "",
+    ).toLowerCase();
+    const action = /reject|declin/.test(decision) ? "reject" : "approve";
+    return requireAction(action);
+  }
+
+  if (module === "tracking") {
+    if (
+      method === "POST" &&
+      /\/(?:allocated-vehicles|tracking|crane-trips)(?:\/|$)/.test(path) &&
+      !/\/crane-documents(?:\/|$)/.test(path)
+    )
+      return requireAction("add");
+    if (
+      method === "POST" &&
+      /\/crane-documents\/?$/.test(path)
+    )
+      return requireAction("upload");
+    if (
+      method === "PUT" &&
+      /\/(?:lr|pod|ewayBill|crane-trips\/[^/]+\/(?:pod|[^/]+))\/?$/.test(path)
+    )
+      return requireAction("upload");
+    if (
+      method === "PUT" &&
+      /^\/[^/]+\/(?:allocated-vehicles\/[^/]+(?:\/tracking-replacement)?|route-locations)\/?$/.test(
+        path,
+      )
+    )
+      return requireAction("edit");
+    return "This employee operation is not available in Tracking.";
+  }
+
+  return "This employee operation is not permitted.";
+}
+
+function sanitizeEmployeeTripData(value, module, permissions) {
+  if (value == null || typeof value !== "object") return value;
+  if (Buffer.isBuffer(value)) return undefined;
+  const source = typeof value.toJSON === "function" ? value.toJSON() : value;
+  if (Array.isArray(source))
+    return source.map((item) =>
+      sanitizeEmployeeTripData(item, module, permissions),
+    );
+  const result = {};
+  for (const [key, child] of Object.entries(source)) {
+    if (
+      key === "fileData" ||
+      key === "buffer" ||
+      key === "passwordHash" ||
+      (key === "poDocument" &&
+        !permissions.includes("orderManagement.documents.view")) ||
+      (key === "invoicePayment" &&
+        !permissions.includes("orderManagement.invoices.view") &&
+        !permissions.includes("orderManagement.payments.view")) ||
+      (key === "invoices" &&
+        !permissions.includes("orderManagement.invoices.view")) ||
+      (key === "payments" &&
+        !permissions.includes("orderManagement.payments.view")) ||
+      ((key === "craneDocuments" || key === "craneDocument") &&
+        !permissions.includes("orderManagement.documents.view"))
+    )
+      continue;
+    if (
+      module === "tracking" &&
+      [
+        "quotedRate",
+        "finalRate",
+        "vehicleFinalAmounts",
+        "enquiryAmounts",
+        "quotations",
+        "customerQuotedRate",
+        "approvedRate",
+        "totalAmount",
+      ].includes(key)
+    )
+      continue;
+    const sanitized = sanitizeEmployeeTripData(child, module, permissions);
+    if (sanitized !== undefined) result[key] = sanitized;
+  }
+  return result;
+}
 
 module.exports = async function tripAccess(req, res, next) {
-  // Set only by the authenticated employee adapter after endpoint and ownership checks.
-  if (req.employeeIdentity && req.employeeOrderAccessVerified === true) return next();
+  // The employee Key Account adapter has already authorized ownership and action.
+  if (req.employeeIdentity && req.employeeOrderAccessVerified === true)
+    return next();
+
+  const hasEmployeeSession = (req.headers.cookie || "")
+    .split(";")
+    .some((value) => value.trim().startsWith(employeeCookie + "="));
+  if (hasEmployeeSession) {
+    res.set("Cache-Control", "no-store, private");
+    return employeeAuth.security(req, res, () =>
+      employeeAuth.auth(req, res, () => {
+        const denial = employeePermission(req);
+        if (denial)
+          return res.status(403).json({ success: false, message: denial });
+        req.tripAccessFilter = {};
+        req.employeeAuthorizeAction = () => null;
+        const originalJson = res.json.bind(res);
+        res.json = (payload) =>
+          originalJson(
+            sanitizeEmployeeTripData(
+              payload,
+              req.get("X-Employee-Module"),
+              req.employeeAccess.effectivePermissions,
+            ),
+          );
+        return next();
+      }),
+    );
+  }
+
   const secret = process.env.JWT_SECRET;
 
   // Check JWT configuration

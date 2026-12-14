@@ -1,5 +1,6 @@
 import { useICAccountsToast } from "./ICAccountsToast";
 import { icAccountsApi } from "./icAccountsApi";
+import { useEmployeeAction } from "../administration/administrationAccess";
 import { roundICAccountsMoney } from "./icAccountsData";
 import { Fragment, useId, useState, useMemo, useEffect, useRef } from "react";
 import {
@@ -32,6 +33,7 @@ export default function Payments({
   loading = false,
 }) {
   const notify = useICAccountsToast();
+  const allowed = useEmployeeAction("icAccounts.payments");
   const period = month;
   const demo = false;
   const source = vendorRows || [];
@@ -92,6 +94,7 @@ export default function Payments({
     return () => window.removeEventListener("keydown", close);
   }, [draft]);
   function open(vendor = "") {
+    if (!allowed("add")) return;
     if(savingRef.current || loading) return;
     setError("");
     setDraft({
@@ -142,6 +145,7 @@ export default function Payments({
     } finally { savingRef.current=false;setSaving(false); }
   }
   function csv() {
+    if (!allowed("export")) return;
     const cell = (v) => '"' + String(v).replace(/"/g, '""') + '"';
     const data = [
       ["Vendor", "Vehicles", "Net payable", "Paid", "Outstanding", "Status"],
@@ -241,13 +245,13 @@ export default function Payments({
         <header className="icp-heading">
           <h2>Vendor payments</h2>
           <div className="icp-actions">
-            <button onClick={csv} disabled={loading}>
+            <button onClick={csv} disabled={!allowed("export") || loading}>
               <Download size={15} /> CSV
             </button>
             <button
               className="icp-primary"
               onClick={() => open()}
-              disabled={loading || !rows.some((r) => r.balance > 0)}
+              disabled={!allowed("add") || loading || !rows.some((r) => r.balance > 0)}
             >
               <Plus size={15} /> Record payment
             </button>
@@ -297,7 +301,7 @@ export default function Payments({
                   </td>
                   <td onClick={e => e.stopPropagation()}>
                     <button
-                      disabled={r.balance <= 0}
+                      disabled={!allowed("add") || r.balance <= 0}
                       onClick={e => { e.stopPropagation(); open(r.vendor); }}
                     >
                       Pay

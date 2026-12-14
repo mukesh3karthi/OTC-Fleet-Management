@@ -1,11 +1,13 @@
 import React, {
   useCallback,
+  useContext,
   useEffect,
   useState,
 } from "react";
 
 import { Navigate, Outlet } from "react-router-dom";
 import Trafficlogin from "../Loginpage/Trafficlogin";
+import { EmployeeAccessContext } from "../administration/administrationAccess";
 
 const clearTrafficSession = () => {
   sessionStorage.removeItem("trafficLoggedIn");
@@ -14,6 +16,7 @@ const clearTrafficSession = () => {
 };
 
 const TrafficProtectedRoute = ({ children }) => {
+  const employee = useContext(EmployeeAccessContext);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loginClosed, setLoginClosed] = useState(false);
 
@@ -23,6 +26,8 @@ const TrafficProtectedRoute = ({ children }) => {
       clearTrafficSession();
     };
   }, []);
+
+  if (employee) return children ?? <Outlet />;
 
   const handleLoginSuccess = useCallback(() => {
     sessionStorage.setItem("trafficLoggedIn", "true");

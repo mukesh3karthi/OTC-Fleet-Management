@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useContext,
   useMemo,
   useRef,
   useState,
@@ -25,12 +26,15 @@ import {
   X,
 } from "lucide-react";
 import "./dailylog.css";
+import { getSavedOpeningKm } from "./openingKm";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 const API_URL = `${API_BASE_URL}/api/intercarting`;
 const API_OPTIONS = {
   timeout: 60000,
+  withCredentials: true,
 };
 const getCurrentDate = () => {
   const today = new Date();
@@ -108,6 +112,8 @@ const isDateInBillingPeriod = (date, period) =>
 const getBillingPeriodOpening = (vehicle, period, openings) => {
   const key = billingPeriodKey(period);
   if (validOpening(openings[key])) return Number(openings[key]);
+  const savedOpening = getSavedOpeningKm(vehicle, period);
+  if (savedOpening !== "") return savedOpening;
   return getClosingKmBefore(vehicle, period.billingFrom);
 };
 const getStarting = (vehicle, date, opening, lower = `${date.slice(0, 7)}-01`) => {
@@ -646,6 +652,17 @@ const BulkEditRow = React.memo(function BulkEditRow({
   );
 });
 const Dailylog = () => {
+  const employee = useContext(EmployeeAccessContext);
+  const canEditLogs =
+    !employee ||
+    canEmployeeAction(employee, "intercarting.dailyLogs", "add") ||
+    canEmployeeAction(employee, "intercarting.dailyLogs", "edit");
+  const canExportLogs =
+    !employee ||
+    canEmployeeAction(employee, "intercarting.dailyLogs", "export");
+  const canViewIssues =
+    !employee ||
+    canEmployeeAction(employee, "intercarting.issues", "view");
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [issueHistory, setIssueHistory] = useState([]);
@@ -903,7 +920,7 @@ const Dailylog = () => {
         "Vendor Name": vehicle.vendorName || "-",
         "Vehicle Type": vehicle.vehicleType || "-",
         "Site Name": vehicle.siteName || "-",
-        "Month Open KM": displayKm(vehicle.monthOpenKm),
+        "Month Open KM": vehicle.monthOpenKm === 0 ? 0 : displayKm(vehicle.monthOpenKm),
         "Starting KM": displayKm(vehicle.startingKm),
         "Closing KM": displayKm(vehicle.closingKm),
         "Today KM": displayTodayKm(vehicle.todayKm),
@@ -1306,6 +1323,7 @@ const Dailylog = () => {
     document.save(createFileName("pdf"));
   };
   const confirmDownload = async (reportType = "monthly") => {
+    if (!canExportLogs) return;
     if (downloadType === "excel") {
       await downloadStyledStatusExcel(reportType);
     }
@@ -1417,6 +1435,7 @@ const Dailylog = () => {
       }));
   const [issuesReady, setIssuesReady] = useState(false);
   const openBulkEdit = () => {
+    if (!canEditLogs) return;
     if (!selectedSite || !selectedSiteVehicles.length) {
       setError("Please select a site with available vehicles.");
       return;
@@ -1929,7 +1948,7 @@ const Dailylog = () => {
             <i className="status-dot active-dot" />
             Active: <strong>{activeVehicles}</strong>
           </span>
-          <button
+          {canViewIssues && <button
             type="button"
             className="daily-absent-trigger daily-maintenance-trigger"
             onClick={() => setShowMaintenance(true)}
@@ -1937,12 +1956,12 @@ const Dailylog = () => {
           >
             <i className="status-dot maintenance-dot" />
             Under Maintenance: <strong>{maintenanceVehicles}</strong>
-          </button>
+          </button>}
           <span>
             <i className="status-dot induction-dot" />
             Under Induction: <strong>{inductionVehicles}</strong>
           </span>
-          <button
+          {canViewIssues && <button
             type="button"
             className="daily-absent-trigger"
             onClick={() => setShowAbsent(true)}
@@ -1950,7 +1969,7 @@ const Dailylog = () => {
           >
             <i className="status-dot inactive-dot" />
             Absent: <strong>{absentVehicles}</strong>
-          </button>
+          </button>}
         </div>
       </div>
       <div className="daily-log-information">
@@ -1979,7 +1998,7 @@ const Dailylog = () => {
           </p>
         </div>
         <div className="daily-toolbar-actions">
-          <button
+          {canEditLogs && <button
             type="button"
             className="edit-table-button"
             onClick={openBulkEdit}
@@ -1989,8 +2008,8 @@ const Dailylog = () => {
           >
             <Pencil size={17} />
             {showBulkEdit ? "Editing" : "Edit Table"}
-          </button>
-          <button
+          </button>}
+          {canExportLogs && <button
             type="button"
             className="excel-button"
             onClick={() => setDownloadType("excel")}
@@ -1998,8 +2017,8 @@ const Dailylog = () => {
           >
             <FileSpreadsheet size={17} />
             Excel
-          </button>
-          <button
+          </button>}
+          {canExportLogs && <button
             type="button"
             className="pdf-button"
             onClick={() => setDownloadType("pdf")}
@@ -2007,7 +2026,7 @@ const Dailylog = () => {
           >
             <FileText size={17} />
             PDF
-          </button>
+          </button>}
         </div>
       </div>
       {showBulkEdit && (
@@ -2098,7 +2117,7 @@ const Dailylog = () => {
             >
               Cancel
             </button>
-            <button
+            {canEditLogs && <button
               type="submit"
               className="save-all-button"
               disabled={
@@ -2107,7 +2126,7 @@ const Dailylog = () => {
             >
               <Save size={17} />
               {savingBulk ? "Saving All..." : "Save All Changes"}
-            </button>
+            </button>}
           </div>
         </form>
       )}
@@ -2172,7 +2191,7 @@ const Dailylog = () => {
                     >
                       <td>{(currentPage - 1) * rowsPerPage + index + 1}</td>
                       <td>{vehicle.vehicleNumber || "-"}</td>
-                      <td>{displayKm(vehicle.monthOpenKm)}</td>
+                      <td>{vehicle.monthOpenKm === 0 ? 0 : displayKm(vehicle.monthOpenKm)}</td>
                       <td>{displayKm(vehicle.startingKm)}</td>
                       <td>{displayKm(vehicle.closingKm)}</td>
                       <td>{displayTodayKm(vehicle.todayKm)}</td>

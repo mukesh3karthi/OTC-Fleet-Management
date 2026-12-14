@@ -1,7 +1,8 @@
 import { useICAccountsToast } from "./ICAccountsToast";
 import { exportMonthlyHire } from "./exportMonthlyHire";
+import { useEmployeeAction, EmployeeAccessContext } from "../administration/administrationAccess";
 import { roundICAccountsMoney } from "./icAccountsData";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useContext } from "react";
 import { createPortal } from "react-dom";
 import {
   CalendarCheck,
@@ -364,6 +365,9 @@ export default function MonthlyEntry({
   loading = false,
 }) {
   const notify = useICAccountsToast();
+  const employee = useContext(EmployeeAccessContext);
+  const allowed = useEmployeeAction("icAccounts.monthlyEntry");
+  const canAdd = allowed("add"), canEdit = allowed("edit"), canExport = allowed("export");
   const [q, Q] = useState(""),
     [vendor, V] = useState(""),
     [customer, C] = useState(""),
@@ -557,6 +561,7 @@ export default function MonthlyEntry({
     if (site && !siteOptions.includes(site)) setSite("");
   }, [site, rows, vendor, customer]);
   const csv = async () => {
+    if (!canExport) return;
     if (exportGate.current || loading) return;
     exportGate.current = true;
     setExporting(true);
@@ -576,6 +581,7 @@ export default function MonthlyEntry({
   const [importCustomer, setImportCustomer] = useState("");
   const [importSite, setImportSite] = useState("");
   const importVehicles = () => {
+    if (!canAdd) return;
     S("");
     setImportVendor("");
     setImportCustomer("");
@@ -620,6 +626,7 @@ export default function MonthlyEntry({
     );
   };
   const newMonth = () => {
+    if (!canAdd) return;
     const [year, monthNumber] = ym.split("-").map(Number);
     const next = new Date(year, monthNumber, 1);
     setNewMonthValue(
@@ -724,7 +731,7 @@ export default function MonthlyEntry({
           {locked ? <LockKeyhole size={14} /> : <Unlock size={14} />}
           {locked ? "Locked" : "Open"}
         </span>
-        <button onClick={newMonth}>
+        <button onClick={newMonth} disabled={!canAdd}>
           <Plus size={15} /> New month
         </button>
       </div>
@@ -805,7 +812,7 @@ export default function MonthlyEntry({
           </label>
           <div className="me-actions">
             <button
-              disabled={locked || busy || loading}
+              disabled={!canAdd || locked || busy || loading}
               onClick={() => {
                 setSelected({});
                 importVehicles();
@@ -814,7 +821,7 @@ export default function MonthlyEntry({
               <Download size={15} /> Import vehicles
             </button>
             <button
-              disabled={locked || busy}
+              disabled={!canEdit || locked || busy}
               onClick={() =>
                 update((rs) =>
                   rs.map((r) =>
@@ -835,7 +842,7 @@ export default function MonthlyEntry({
                 "Full month for blanks"
               )}
             </button>
-            <button onClick={csv} disabled={exporting || loading}>
+            <button onClick={csv} disabled={!canExport || exporting || loading}>
               {exporting ? (
                 <ICButtonBusy label="Preparing Excel..." />
               ) : (
@@ -846,7 +853,7 @@ export default function MonthlyEntry({
               )}
             </button>
             <button
-              disabled={busy || loading}
+              disabled={Boolean(employee) || busy || loading}
               onClick={() => {
                 if (
                   window.confirm(
@@ -979,7 +986,7 @@ export default function MonthlyEntry({
                         ) : (
                           fmt(r.bdAmount)
                         )
-                      ) : locked ? (
+                      ) : locked || !canEdit ? (
                         fmt(k === "bdDays" && r.frozen ? r.bdAmt : r[k])
                       ) : (
                         <input
@@ -1028,6 +1035,7 @@ export default function MonthlyEntry({
                   <td>
                     <button
                       aria-label="Edit details"
+                      disabled={!canEdit}
                       onClick={() => {
                         const period = savedPeriod(r);
                         const from =

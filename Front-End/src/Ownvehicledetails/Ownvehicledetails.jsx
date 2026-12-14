@@ -39,6 +39,10 @@ const OWN_VEHICLE_API =
 
 const API_OPTIONS = {
   timeout: 60000,
+  withCredentials: true,
+  headers: {
+    "Content-Type": "application/json",
+  },
 };
 
 const RECORDS_PER_PAGE = 10;
@@ -602,6 +606,7 @@ const Ownvehicledetails = () => {
       formData,
       {
         timeout: 30000,
+        withCredentials: true,
       }
     );
 

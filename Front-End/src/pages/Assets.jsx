@@ -1,4 +1,5 @@
 import React, {
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -33,6 +34,7 @@ import {
 } from "lucide-react";
 
 import "../pagescss/assets.css";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 import Assetsmodal from "../Assets/Asssetsmodal";
 
 const API_BASE_URL = (
@@ -44,6 +46,7 @@ const OWN_VEHICLE_API_URL =
   `${API_BASE_URL}/api/ownvehicles`;
 
 const API_OPTIONS = {
+  withCredentials: true,
   timeout: 60000,
 };
 
@@ -384,6 +387,9 @@ const formatDate = (
 };
 
 const Assets = () => {
+  const employee = useContext(EmployeeAccessContext);
+  const canEdit = !employee || canEmployeeAction(employee, "ownVehicle", "edit");
+  const canExport = !employee || canEmployeeAction(employee, "ownVehicle", "export");
   const [vehicles, setVehicles] =
     useState([]);
 
@@ -939,6 +945,7 @@ const Assets = () => {
   };
 
   const saveAssets = async () => {
+  if (!canEdit) return;
   if (
     !selectedVehicle ||
     !currentRecord
@@ -2798,6 +2805,7 @@ const Assets = () => {
                               <button
                                 type="button"
                                 className="vehicle-export-button excel"
+                                disabled={!canExport}
                                 onClick={() =>
                                   handleVehicleExcel(
                                     vehicle
@@ -2816,6 +2824,7 @@ const Assets = () => {
                               <button
                                 type="button"
                                 className="vehicle-export-button pdf"
+                                disabled={!canExport}
                                 onClick={() =>
                                   handleVehiclePdf(
                                     vehicle

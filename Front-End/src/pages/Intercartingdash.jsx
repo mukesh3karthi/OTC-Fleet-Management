@@ -4,9 +4,16 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  useContext,
 } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
+import { EmployeeAccessContext, canEmployeeAccessPath } from "../administration/administrationAccess";
+import {
+  employeeApiBase,
+  employeeFetch,
+  getVerifiedEmployee,
+} from "../administration/employeeSessionApi";
 import "../pagescss/intercartingdash.css";
 import {
   Car,
@@ -67,6 +74,16 @@ const getCachedVehicles = () => {
 };
 
 const requestVehicles = () => {
+  if (getVerifiedEmployee()) {
+    return employeeFetch(employeeApiBase + "/intercarting/vehicles").then(
+      async (response) => {
+        const payload = await response.json();
+        if (!response.ok || !payload.success)
+          throw new Error(payload.message || "Unable to load vehicle details.");
+        return payload.vehicles;
+      },
+    );
+  }
   if (vehicleRequestPromise) return vehicleRequestPromise;
 
   vehicleRequestPromise = axios
@@ -344,6 +361,7 @@ const calculatePercentage = (value, total) => {
 ========================================================= */
 
 const Intercartingdash = () => {
+  const employee = useContext(EmployeeAccessContext);
   const navigate = useNavigate();
   const openReport = (mode) => {
     if (mode === "inout" || mode === "issues") {
@@ -754,7 +772,7 @@ const Intercartingdash = () => {
           </div>
 
           <div className="ic-site-header-actions">
-            <div className="ic-dashboard-report-bar">
+            {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/inout") || canEmployeeAccessPath(employee, "/intercartingdash/reports/issues")) && <div className="ic-dashboard-report-bar">
               <label className="ic-dashboard-report-button">
                 <LogOut size={17} aria-hidden="true" />
                 <select
@@ -765,12 +783,12 @@ const Intercartingdash = () => {
                   <option value="" disabled hidden>
                     Reports
                   </option>
-                  <option value="inout">In &amp; Out</option>
-                  <option value="issues">Absent &amp; Maintenance</option>
+                  {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/inout")) && <option value="inout">In &amp; Out</option>}
+                  {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/issues")) && <option value="issues">Absent &amp; Maintenance</option>}
                 </select>
                 <ChevronDown size={14} aria-hidden="true" />
               </label>
-            </div>
+            </div>}
             <div className="site-total-badge">
               <small>TOTAL FLEET</small>
               <strong>{vehicleStatistics.total}</strong>

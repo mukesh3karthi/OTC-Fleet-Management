@@ -25,10 +25,10 @@ console.log("IC Accounts configuration:", {
     process.env.IC_ACCOUNTS_JWT_SECRET !== process.env.JWT_SECRET,
 });
 
-const icAccountsRoutes = require("./routes/icAccountsRoutes");
+const icAccountsRoutes = require("./routes/icaccounts/icAccountsRoutes");
 const authRoutes = require("./routes/authRoutes");
-const employeeRoutes = require("./routes/employeeRoutes");
-const roleRoutes = require("./routes/roleRoutes");
+const employeeRoutes = require("./routes/administration/employeeRoutes");
+const roleRoutes = require("./routes/administration/roleRoutes");
 const intercartingRoutes = require("./routes/intercarting");
 const ownvehicleRoutes = require("./routes/ownvehicleRoutes");
 const triporderRoutes = require("./routes/triporderRoute");
@@ -99,7 +99,13 @@ const corsOptions = {
 
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 
-  allowedHeaders: ["Content-Type", "Authorization", "Accept", "X-IC-Accounts"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "Accept",
+    "X-IC-Accounts",
+    "X-Employee-Module",
+  ],
 
   exposedHeaders: ["Content-Disposition", "Content-Type", "Content-Length"],
 

@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import axios from "axios";
 import { useContext } from "react";
 import { EmployeeAccessContext } from "../administration/administrationAccess";
-import { employeeFetch, employeeApiBase, getVerifiedEmployee } from "../administration/employeeSessionApi";
-import OrderManagement from "./OrderManagement";
+import { getVerifiedEmployee } from "../administration/employeeSessionApi";
 import { WorkspaceLoader } from "../icaccounts/ICAccountsSkeleton";
 import {
   FaTruck,
@@ -172,10 +171,7 @@ const apiDownloadVehicleDocument = (fileName) => {
 /* ---- combined fetch: pulls all 3 sources, reports per-source errors ---- */
 const fetchAllFleetData = async () => {
   if (getVerifiedEmployee()) {
-    const response = await employeeFetch(employeeApiBase + "/key-account/dashboard/orders");
-    const payload = await response.json();
-    if (!response.ok || !payload.success) throw new Error(payload.message || "Unable to load dashboard.");
-    return { vehicles: [], ownVehicles: [], trips: payload.data, errors: {} };
+    return { vehicles: [], ownVehicles: [], trips: [], errors: {} };
   }
   const [vehiclesRes, ownRes, tripsRes] = await Promise.allSettled([
     api.get(VEHICLES_URL),
@@ -765,7 +761,6 @@ const DashContent = () => {
           <button onClick={() => fetchAll()}>Retry</button>
         </div>
       )}
-      {employee && !error && <OrderManagement providedOrders={trips} onRefresh={() => fetchAll(true)} />}
       {/* HERO */}
       <section className="dashboard-hero" aria-label="OTC Groups fleet overview">
         <div className="hero-content">

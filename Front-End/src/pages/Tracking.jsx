@@ -18,6 +18,7 @@ const isIntercartingOrder = (order) => {
 
 import React, {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -46,6 +47,8 @@ import "../pagescss/tracking.css";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import ExcelJS from "exceljs";
+import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 
 const API_BASE = (
   import.meta.env.VITE_API_URL ||
@@ -528,6 +531,9 @@ const RecentTrackingUpdates = ({ trips }) => {
 };
 
 const Tracking = () => {
+  const employee = useContext(EmployeeAccessContext);
+  const canDownload =
+    !employee || canEmployeeAction(employee, "tracking", "download");
   const navigate = useNavigate();
   const dashboardRef = useRef(null);
   const [documentPopup, setDocumentPopup] = useState(null);
@@ -584,13 +590,12 @@ const Tracking = () => {
     setError("");
     try {
       const token = localStorage.getItem("token");
-      if (!token?.trim())
+      if (!token?.trim() && !getVerifiedEmployee())
         throw new Error("Please sign in with your main administrator account.");
-      const response = await fetch(API_URL, {
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+      const headers = new Headers({ Accept: "application/json" });
+      if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
+      const response = await employeeModuleFetch("tracking", API_URL, {
+        headers,
         signal: controller.signal,
       });
       const payload = await response.json().catch(() => {
@@ -691,6 +696,7 @@ const Tracking = () => {
     [scopedTrips, statusFilter, today],
   );
   const openExportModal = () => {
+    if (!canDownload) return;
     setExportScope("filtered");
     setExportFormat("pdf");
     setExportSelected([]);
@@ -863,9 +869,9 @@ const Tracking = () => {
                   ))}
                 </select>
               </label>
-              <button type="button" className="td-export-btn" onClick={openExportModal} disabled={loading || !filteredTrips.length}>
+              {canDownload && <button type="button" className="td-export-btn" onClick={openExportModal} disabled={loading || !filteredTrips.length}>
                 <Download size={15} /> Download
-              </button>
+              </button>}
               {hasFilter && (
                 <button
                   type="button"
@@ -1066,7 +1072,7 @@ const Tracking = () => {
           </div>
         </dialog>, document.body
       )}
-      {exportOpen && (
+      {exportOpen && canDownload && (
         <div className="td-export-overlay" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setExportOpen(false);
         }}>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   FaArrowLeft,
@@ -18,6 +18,10 @@ import {
   useAdministrationAccess,
   hrGroups,
   accessPages,
+  EmployeeAccessContext,
+  EmployeeSessionContext,
+  canEmployeeAccessPath,
+  canEmployee,
 } from "./administrationAccess";
 import { ICState } from "../icaccounts/ICAccountsSkeleton";
 import "../icaccounts/icaccounts.css";
@@ -172,8 +176,10 @@ function MenuGroup({
 
 export function AdministrationNavigation({ collapsed, setCollapsed }) {
   const { canAccess } = useAdministrationAccess();
-  const hr = canAccess("humanResources"),
-    access = canAccess("accessManagement");
+  const employee = useContext(EmployeeAccessContext);
+  const employeeAccessPages = accessPages.filter(([path]) => !employee || canEmployeeAccessPath(employee, "/access-management/" + path));
+  const hr = employee ? canEmployee(employee, "humanResources.view") : canAccess("humanResources"),
+    access = employee ? employeeAccessPages.length > 0 : canAccess("accessManagement");
   const closeMobile = () => {
     if (window.innerWidth <= 560) setCollapsed(true);
   };
@@ -203,7 +209,7 @@ export function AdministrationNavigation({ collapsed, setCollapsed }) {
           <MenuGroup
             title="Access Management"
             Icon={FaShieldAlt}
-            pages={accessPages}
+            pages={employeeAccessPages}
             base="/access-management"
             collapsed={collapsed}
             setCollapsed={setCollapsed}
@@ -216,6 +222,8 @@ export function AdministrationNavigation({ collapsed, setCollapsed }) {
 }
 
 export function HumanResourcesLayout() {
+  const employee = useContext(EmployeeAccessContext);
+  const session = useContext(EmployeeSessionContext);
   const [collapsed, setCollapsed] = useState(() => window.innerWidth <= 560);
   useEffect(() => {
     const resize = () => {
@@ -238,6 +246,8 @@ export function HumanResourcesLayout() {
   return (
     <div className="dashboard-layout administration-hr-shell">
       <Navbar
+        employee={employee}
+        onEmployeeLogout={session?.logout}
         collapsed={collapsed}
         toggleSidebar={() => setCollapsed((value) => !value)}
       />
@@ -261,12 +271,12 @@ export function HumanResourcesLayout() {
                 <div className="sidebar-section-title">Human Resources</div>
               )}
               <div className="sidebar-section-menu">
-                {hrGroups.map((group) => (
+                {hrGroups.filter(group => !employee || group.pages.some(([path]) => canEmployeeAccessPath(employee, "/human-resources/" + path))).map((group) => (
                   <MenuGroup
                     key={group.title}
                     title={group.title}
                     Icon={group.icon}
-                    pages={group.pages}
+                    pages={group.pages.filter(([path]) => !employee || canEmployeeAccessPath(employee, "/human-resources/" + path))}
                     base="/human-resources"
                     collapsed={collapsed}
                     setCollapsed={setCollapsed}
@@ -278,7 +288,7 @@ export function HumanResourcesLayout() {
           </nav>
           <div className="sidebar-footer">
             <NavLink
-              to="/dashboard"
+              to={employee ? "/employee/welcome" : "/dashboard"}
               className="sidebar-link"
               title="Back to Dashboard"
             >

@@ -1,15 +1,15 @@
 "use strict";
 
 const mongoose = require("mongoose");
-const Month = require("../models/ICAccountMonth");
-const Entry = require("../models/ICAccountEntry");
-const CustomerBilling = require("../models/ICCustomerBilling");
-const Payment = require("../models/ICAccountPayment");
+const Month = require("../../models/icaccounts/ICAccountMonth");
+const Entry = require("../../models/icaccounts/ICAccountEntry");
+const CustomerBilling = require("../../models/icaccounts/ICCustomerBilling");
+const Payment = require("../../models/icaccounts/ICAccountPayment");
 const {
   BASIS_VALUES,
   calculateBillingPeriod,
   defaultBillingMonthBasis,
-} = require("../utils/billingPeriod");
+} = require("../../utils/billingPeriod");
 
 // ======================================================
 // INTERCARTING SOURCE - READ ONLY

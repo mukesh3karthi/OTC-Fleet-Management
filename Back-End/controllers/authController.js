@@ -22,7 +22,7 @@ const login = (req, res, next) => {
 
     if (username !== validUsername || password !== validPassword) {
       if (username !== validUsername) {
-        const employeeAuth = require("./employeeAuthController");
+        const employeeAuth = require("./administration/employeeAuthController");
         return employeeAuth.security(req, res, () => employeeAuth.login(req, res, error => employeeAuth.error(error, req, res, next)));
       }
       return res.status(401).json({ success: false, message: "Invalid username or password." });

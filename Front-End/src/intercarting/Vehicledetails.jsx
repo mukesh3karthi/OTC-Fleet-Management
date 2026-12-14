@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 
@@ -25,6 +25,7 @@ import {
 import Addvehicles from "./Addvehicles";
 
 import "./vehicledetails.css";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -34,6 +35,7 @@ const API_URL = `${API_BASE_URL}/api/intercarting`;
 
 const API_OPTIONS = {
   timeout: 60000,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
@@ -455,7 +457,7 @@ const Vehicletable = ({
                     </td>
 
                     <td className="action-cell">
-                      <button
+                      {(onEdit || onDelete) && <button
                         ref={openMenuKey === vehicleKey ? menuButtonRef : null}
                         type="button"
                         className={`menu-btn ${openMenuKey === vehicleKey ? "menu-btn-active" : ""
@@ -469,7 +471,7 @@ const Vehicletable = ({
                         }
                       >
                         <MoreVertical size={18} aria-hidden="true" />
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 );
@@ -500,13 +502,13 @@ const Vehicletable = ({
               }`}
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <button type="button" role="menuitem" onClick={handleEdit}>
+            {onEdit && <button type="button" role="menuitem" onClick={handleEdit}>
               <Pencil size={17} aria-hidden="true" />
 
               <span>Edit</span>
-            </button>
+            </button>}
 
-            <button
+            {onDelete && <button
               type="button"
               role="menuitem"
               className="delete-btn"
@@ -515,7 +517,7 @@ const Vehicletable = ({
               <Trash2 size={17} aria-hidden="true" />
 
               <span>Delete</span>
-            </button>
+            </button>}
           </div>,
           document.body,
         )}
@@ -528,7 +530,7 @@ const localDateKey = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 };
 
-const VehicleDailyReport = ({ onBack, onChangeMode }) => {
+const VehicleDailyReport = ({ onBack, onChangeMode, canExport = true }) => {
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -560,7 +562,7 @@ const VehicleDailyReport = ({ onBack, onChangeMode }) => {
   };
   return <main className="vehicle-page inout-page vehicle-daily-report issue-register">
     <div className="vehicle-breadcrumb">Fleet Management / Intercarting / Absent &amp; Maintenance</div>
-    <header className="vehicle-header inout-page-header"><div className="vehicle-title-section"><button className="vehicle-back-button" onClick={onBack}><ArrowLeft size={20} /></button><div><h1>Absent &amp; Maintenance Report</h1><p className="vehicle-header-subtitle">Intercarting vehicle issue register</p></div></div><div className="vehicle-header-actions"><select value="issues" onChange={e => onChangeMode(e.target.value)}><option value="issues">Absent &amp; Maintenance</option><option value="inout">In &amp; Out</option></select><button className="inout-refresh-btn" onClick={refresh} disabled={busy}>Refresh</button><button className="register-btn" onClick={download}>Download CSV</button></div></header>
+    <header className="vehicle-header inout-page-header"><div className="vehicle-title-section"><button className="vehicle-back-button" onClick={onBack}><ArrowLeft size={20} /></button><div><h1>Absent &amp; Maintenance Report</h1><p className="vehicle-header-subtitle">Intercarting vehicle issue register</p></div></div><div className="vehicle-header-actions"><select value="issues" onChange={e => onChangeMode(e.target.value)}><option value="issues">Absent &amp; Maintenance</option><option value="inout">In &amp; Out</option></select><button className="inout-refresh-btn" onClick={refresh} disabled={busy}>Refresh</button>{canExport && <button className="register-btn" onClick={download}>Download CSV</button>}</div></header>
     <div className="issue-filters"><label>From<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label><label>To<input type="date" value={to} onChange={e => setTo(e.target.value)} /></label><label>Site<select value={site} onChange={e => setSite(e.target.value)}><option value="">All sites</option>{[...new Set(rows.map(r => r.site).filter(Boolean))].sort().map(s => <option key={s}>{s}</option>)}</select></label><label>Issue<select value={type} onChange={e => setType(e.target.value)}><option value="">All types</option><option>Absent</option><option>Maintenance</option></select></label><label>Status<select value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option>Open</option><option>Closed</option></select></label><label>Search<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Vehicle, transporter, remarks" /></label></div>
     {error && <div className="vehicle-page-error">{error}</div>}
     <div className="issue-sheet"><table><thead><tr><th colSpan={10} className="issue-sheet-title">Intercarting Vehicle Breakdown &amp; Absent Reports</th></tr><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{busy ? <tr><td colSpan={10}>Loading...</td></tr> : !filtered.length ? <tr><td colSpan={10}>No records found</td></tr> : filtered.map((r, i) => <tr key={`${r.vehicleId}-${r.key}`}>{values(r, i).map((v, k) => <td key={k} className={k === 7 ? (r.status === "Closed" ? "issue-closed" : "issue-open") : ""}>{v ?? "-"}</td>)}</tr>)}</tbody></table></div><div className="issue-footer">Showing {filtered.length} of {rows.length} records</div>
@@ -569,6 +571,24 @@ const VehicleDailyReport = ({ onBack, onChangeMode }) => {
 };
 
 const Vehicledetails = () => {
+  const employee = useContext(EmployeeAccessContext);
+  const canAddVehicle =
+    !employee || canEmployeeAction(employee, "intercarting", "add");
+  const canEditVehicle =
+    !employee || canEmployeeAction(employee, "intercarting", "edit");
+  const canDeleteVehicle =
+    !employee || canEmployeeAction(employee, "intercarting", "delete");
+  const canReleaseVehicle =
+    !employee || canEmployeeAction(employee, "intercarting", "release");
+  const canViewDailyLogs =
+    !employee ||
+    canEmployeeAction(employee, "intercarting.dailyLogs", "view");
+  const canViewIssueReports =
+    !employee ||
+    canEmployeeAction(employee, "intercarting.issues", "view");
+  const canExportIssueReports =
+    !employee ||
+    canEmployeeAction(employee, "intercarting.issues", "export");
   const navigate = useNavigate();
 
   const [vehicles, setVehicles] = useState([]);
@@ -587,6 +607,12 @@ const Vehicledetails = () => {
   const [showInOutPage, setShowInOutPage] = useState(false);
   const [reportMode, setReportMode] = useState("");
   const openReport = (mode) => {
+    if (
+      employee &&
+      ((mode === "issues" && !canViewIssueReports) ||
+        (mode === "inout" && !canViewDailyLogs))
+    )
+      return;
     setInOutSearch("");
     setShowInOutPage(mode === "inout");
     setReportMode(mode === "inout" ? "" : mode);
@@ -676,12 +702,14 @@ const Vehicledetails = () => {
   }, [openModal, showReleased, savingVehicle]);
 
   const openAddVehicleModal = () => {
+    if (!canAddVehicle) return;
     setPageError("");
     setSelectedVehicle(null);
     setOpenModal(true);
   };
 
   const handleEditVehicle = (vehicle) => {
+    if (!canEditVehicle) return;
     setPageError("");
     setSelectedVehicle(vehicle);
     setOpenModal(true);
@@ -697,6 +725,11 @@ const Vehicledetails = () => {
   };
 
   const handleSaveVehicle = async (vehicleData) => {
+    if (
+      (selectedVehicle && !canEditVehicle) ||
+      (!selectedVehicle && !canAddVehicle)
+    )
+      return;
     if (savingVehicle) {
       return;
     }
@@ -743,6 +776,7 @@ const Vehicledetails = () => {
   };
 
   const handleDeleteVehicle = async (vehicleId) => {
+    if (!canDeleteVehicle) return;
     if (vehicleId === null || vehicleId === undefined || vehicleId === "") {
       setPageError("Vehicle ID is missing.");
 
@@ -782,6 +816,7 @@ const Vehicledetails = () => {
   };
 
   const handleRestoreVehicle = async (vehicle) => {
+    if (!canReleaseVehicle) return;
     const vehicleId = getVehicleId(vehicle);
 
     if (vehicleId === null) {
@@ -1013,7 +1048,7 @@ const Vehicledetails = () => {
   );
 
   if (reportMode) {
-    return <VehicleDailyReport key={reportMode} mode={reportMode} vehicles={vehicles} loading={loading} error={pageError} refresh={fetchVehicles} onBack={() => setReportMode("")} onChangeMode={openReport} />;
+    return <VehicleDailyReport key={reportMode} mode={reportMode} vehicles={vehicles} loading={loading} error={pageError} refresh={fetchVehicles} onBack={() => setReportMode("")} onChangeMode={openReport} canExport={canExportIssueReports} />;
   }
   if (showInOutPage) {
     return (
@@ -1195,7 +1230,7 @@ const Vehicledetails = () => {
             />
           </label>
 
-          <button
+          {canAddVehicle && <button
             type="button"
             className="register-btn"
             onClick={openAddVehicleModal}
@@ -1204,7 +1239,7 @@ const Vehicledetails = () => {
             <Plus size={18} />
 
             <span>Add Intercarting Vehicle</span>
-          </button>
+          </button>}
           <label className="inout-open-btn vehicle-report-dropdown">
             <LogOut size={17} />
             <select aria-label="Open vehicle report" value="" onChange={e => openReport(e.target.value)}>
@@ -1286,8 +1321,8 @@ const Vehicledetails = () => {
           vehicles={filteredVehicles}
           currentPage={currentPage}
           recordsPerPage={RECORDS_PER_PAGE}
-          onEdit={handleEditVehicle}
-          onDelete={handleDeleteVehicle}
+          onEdit={canEditVehicle ? handleEditVehicle : undefined}
+          onDelete={canDeleteVehicle ? handleDeleteVehicle : undefined}
           loading={loading}
           deletingVehicleId={deletingVehicleId}
         />
@@ -1300,13 +1335,13 @@ const Vehicledetails = () => {
           </p>
 
           <div className="vehicle-page-buttons">
-            <button
+            {canReleaseVehicle && <button
               type="button"
               onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
               disabled={currentPage === 1}
             >
               <ChevronLeft size={18} />
-            </button>
+            </button>}
 
             {Array.from(
               {
@@ -1412,7 +1447,7 @@ const Vehicledetails = () => {
                         </td>
 
                         <td>
-                          <button
+                          {canReleaseVehicle && <button
                             type="button"
                             className="released-restore-btn"
                             onClick={() => handleRestoreVehicle(vehicle)}
@@ -1421,7 +1456,7 @@ const Vehicledetails = () => {
                             {restoringVehicleId === getVehicleId(vehicle)
                               ? "Restoring..."
                               : "Restore"}
-                          </button>
+                          </button>}
                         </td>
                       </tr>
                     ))

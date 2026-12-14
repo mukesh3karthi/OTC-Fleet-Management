@@ -1,14 +1,14 @@
 const crypto = require("crypto");
 const { promisify } = require("util");
 const jwt = require("jsonwebtoken");
-const Session = require("../models/ICAccountSession");
+const Session = require("../../models/icaccounts/ICAccountSession");
 const {
   wrap,
   cookie,
   options,
   hash,
   secret,
-} = require("../middleware/icAccountsAuth");
+} = require("../../middleware/icAccountsAuth");
 const scrypt = promisify(crypto.scrypt);
 exports.login = wrap(async (req, res) => {
   const { username, password } = req.body || {};
