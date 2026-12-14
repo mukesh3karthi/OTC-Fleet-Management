@@ -1,5 +1,19 @@
 ﻿import { FileSearch, TriangleAlert, RotateCw } from "lucide-react";
 
+import otcLogo from "../asset/otclogo.jpg";
+import "./icaccounts.css";
+import "../administration/employee.css";
+
+export function WorkspaceLoader({ fullPage = false, message = "Preparing your workspace...", error, retry, variant = "page" }) {
+  return <section className={`workspace-loading ${fullPage ? "workspace-loading-full" : ""}`} role={error ? "alert" : "status"} aria-busy={!error}>
+    <div className="workspace-loading-brand">{fullPage && <img src={otcLogo} alt="OTC Groups" />}<span className={error ? "workspace-loading-error" : "workspace-loading-spinner"} aria-hidden="true" /><p>{error || message}</p>{error && retry && <button className="employee-button" onClick={retry}>Retry</button>}</div>
+    {!error && !fullPage && <div className="workspace-loading-structure" aria-hidden="true">
+      <ICAccountsSkeleton page="Dashboard" variant="cards" />
+      {variant === "dashboard" && <div className="ica-skeleton-charts"><div className="ica-skeleton ica-skeleton-chart" /><div className="ica-skeleton ica-skeleton-chart" /></div>}
+      <div className="ica-table-wrap"><table><tbody><ICAccountsSkeleton variant="rows" columns={variant === "orders" ? 8 : 5} rows={5} /></tbody></table></div>
+    </div>}
+  </section>;
+}
 const headers = {
   "Vendor Ledger": ["Vendor", "Vehicles", "Payable", "Paid", "Outstanding"],
   "Vehicle Master": ["Vehicle Number", "Vehicle Type", "Vendor", "Customer", "Site", "Hire Amount", "Period", "Status"],

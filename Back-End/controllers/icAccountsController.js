@@ -5,6 +5,11 @@ const Month = require("../models/ICAccountMonth");
 const Entry = require("../models/ICAccountEntry");
 const CustomerBilling = require("../models/ICCustomerBilling");
 const Payment = require("../models/ICAccountPayment");
+const {
+  BASIS_VALUES,
+  calculateBillingPeriod,
+  defaultBillingMonthBasis,
+} = require("../utils/billingPeriod");
 
 // ======================================================
 // INTERCARTING SOURCE - READ ONLY
@@ -93,15 +98,14 @@ async function billing(m,v,session) {
   const rule = await CustomerBilling.findOne({nameKey:norm(v.customerName)}).session(session).lean();
   const start = rule?.startDay ?? 1;
   const end = rule?.endDay ?? 0;
-  const [y,mo]=m.split("-").map(Number);
-  const last = offset => new Date(Date.UTC(y,mo+offset,0)).getUTCDate();
-  const offset = end!==0 && end<start ? 1 : 0;
-  const billingFrom=iso(new Date(Date.UTC(y,mo-1,Math.min(start,last(0))))), billingTo=iso(new Date(Date.UTC(y,mo-1+offset,end===0?last(offset):Math.min(end,last(offset)))));
+  const billingMonthBasis = rule?.billingMonthBasis || defaultBillingMonthBasis(v.customerName);
+  const period = calculateBillingPeriod(m, {startDay:start,endDay:end,billingMonthBasis});
+  const {billingFrom,billingTo} = period;
   const placement=dateOnly(v.vehicleInDate), release=dateOnly(v.vehicleOutDate);
   if ((v.vehicleInDate&&!placement)||(v.vehicleOutDate&&!release)) fail(400,`Invalid source vehicle dates: ${v.vehicleNumber}`);
   const workedFrom=placement&&placement>billingFrom?placement:billingFrom, workedTo=release&&release<billingTo?release:billingTo;
   if(workedFrom>workedTo) fail(400,`Vehicle ${v.vehicleNumber} outside billing period`);
-  return {billingStartDay:start,billingEndDay:end,billingFrom,billingTo,billingDays:count(billingFrom,billingTo),workedFrom,workedTo,daysOnHire:workedDays(workedFrom,workedTo)};
+  return {...period,billingDays:count(billingFrom,billingTo),workedFrom,workedTo,daysOnHire:workedDays(workedFrom,workedTo)};
 }
 async function noOverlap(e,session) {
  if (!e.workedFrom || !e.workedTo) return;
@@ -224,20 +228,20 @@ exports.customerBilling = wrap(async () => {
   const names = await source().distinct("customerName");
   const rules = await CustomerBilling.find().lean();
   const customers = new Map();
-  for (const name of names) if (typeof name === "string" && name.trim()) customers.set(norm(name), {customerName:name.trim(),email:"",startDay:1,endDay:0,configured:false});
-  for (const rule of rules) customers.set(rule.nameKey, {customerName:rule.customerName,email:rule.email || "",startDay:rule.startDay,endDay:rule.endDay,configured:true});
+  for (const name of names) if (typeof name === "string" && name.trim()) customers.set(norm(name), {customerName:name.trim(),email:"",startDay:1,endDay:0,billingMonthBasis:defaultBillingMonthBasis(name),configured:false});
+  for (const rule of rules) customers.set(rule.nameKey, {customerName:rule.customerName,email:rule.email || "",startDay:rule.startDay,endDay:rule.endDay,billingMonthBasis:rule.billingMonthBasis || defaultBillingMonthBasis(rule.customerName),configured:true});
   return {customers:[...customers.values()].sort((a,b)=>a.customerName.localeCompare(b.customerName))};
 });
 exports.saveCustomerBilling = wrap(async req => {
-  const {customerName,startDay,endDay} = req.body;
-  if (typeof customerName !== "string" || !customerName.trim() || customerName.length>200 || !Number.isInteger(startDay) || startDay<1 || startDay>31 || !Number.isInteger(endDay) || endDay<0 || endDay>31) fail(400,"Invalid customer billing period");
+  const {customerName,startDay,endDay,billingMonthBasis} = req.body;
+  if (typeof customerName !== "string" || !customerName.trim() || customerName.length>200 || !Number.isInteger(startDay) || startDay<1 || startDay>31 || !Number.isInteger(endDay) || endDay<0 || endDay>31 || !BASIS_VALUES.includes(billingMonthBasis)) fail(400,"Invalid customer billing period");
   const email = req.body.email;
   if (email !== undefined && (typeof email !== "string" || email.trim().length > 254 || (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())))) fail(400, "Enter a valid customer email");
   const nameKey=norm(customerName);
   const names=await source().distinct("customerName");
   const name=names.find(n=>typeof n === "string" && norm(n)===nameKey);
   if(!name) fail(400,"Select a customer from Intercarting");
-  const customer=await CustomerBilling.findOneAndUpdate({nameKey},{$set:{customerName:name.trim(),startDay,endDay,...(email !== undefined ? {email:email.trim()} : {})}},{upsert:true,new:true,runValidators:true});
+  const customer=await CustomerBilling.findOneAndUpdate({nameKey},{$set:{customerName:name.trim(),startDay,endDay,billingMonthBasis,...(email !== undefined ? {email:email.trim()} : {})}},{upsert:true,new:true,runValidators:true});
   return {customer};
 });
 

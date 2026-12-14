@@ -422,6 +422,9 @@ export default function MonthlyEntry({
               period: v.period,
               daysOnHire: v.daysOnHire,
               billingError: v.billingError,
+              billingMonthBasis: v.billingMonthBasis,
+              billingFrom: v.billingFrom,
+              billingTo: v.billingTo,
             })),
           ),
       )
@@ -1193,7 +1196,7 @@ export default function MonthlyEntry({
                 ) : modal === "import" ? (
                   <>
                     <p className="me-import-note">
-                      Hire rates and full-month days are filled automatically.
+                      Hire rates and billing periods are filled automatically from the customer's month basis.
                       Working days remain blank.
                     </p>
                     <div className="me-import-tools">
@@ -1329,7 +1332,7 @@ export default function MonthlyEntry({
                                   fmt(v.basic)
                                 )}
                               </td>
-                              <td>{v.billingError || v.daysOnHire || "—"}</td>
+                              <td title={v.billingFrom && v.billingTo ? `${v.billingFrom} – ${v.billingTo}${v.billingMonthBasis ? ` (${v.billingMonthBasis})` : ""}` : undefined}>{v.billingError || v.daysOnHire || "—"}</td>
                             </tr>
                           ))}
                           {!masterLoading && !error && !available.length && (

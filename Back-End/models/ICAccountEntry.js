@@ -45,7 +45,7 @@ const schema = new mongoose.Schema(
       required: true,
     },
 
-    billingStartDay: Number, billingEndDay: Number, billingFrom: String, billingTo: String, billingDays: Number,
+    billingMonthBasis: String, billingStartDay: Number, billingEndDay: Number, billingFrom: String, billingTo: String, billingDays: Number,
     dieselScope: String, diesel: amount, induction: amount,
     daysOnHire: { ...amount, validate: Number.isInteger },
     breakdownDays: Number, breakdownAmount: Number, revised: Number, gross: Number,
