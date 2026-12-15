@@ -29,6 +29,7 @@ const icAccountsRoutes = require("./routes/icaccounts/icAccountsRoutes");
 const authRoutes = require("./routes/authRoutes");
 const employeeRoutes = require("./routes/administration/employeeRoutes");
 const roleRoutes = require("./routes/administration/roleRoutes");
+const employeePermissionRoutes = require("./routes/administration/employeePermissionRoutes");
 const intercartingRoutes = require("./routes/intercarting");
 const ownvehicleRoutes = require("./routes/ownvehicleRoutes");
 const triporderRoutes = require("./routes/triporderRoute");
@@ -161,6 +162,7 @@ if (!IS_PRODUCTION || process.env.ENABLE_PUBLIC_UPLOADS === "true") {
 app.use("/api/auth", authRoutes);
 app.use("/api/administration/employees", employeeRoutes);
 app.use("/api/administration/roles", roleRoutes);
+app.use("/api/administration/employee-permissions", employeePermissionRoutes);
 
 app.use("/api/intercarting", intercartingRoutes);
 app.use("/api/ic-accounts", icAccountsRoutes);

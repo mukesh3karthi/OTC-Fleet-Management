@@ -25,6 +25,9 @@ import TrafficProtectedRoute from "./Protectedroute/TrafficProtectedRoute";
 import ApprovalProtectedRoute from "./Protectedroute/ApprovalProtectedRoute";
 
 const EmployeeLogin = lazy(() => import("./administration/EmployeeLogin"));
+const EmployeePermissions = lazy(
+  () => import("./administration/EmployeePermissions"),
+);
 const RolesPermissions = lazy(() => import("./administration/RolesPermissions"));
 const DashContent = lazy(() => import("./pages/DashContent"));
 const Intercartingdash = lazy(() => import("./pages/Intercartingdash"));
@@ -486,6 +489,8 @@ function App() {
                   element={
                     path === "employee-login" ? (
                       <EmployeeLogin />
+                    ) : path === "employee-permissions" ? (
+                      <EmployeePermissions />
                     ) : path === "roles-permissions" ? (
                       <RolesPermissions />
                     ) : (

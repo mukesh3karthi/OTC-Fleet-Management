@@ -18,8 +18,8 @@ test("centralized Accounts and Access Management enforce each action", async () 
   await new Promise(resolve => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   let cookie = "";
-  const call = async (path, method = "GET", body) => {
-    const response = await fetch(base + path, { method, headers: { Cookie: cookie, Origin: "http://localhost:5173", "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const call = async (path, method = "GET", body, extra = {}) => {
+    const response = await fetch(base + path, { method, headers: { Cookie: cookie, Origin: "http://localhost:5173", "Content-Type": "application/json", ...extra }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     return { response, body: await response.json() };
   };
   try {
@@ -52,9 +52,6 @@ test("centralized Accounts and Access Management enforce each action", async () 
       ["employees", "PUT", "/employees/id", "edit"],
       ["employees", "POST", "/employees/id/reset-password", "edit"],
       ["employees", "PATCH", "/employees/id/account-status", "deactivate"],
-      ["roles", "POST", "/roles/records", "add"],
-      ["roles", "PUT", "/roles/id/permissions", "edit"],
-      ["roles", "POST", "/roles/assignments", "assign"],
     ]) {
       fixture.role.permissions = ["accessManagement.view", `accessManagement.${module}.view`];
       assert.equal((await call(admin + path, method, {})).response.status, 403);
@@ -63,13 +60,40 @@ test("centralized Accounts and Access Management enforce each action", async () 
       assert.equal(result.response.status, 200);
       assert.equal(result.body.actor, "employee");
     }
-    fixture.role.permissions = ["accessManagement.view", "accessManagement.roles.view", "accessManagement.roles.edit"];
-    assert.equal((await call(admin + "/roles/id", "PUT", { status: "Inactive" })).response.status, 403);
-    fixture.role.permissions.push("accessManagement.roles.deactivate");
-    assert.equal((await call(admin + "/roles/id", "PUT", { status: "Inactive" })).response.status, 200);
-    fixture.role.status = "Inactive";
+    fixture.role.permissions = ["accessManagement.view", "accessManagement.roles.view", "accessManagement.roles.edit", "accessManagement.roles.deactivate"];
+    for (const [method, path] of [
+      ["GET", "/roles"],
+      ["POST", "/roles/records"],
+      ["PUT", "/roles/id/permissions"],
+      ["POST", "/roles/assignments"],
+    ])
+      assert.equal((await call(admin + path, method, method === "GET" ? undefined : {})).response.status, 403);
+    fixture.directPermissions.push({
+      employeeId: fixture.employee._id,
+      permissions: ["tracking.view"],
+      __v: 0,
+    });
+    const directLogin = await call("/api/auth/login", "POST", {
+      username: fixture.employee.employeeCode,
+      password: "Fixture-password-123",
+    });
+    assert.equal(directLogin.body.employee.permissionSource, "individual");
+    assert.deepEqual(directLogin.body.employee.effectivePermissions, ["tracking.view"]);
+    cookie = directLogin.response.headers.get("set-cookie").split(";")[0];
+    assert.equal(
+      (await call(
+        "/api/administration/employee-permissions",
+        "GET",
+        undefined,
+        { "X-Employee-Module": "tracking" },
+      )).response.status,
+      403,
+    );
+    fixture.directPermissions[0].permissions = ["icAccounts.view"];
+    assert.equal((await call(ac + "/months")).response.status, 200);
+    fixture.directPermissions[0].permissions = [];
+    assert.equal((await call(ac + "/months")).response.status, 403);
     assert.equal((await call(admin + "/roles")).response.status, 403);
-    fixture.role.status = "Active";
     cookie = "otc_employee=" + "0".repeat(64);
     assert.equal((await call(ac + "/months")).response.status, 401);
   } finally { fixture.role.status = "Active"; server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }

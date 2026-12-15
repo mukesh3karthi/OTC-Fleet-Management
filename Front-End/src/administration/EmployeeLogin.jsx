@@ -70,7 +70,7 @@ function EmployeeForm({ employee, readOnly, onClose, onSaved, onGenerate }) {
           </label>)}
           {tab === 7 && <>
             {[["Username", String(draft.employeeCode || "").trim().toUpperCase()], ["Credential Status", employee?.credentialStatus || "Pending"],
-              ["Account Status", employee?.accountStatus || "Inactive"], ["Assigned Role", employee?.assignedRole || "Unassigned"]].map(([label, value]) =>
+              ["Account Status", employee?.accountStatus || "Inactive"]].map(([label, value]) =>
               <label key={label} className="employee-field"><span>{label}</span><input readOnly value={value} /></label>)}
             <div className="employee-field wide">
               <button type="button" className="employee-button" disabled={!allowed("edit") || !employee?.id || dirty || busy}

@@ -461,11 +461,11 @@ export default function EmployeeSession({ children, standalone = false }) {
                     {employee.employeeCode} · {employee.designation}
                   </p>
                   <p>
-                    Assigned role: {employee.roleName} ({employee.roleStatus})
+                    Access status: {employee.accessStatus || "Pending"}
                   </p>
                   <p className="employee-help">
                     {availableOperationalModules.length
-                      ? `${availableOperationalModules.join(" and ")} ${availableOperationalModules.length > 1 ? "are" : "is"} available according to your assigned role permissions.`
+                      ? `${availableOperationalModules.join(" and ")} ${availableOperationalModules.length > 1 ? "are" : "is"} available according to your employee access permissions.`
                       : "No implemented operational module is authorized for your account."}
                   </p>
                   <button

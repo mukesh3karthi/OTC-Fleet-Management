@@ -4,7 +4,12 @@ const crypto = require("crypto");
 const { promisify } = require("util");
 const mongoose = require("mongoose");
 const { Employee, EmployeeCredential } = require("../../models/administration/Employee");
-const { Role, validatePermissions } = require("../../models/administration/Role");
+const {
+  Role,
+  registry,
+  validatePermissions,
+} = require("../../models/administration/Role");
+const { EmployeePermission } = require("../../models/administration/EmployeePermission");
 const scrypt = promisify(crypto.scrypt);
 const production = process.env.NODE_ENV === "production";
 const cookie = production ? "__Secure-otc_employee" : "otc_employee";
@@ -129,31 +134,79 @@ async function matches(password, encoded) {
   });
   return crypto.timingSafeEqual(derived, Buffer.from(parts[5], "hex")) && valid;
 }
-async function publicEmployee(employee, credential) {
-  const role = /^[a-f0-9]{24}$/i.test(employee.assignedRole || "")
-    ? await Role.findById(employee.assignedRole).lean()
-    : null;
+async function resolveEmployeeAccess(employee, credential, directConfig, session) {
+  const config =
+    directConfig === undefined
+      ? await EmployeePermission.findOne({ employeeId: employee._id }).lean()
+      : directConfig;
+  let role = null;
+  if (!config && /^[a-f0-9]{24}$/i.test(employee.assignedRole || "")) {
+    let roleQuery = Role.findById(employee.assignedRole);
+    if (session) roleQuery = roleQuery.session(session);
+    role = await roleQuery.lean();
+  }
   let permissions = [];
-  if (
-    role?.status === "Active" &&
-    credential.accountStatus === "Active" &&
-    credential.mustChangePassword === false
-  ) {
+  if (config) {
+    try {
+      permissions = validatePermissions(config.permissions);
+    } catch {
+      /* Invalid direct configurations fail closed without role fallback. */
+    }
+  } else if (role?.status === "Active") {
     try {
       permissions = validatePermissions(role.permissions);
     } catch {
-      /* Invalid records fail closed. */
+      /* Invalid legacy records fail closed. */
     }
   }
+  const effectivePermissions =
+    credential.accountStatus === "Active" &&
+    credential.mustChangePassword === false
+      ? permissions
+      : [];
+  return {
+    directConfig: config,
+    role,
+    permissions,
+    effectivePermissions,
+    permissionSource: config ? "individual" : role ? "role" : "none",
+  };
+}
+async function publicEmployee(employee, credential) {
+  const access = await resolveEmployeeAccess(employee, credential);
+  const role = access.role;
+  const accessibleModules = registry
+    .filter(
+      (module) =>
+        !module.key.startsWith("accessManagement.roles") &&
+        !module.key.startsWith("accessManagement.employeePermissions") &&
+        access.effectivePermissions.includes(module.key + ".view"),
+    )
+    .map((module) => ({
+      key: module.key,
+      name: module.name,
+      parent: module.parent,
+    }));
   return {
     id: String(employee._id),
     employeeCode: employee.employeeCode,
     employeeName: employee.employeeName,
     designation: employee.designation,
+    department: employee.department || "",
+    employmentStatus: employee.employmentStatus || "",
+    accountStatus: credential.accountStatus,
     assignedRole: employee.assignedRole || null,
     roleName: role?.name || "Unassigned",
     roleStatus: role?.status || "Unavailable",
-    effectivePermissions: permissions,
+    permissionSource: access.permissionSource,
+    accessConfigured: Boolean(access.directConfig),
+    accessStatus: access.directConfig
+      ? "Configured"
+      : role?.status === "Active"
+        ? "Legacy Role"
+        : "Pending",
+    effectivePermissions: access.effectivePermissions,
+    authorizedModules: accessibleModules,
     mustChangePassword: credential.mustChangePassword !== false,
   };
 }
@@ -398,4 +451,5 @@ module.exports = {
   changePassword,
   logout,
   error,
+  resolveEmployeeAccess,
 };

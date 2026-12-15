@@ -3,7 +3,12 @@ import axios from "axios";
 import { hasActiveMainSession } from "../Protectedroute/MainloginProtectedRoute";
 export const EmployeeAccessContext = createContext(null);
 export const EmployeeSessionContext = createContext(null);
-export const canEmployee = (employee, key) => employee?.mustChangePassword === false && employee?.roleStatus === "Active" && employee.effectivePermissions?.includes(key) === true;
+export const canEmployee = (employee, key) =>
+  employee?.mustChangePassword === false &&
+  (employee?.permissionSource === "individual"
+    ? employee?.accountStatus === "Active"
+    : employee?.roleStatus === "Active") &&
+  employee.effectivePermissions?.includes(key) === true;
 export const canViewEmployeeModule = (employee, module) => canEmployee(employee, module + ".view");
 export const canEmployeeAction = (employee, module, action) => canEmployee(employee, module + "." + action);
 export function useEmployeeAction(module) {
@@ -22,9 +27,7 @@ export function employeeModuleForPath(pathname) {
   if (/^\/human-resources\/[^/]+\/?$/.test(pathname) && hrGroup)
     return ["humanResources.view", `humanResources.${hrPermissions[hrGroups.indexOf(hrGroup)]}.view`];
   const routes = [
-    [/^\/access-management\/?$/, ["accessManagement.view"]],
     [/^\/access-management\/employee-login\/?$/, ["accessManagement.view", "accessManagement.employees.view"]],
-    [/^\/access-management\/roles-permissions\/?$/, ["accessManagement.view", "accessManagement.roles.view"]],
     [/^\/intercartingdash\/ic-accounts\/?$/, ["icAccounts.view"]],
     [/^\/intercartingdash\/ic-accounts\/monthly-entry\/?$/, ["icAccounts.view", "icAccounts.monthlyEntry.view"]],
     [/^\/intercartingdash\/ic-accounts\/payments\/?$/, ["icAccounts.view", "icAccounts.payments.view"]],
@@ -117,9 +120,8 @@ export const hrGroups = [
 
 export const accessPages = [
   ["employee-login", "Employee Login"],
+  ["employee-permissions", "Employee Permissions"],
   ["roles-permissions", "Roles & Permissions"],
-  ["login-sessions", "Login Sessions"],
-  ["activity-history", "Activity History"],
 ];
 
 export const AdministrationContext = createContext(null);

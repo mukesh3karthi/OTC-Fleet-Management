@@ -8,6 +8,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const { Employee, EmployeeCredential } = require("../models/administration/Employee");
 const { Role } = require("../models/administration/Role");
+const { EmployeePermission } = require("../models/administration/EmployeePermission");
 const TripOrder = require("../models/Triporder");
 const Vehicle = require("../models/Intercarting");
 const CustomerBilling = require("../models/icaccounts/ICCustomerBilling");
@@ -26,7 +27,7 @@ const credentialB = { ...credential, employeeId: employeeB._id };
 const credentials = [credential, credentialB];
 const role = { name: "Dashboard Viewer", status: "Active", permissions: [...permissions] };
 const legacy = { _id: new mongoose.Types.ObjectId(), name: "Legacy Fixture", username: "fixture-kam", role: "keyaccount", active: true, passwordHash: bcrypt.hashSync("Fixture-legacy-password", 4) };
-const sessions = new Map(), orders = [], vehicles = [];
+const sessions = new Map(), orders = [], vehicles = [], directPermissions = [];
 let roleFailure = false, sequence = 0;
 const equal = (a, b) => String(a) === String(b);
 const matches = (doc, filter) => Object.entries(filter).every(([key, value]) => key === "$and" ? value.every(part => matches(doc, part)) : value && value.$ne !== undefined ? !equal(doc[key], value.$ne) : equal(doc[key], value));
@@ -60,6 +61,7 @@ Employee.findOne = filter => query(() => employees.find(row => row.employeeCode 
 Employee.findById = id => query(() => employees.find(row => equal(row._id, id)));
 EmployeeCredential.findOne = filter => query(() => credentials.find(row => equal(row.employeeId, filter.employeeId)));
 Role.findById = () => query(() => { if (roleFailure) throw new Error("fixture role storage failure"); return role; });
+EmployeePermission.findOne = filter => query(() => directPermissions.find(row => equal(row.employeeId, filter.employeeId)));
 KeyAccountUser.findOne = filter => query(() => (!filter.username || filter.username === legacy.username) && (!filter._id || equal(filter._id, legacy._id)) && legacy.active ? legacy : null);
 TripOrder.find = filter => query(() => orders.filter(order => matches(order, filter)));
 Vehicle.find = () => query(() => vehicles);
@@ -87,8 +89,9 @@ app.use("/api/auth", require("../routes/authRoutes"));
 app.use("/api/intercarting", require("../routes/intercarting"));
 app.use("/api/ownvehicles", require("../routes/ownvehicleRoutes"));
 app.use("/api/triporders", require("../middleware/tripAccess"), (req, res) => res.json({ success: true, filter: req.tripAccessFilter }));
+app.use("/api/administration/employee-permissions", require("../routes/administration/employeePermissionRoutes"));
 app.use(auth.error);
-module.exports = { app, employee, employeeB, credential, credentialB, role, legacy, sessions, permissions, orders, vehicles };
+module.exports = { app, employee, employeeB, credential, credentialB, role, legacy, sessions, permissions, orders, vehicles, directPermissions };
 if (require.main === module) {
   const { test } = require("node:test");
   test("employee ownership and original Key Account workflow", async t => {
