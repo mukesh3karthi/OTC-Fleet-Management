@@ -91,12 +91,13 @@ const sectionIcons = {
   "icAccounts.monthlyEntry": FaDatabase,
 };
 const readonlyModule = (module) => module.key === "accessManagement.roles";
+const assignableActions = module => readonlyModule(module) ? [] : module.actions.filter(action => action.assignable !== false);
 const permissionKey = (module, action) => `${module.key}.${action.key}`;
 const selectedCount = (modules, selected) =>
   modules.reduce(
     (count, module) =>
       count +
-      module.actions.filter((action) =>
+      assignableActions(module).filter((action) =>
         selected.has(permissionKey(module, action)),
       ).length,
     0,
@@ -105,7 +106,7 @@ const editablePermissions = (modules) =>
   modules.flatMap((module) =>
     readonlyModule(module)
       ? []
-      : module.actions.map((action) => permissionKey(module, action)),
+      : assignableActions(module).map((action) => permissionKey(module, action)),
   );
 
 function TriStateCheckbox({ checked, indeterminate, disabled, onChange, label }) {
@@ -277,7 +278,7 @@ function PermissionMatrix({
                     const locked = readonlyModule(module);
                     const rowKeys = locked
                       ? []
-                      : module.actions.map((action) =>
+                      : assignableActions(module).map((action) =>
                           permissionKey(module, action),
                         );
                     const rowSelected = selectedCount(
@@ -339,7 +340,7 @@ function PermissionMatrix({
                           )}
                         </div>
                         <div className="employee-permission-actions">
-                          {actions.map((action) => {
+                          {actions.filter(action => action.assignable !== false).map((action) => {
                             const permission = permissionKey(module, action);
                             return (
                               <label key={permission}>
@@ -349,7 +350,7 @@ function PermissionMatrix({
                                   disabled={disabled || locked}
                                   onChange={() => onRowAction(module, action)}
                                 />
-                                <span>{action.name}</span>
+                                <span>{action.name}{action.sensitive ? " (Sensitive)" : ""}</span>
                               </label>
                             );
                           })}
@@ -432,7 +433,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
     ];
   }
   function toggle(module, action) {
-    if (readonlyModule(module)) return;
+    if (readonlyModule(module) || action?.assignable === false) return;
     const permission = permissionKey(module, action);
     setSelected((previous) => {
       const next = new Set(previous);
@@ -441,7 +442,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
           const targets = module.parent ? [module] : sectionModules(module);
           for (const candidate of targets) {
             if (readonlyModule(candidate)) continue;
-            for (const childAction of candidate.actions)
+            for (const childAction of assignableActions(candidate))
               next.delete(permissionKey(candidate, childAction));
           }
         } else next.delete(permission);
@@ -539,7 +540,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
       footer={
         <>
           <span className="employee-permission-footer-count">
-            {selected.size} permissions selected
+            {editablePermissions(registry).filter(key => selected.has(key)).length} assignable permissions selected{selected.size > editablePermissions(registry).filter(key => selected.has(key)).length ? " (legacy grants preserved)" : ""}
           </span>
           <button
             type="button"

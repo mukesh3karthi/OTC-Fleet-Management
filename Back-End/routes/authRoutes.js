@@ -17,6 +17,7 @@ router.post("/employee/logout", employeeAuth.logout);
 router.use("/employee/intercarting", require("./administration/employeeIntercartingRoutes"));
 router.use("/employee/ic-accounts", require("./administration/employeeAccountsRoutes"));
 router.use("/employee/access-management", require("./administration/employeeAdministrationRoutes"));
+router.use("/employee/human-resources", require("./administration/employeeHumanResourcesRoutes"));
 router.use("/employee/key-account", require("./administration/employeeKeyAccountRoutes"));
 router.use("/employee", employeeAuth.error);
 router.post("/tracking/login", loginTracking);

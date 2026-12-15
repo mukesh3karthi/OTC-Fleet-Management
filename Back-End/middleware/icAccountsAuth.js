@@ -36,6 +36,8 @@ function security(req, res, next) {
         message: "Accounts authentication is not configured.",
       });
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const documentUpload = req.method === "POST" &&
+      /^\/months\/\d{4}-\d{2}\/entries\/[a-f0-9]{24}\/documents\/?$/i.test(req.path) && req.is("multipart/form-data");
     const allowed = (
       process.env.IC_ACCOUNTS_ORIGINS ||
       (!production ? "http://localhost:5173,http://127.0.0.1:5173" : "")
@@ -45,7 +47,7 @@ function security(req, res, next) {
     if (
       !allowed.includes(req.get("Origin") || "") ||
       req.get("X-IC-Accounts") !== "1" ||
-      !req.is("application/json")
+      (!req.is("application/json") && !documentUpload)
     )
       return res
         .status(403)

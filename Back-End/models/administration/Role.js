@@ -18,12 +18,23 @@ const actions = {
   close: "Close",
   release: "Release",
   deactivate: "Activate / Deactivate",
+  import: "Import",
+  generateCredentials: "Generate Credentials",
+  resetPassword: "Reset Password",
+  lockMonth: "Lock Month",
+  unlockMonth: "Unlock Month",
+  editNotes: "Edit Notes",
 };
 const entry = (key, name, supported, parent = null) => ({
   key,
   name,
   parent,
-  actions: supported.split(" ").map((key) => ({ key, name: actions[key] })),
+  actions: supported.split(" ").map((action) => ({ key: action,
+    name: key === "icAccounts.backupNotes" && action === "download" ? "Download Backup" : actions[action],
+    sensitive: ["generateCredentials", "resetPassword", "lockMonth", "unlockMonth"].includes(action) ||
+      (key === "icAccounts.customerBilling" && action === "edit") || (key === "icAccounts.backupNotes" && action === "download"),
+    assignable: !(key === "accessManagement.employees" && ["add", "edit"].includes(action)),
+  })),
 });
 const registry = [
   entry("dashboard", "Dashboard", "view"),
@@ -45,10 +56,14 @@ const registry = [
   entry(
     "icAccounts.monthlyEntry",
     "Monthly Entry",
-    "view add edit export",
+    "view add edit export lockMonth unlockMonth",
     "icAccounts",
   ),
   entry("icAccounts.payments", "Payments", "view add export", "icAccounts"),
+  entry("icAccounts.vendorOnboarding", "Vendor Onboarding", "view add edit upload download", "icAccounts"),
+  entry("icAccounts.customerBilling", "Customer Billing", "view edit", "icAccounts"),
+  entry("icAccounts.vehicleMaster", "Vehicle Master", "view", "icAccounts"),
+  entry("icAccounts.backupNotes", "Backup & Notes", "view download editNotes", "icAccounts"),
   entry(
     "icAccounts.vendorLedger",
     "Vendor Ledger",
@@ -107,7 +122,7 @@ const registry = [
   entry(
     "humanResources.employeeManagement",
     "Employee Management",
-    "view",
+    "view add edit export upload download import",
     "humanResources",
   ),
   entry(
@@ -127,7 +142,7 @@ const registry = [
   entry(
     "accessManagement.employees",
     "Employee Login",
-    "view add edit deactivate",
+    "view add edit deactivate generateCredentials resetPassword",
     "accessManagement",
   ),
   entry(

@@ -118,6 +118,7 @@ app.use("/api/triporders", require("../middleware/tripAccess"), (req, res) => {
   });
 });
 app.use("/api/administration/employee-permissions", require("../routes/administration/employeePermissionRoutes"));
+app.use("/api/human-resources/employees", require("../routes/humanResourcesEmployeeRoutes"));
 app.use(auth.error);
 module.exports = { app, employee, employeeB, credential, credentialB, role, legacy, sessions, permissions, orders, vehicles, directPermissions };
 if (require.main === module) {

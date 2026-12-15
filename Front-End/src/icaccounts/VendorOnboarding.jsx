@@ -5,19 +5,23 @@ import { icAccountsApi, getAccountsData, peekAccountsData, useAccountsResource }
 import { useICAccountsToast } from "./ICAccountsToast";
 import "./vendoronboarding.css";
 import CustomerBilling from "./CustomerBilling";
+import { useEmployeeAction } from "../administration/administrationAccess";
 import ICAccountsSkeleton, { ICButtonBusy, ICState } from "./ICAccountsSkeleton";
 export default function VendorOnboarding() {
-  const resource = useAccountsResource("/vendors");
+  const allowed = useEmployeeAction("icAccounts.vendorOnboarding");
+  const billingAllowed = useEmployeeAction("icAccounts.customerBilling");
+  const resource = useAccountsResource("/vendors", { enabled: allowed("view") });
   const rows = resource.data?.vendors || [];
   const loading = resource.loading;
   const error = resource.error;
   const load = () => resource.retry();
   const [q,Q] = useState(""), [status,S] = useState(""), [modal,M] = useState(null);
-  const [tab,setTab] = useState("vendors");
+  const [tab,setTab] = useState(allowed("view") ? "vendors" : "billing");
   const openRequest = useRef(0);
   const closeModal = () => { openRequest.current++; M(null); };
   const notify = useICAccountsToast();
   async function open(row, mode) {
+    if (!allowed(mode === "view" ? "view" : mode === "edit" ? "edit" : "add")) return;
     const ticket = ++openRequest.current;
     if (!row?._id) { M({vendor:row || {},mode:row ? "add" : mode}); return; }
     const url = "/vendors/" + row._id;
@@ -43,8 +47,8 @@ export default function VendorOnboarding() {
   return (
     <section className="ica-panel vo-page">
       <div className="vo-tabs" role="tablist" aria-label="Onboarding sections">
-        <button role="tab" aria-selected={tab === "vendors"} className="vo-tab" onClick={() => setTab("vendors")}><Building2 size={15} aria-hidden="true" />Vendor List</button>
-        <button role="tab" aria-selected={tab === "billing"} className="vo-tab" onClick={() => setTab("billing")}><Calendar size={15} aria-hidden="true" />Customer Billing</button>
+        {allowed("view") && <button role="tab" aria-selected={tab === "vendors"} className="vo-tab" onClick={() => setTab("vendors")}><Building2 size={15} aria-hidden="true" />Vendor List</button>}
+        {billingAllowed("view") && <button role="tab" aria-selected={tab === "billing"} className="vo-tab" onClick={() => setTab("billing")}><Calendar size={15} aria-hidden="true" />Customer Billing</button>}
       </div>
       {tab === "billing" ? <CustomerBilling /> : <>
       <div className="vo-toolbar">
@@ -66,7 +70,7 @@ export default function VendorOnboarding() {
             </option>
           ))}
         </select>
-        <button className="vo-primary" onClick={() => open(null, "add")}>
+        <button className="vo-primary" disabled={!allowed("add")} onClick={() => open(null, "add")}>
           <Plus size={16} /> Add Vendor
         </button>
       </div>
@@ -117,7 +121,7 @@ export default function VendorOnboarding() {
                       )}
                       <button
                         aria-label="Edit or onboard vendor"
-                        onClick={() => open(r, "edit")}
+                        disabled={!allowed("edit")} onClick={() => open(r, "edit")}
                       >
                         <Pencil size={16} />
                       </button>
@@ -206,6 +210,7 @@ const slots = {
   agreement: "Vendor Agreement",
 };
 function VendorModal({ vendor, mode, close, onSaved, fetching = false, fetchError, retry }) {
+  const allowed = useEmployeeAction("icAccounts.vendorOnboarding");
   const notify = useICAccountsToast(),
     dialog = useRef(null);
   const [form, F] = useState({
@@ -228,7 +233,7 @@ function VendorModal({ vendor, mode, close, onSaved, fetching = false, fetchErro
   const set = (k, v) => F((f) => ({ ...f, [k]: v }));
   async function save(e) {
     e.preventDefault();
-    if(savingRef.current || fetching || fetchError) return;
+    if(savingRef.current || fetching || fetchError || !(view ? allowed("upload") && Object.keys(files).length : allowed(form._id ? "edit" : "add"))) return;
     savingRef.current=true;
     B(true);
     try {
@@ -238,13 +243,14 @@ function VendorModal({ vendor, mode, close, onSaved, fetching = false, fetchErro
       if (form.vendorType !== undefined) body.vendorType = form.vendorType;
       body.status = form.status;
       body.tdsApplicable = !!form.tdsApplicable;
-      const r = await (form._id
+      const r = view ? { data: { vendor: form } } : await (form._id
         ? icAccountsApi.patch("/vendors/" + form._id, body)
         : icAccountsApi.post("/vendors", body));
       let saved = r.data.vendor;
       F(saved);
       for (const [slot, file] of Object.entries(files)) {
         if (!file) continue;
+        if (!allowed("upload")) throw new Error("Vendor document upload permission required.");
         setUploading(true);
         const data = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -373,10 +379,9 @@ function VendorModal({ vendor, mode, close, onSaved, fetching = false, fetchErro
             {Object.entries(slots).map(([slot, label]) => (
               <div key={slot} className="vo-document">
                 <strong>{label}</strong>
-                {!view && (
+                {allowed("upload") && (
                   <input
-                    disabled={busy}
-                    type="file"
+                    type="file" disabled={!allowed("upload") || busy}
                     accept=".pdf,.png,.jpg,.jpeg"
                     onChange={(e) => {
                       const f = e.target.files[0];
@@ -391,10 +396,10 @@ function VendorModal({ vendor, mode, close, onSaved, fetching = false, fetchErro
                 )}
                 {form.documents?.[slot] && (
                   <div>
-                    <button type="button" disabled={!!downloading} onClick={() => download(slot, true)}>
+                    <button type="button" disabled={!allowed("download") || !!downloading} onClick={() => download(slot, true)}>
                       View
                     </button>{" "}
-                    <button type="button" disabled={!!downloading} onClick={() => download(slot, false)}>
+                    <button type="button" disabled={!allowed("download") || !!downloading} onClick={() => download(slot, false)}>
                       {downloading === slot ? <ICButtonBusy label="Downloading..."/> : "Download"}
                     </button>
                   </div>
@@ -408,7 +413,7 @@ function VendorModal({ vendor, mode, close, onSaved, fetching = false, fetchErro
           <button type="button" disabled={busy} onClick={close}>
             {view ? "Close" : "Cancel"}
           </button>
-          {!view && (
+          {(!view || Object.keys(files).length > 0) && (
             <button className="vo-primary" disabled={busy || fetching || !!fetchError}>
               {busy ? <ICButtonBusy label={uploading ? "Uploading..." : "Saving..."}/> : "Save Vendor"}
             </button>

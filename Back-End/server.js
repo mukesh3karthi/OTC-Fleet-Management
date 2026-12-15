@@ -161,6 +161,7 @@ if (!IS_PRODUCTION || process.env.ENABLE_PUBLIC_UPLOADS === "true") {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/administration/employees", employeeRoutes);
+app.use("/api/human-resources/employees", require("./routes/humanResourcesEmployeeRoutes"));
 app.use("/api/administration/roles", roleRoutes);
 app.use("/api/administration/employee-permissions", employeePermissionRoutes);
 

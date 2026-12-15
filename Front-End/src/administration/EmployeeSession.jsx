@@ -372,130 +372,131 @@ export default function EmployeeSession({ children, standalone = false }) {
             </Suspense>
           ) : (
             <>
-              <AdministrationPageHeader
-                title="My Profile"
-                description="EMPLOYEE PROFILE · ACCOUNT SECURITY"
-              >
-                <button
-                  className="employee-button"
-                  onClick={logout}
-                  disabled={busy}
+              <section className="content administration-page employee-page employee-profile-page">
+                <AdministrationPageHeader
+                  title="My Profile"
+                  description="Manage your personal information and account security."
                 >
-                  Sign Out
-                </button>
-              </AdministrationPageHeader>
-              {error && (
-                <p role="alert" className="employee-error">
-                  {error}
-                </p>
-              )}
-              <section className="employee-session-panel employee-profile-card">
-                <div className="employee-profile-avatar" aria-hidden="true">
-                  {employee.employeeName
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((part) => part.charAt(0).toUpperCase())
-                    .join("")}
-                </div>
-                <div className="employee-profile-details">
-                  <h2>{employee.employeeName}</h2>
-                  <p>{employee.designation || "Employee"}</p>
-                  <dl>
-                    <div>
-                      <dt>Employee ID</dt>
-                      <dd>{employee.employeeCode}</dd>
-                    </div>
-                    <div>
-                      <dt>Department</dt>
-                      <dd>{employee.department || "—"}</dd>
-                    </div>
-                    <div>
-                      <dt>Access Status</dt>
-                      <dd>{employee.accessStatus || "Pending"}</dd>
-                    </div>
-                    <div>
-                      <dt>Employment Status</dt>
-                      <dd>{employee.employmentStatus || "—"}</dd>
-                    </div>
-                  </dl>
-                </div>
-              </section>
-              <form
-                id="change-password"
-                className="employee-session-panel employee-profile-security"
-                onSubmit={changePassword}
-              >
-                <h2>Change Password</h2>
-                {employee.mustChangePassword && (
-                  <p className="employee-notice" role="status">
-                    Your temporary password must be changed before you can
-                    continue to other pages.
+                  <button
+                    className="employee-button"
+                    onClick={logout}
+                    disabled={busy}
+                  >
+                    Sign Out
+                  </button>
+                </AdministrationPageHeader>
+                {error && (
+                  <p role="alert" className="employee-error">
+                    {error}
                   </p>
                 )}
-                <p className="employee-help">
-                  Use 12–128 characters. After changing your password, you will
-                  need to sign in again.
-                </p>
-                <div className="employee-fields">
-                  {[
-                    ["currentPassword", "Current Password"],
-                    ["newPassword", "New Password"],
-                    ["confirmNewPassword", "Confirm New Password"],
-                  ].map(([key, label]) => (
-                    <label className="employee-field wide" key={key}>
-                      {label}
-                      <span className="employee-password-input">
-                        <input
-                          type={visiblePasswords[key] ? "text" : "password"}
-                          required
-                          maxLength={128}
-                          minLength={key === "currentPassword" ? 1 : 12}
-                          autoComplete={
-                            key === "currentPassword"
-                              ? "current-password"
-                              : "new-password"
-                          }
-                          value={passwords[key]}
-                          disabled={busy}
-                          onChange={(event) =>
-                            setPasswords((previous) => ({
-                              ...previous,
-                              [key]: event.target.value,
-                            }))
-                          }
-                        />
-                        <button
-                          type="button"
-                          className="employee-password-toggle"
-                          aria-label={`${visiblePasswords[key] ? "Hide" : "Show"} ${label.toLowerCase()}`}
-                          aria-pressed={Boolean(visiblePasswords[key])}
-                          disabled={busy}
-                          onClick={() =>
-                            setVisiblePasswords((previous) => ({
-                              ...previous,
-                              [key]: !previous[key],
-                            }))
-                          }
-                        >
-                          {visiblePasswords[key] ? (
-                            <FaEyeSlash aria-hidden="true" />
-                          ) : (
-                            <FaEye aria-hidden="true" />
-                          )}
-                        </button>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-                <button className="employee-button primary" disabled={busy}>
-                  {busy ? (
-                    <ICButtonBusy label="Saving changes..." />
-                  ) : (
-                    "Change Password"
+                <section className="employee-session-panel employee-profile-card">
+                  <div className="employee-profile-avatar" aria-hidden="true">
+                    {employee.employeeName
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part) => part.charAt(0).toUpperCase())
+                      .join("")}
+                  </div>
+                  <div className="employee-profile-details">
+                    <h2>{employee.employeeName}</h2>
+                    <p>{employee.designation || "Employee"}</p>
+                    <dl>
+                      <div>
+                        <dt>Employee ID</dt>
+                        <dd>{employee.employeeCode}</dd>
+                      </div>
+                      <div>
+                        <dt>Department</dt>
+                        <dd>{employee.department || "—"}</dd>
+                      </div>
+                      <div>
+                        <dt>Employment Status</dt>
+                        <dd>{employee.employmentStatus || "—"}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </section>
+                <form
+                  id="change-password"
+                  className="employee-session-panel employee-profile-security"
+                  onSubmit={changePassword}
+                >
+                  <h2>Change Password</h2>
+                  {employee.mustChangePassword && (
+                    <p className="employee-notice" role="status">
+                      Your temporary password must be changed before you can
+                      continue to other pages.
+                    </p>
                   )}
-                </button>
-              </form>
+                  <p className="employee-help">
+                    Use 12–128 characters. After changing your password, you
+                    will need to sign in again.
+                  </p>
+                  <div className="employee-fields">
+                    {[
+                      ["currentPassword", "Current Password"],
+                      ["newPassword", "New Password"],
+                      ["confirmNewPassword", "Confirm New Password"],
+                    ].map(([key, label]) => (
+                      <label className="employee-field" key={key}>
+                        {label}
+                        <span className="employee-password-input">
+                          <input
+                            type={visiblePasswords[key] ? "text" : "password"}
+                            required
+                            maxLength={128}
+                            minLength={key === "currentPassword" ? 1 : 12}
+                            autoComplete={
+                              key === "currentPassword"
+                                ? "current-password"
+                                : "new-password"
+                            }
+                            value={passwords[key]}
+                            disabled={busy}
+                            onChange={(event) =>
+                              setPasswords((previous) => ({
+                                ...previous,
+                                [key]: event.target.value,
+                              }))
+                            }
+                          />
+                          <button
+                            type="button"
+                            className="employee-password-toggle"
+                            aria-label={`${visiblePasswords[key] ? "Hide" : "Show"} ${label.toLowerCase()}`}
+                            aria-pressed={Boolean(visiblePasswords[key])}
+                            disabled={busy}
+                            onClick={() =>
+                              setVisiblePasswords((previous) => ({
+                                ...previous,
+                                [key]: !previous[key],
+                              }))
+                            }
+                          >
+                            {visiblePasswords[key] ? (
+                              <FaEyeSlash aria-hidden="true" />
+                            ) : (
+                              <FaEye aria-hidden="true" />
+                            )}
+                          </button>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <button
+                    className="employee-button primary"
+                    disabled={busy}
+                  >
+                    {busy ? (
+                      <ICButtonBusy label="Saving changes..." />
+                    ) : (
+                      "Change Password"
+                    )}
+                  </button>
+                </form>
+              </section>
             </>
           )}
         </main>

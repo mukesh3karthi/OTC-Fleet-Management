@@ -4,7 +4,6 @@ const { promisify } = require("util");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const { Employee, EmployeeCredential, EmployeeAudit } = require("../../models/administration/Employee");
-const { Role } = require("../../models/administration/Role");
 const scrypt = promisify(crypto.scrypt);
 const coreFields = ["employeeCode", "employeeName", "designation"];
 const profileFields = [...coreFields, "department", "officialEmail", "dateOfJoining", "branchOffice", "siteLocation", "employmentType", "reportingManager", "confirmationDate", "employmentStatus", "workLocation", "highestQualification", "totalExperience", "previousCompany", "previousDesignation", "remarks"];
@@ -54,15 +53,7 @@ const safeCredential = credential => ({
 const publicEmployee = (employee, credential, details = true) => ({
   id: String(employee._id), ...Object.fromEntries((details ? profileFields : [...coreFields, "department"]).map(field => [field, employee[field] ?? null])),
   username: employee.employeeCode, version: employee.__v, ...safeCredential(credential),
-  assignedRole: employee.assignedRoleName || employee.assignedRole || "Unassigned",
 });
-async function attachRoleNames(employees) {
-  const ids = employees.map(employee => employee.assignedRole).filter(value => typeof value === "string" && /^[a-f\d]{24}$/i.test(value));
-  if (!ids.length) return;
-  const roles = await Role.find({ _id: { $in: ids } }).select("name").lean();
-  const names = new Map(roles.map(role => [String(role._id), role.name]));
-  for (const employee of employees) employee.assignedRoleName = names.get(employee.assignedRole);
-}
 const audit = (req, employeeId, action, fields, session) => EmployeeAudit.create([{ employeeId, actor: req.user.username, action, fields }], { session });
 const transaction = async handler => {
   const session = await mongoose.startSession();
@@ -97,7 +88,6 @@ exports.list = wrap(async req => {
   ]);
   const credentials = await EmployeeCredential.find({ employeeId: { $in: employees.map(e => e._id) } }).lean();
   const byId = new Map(credentials.map(c => [String(c.employeeId), c]));
-  await attachRoleNames(employees);
   return { employees: employees.map(e => publicEmployee(e, byId.get(String(e._id)), false)), total, page, limit,
     stats: { totalEmployees, credentialsCreated, pendingCredentials: totalEmployees - credentialsCreated, activeAccounts, inactiveAccounts: totalEmployees - activeAccounts },
     designations: designations.sort(), employeeSignInEnabled: false, sensitiveDataEnabled: false };
@@ -105,8 +95,7 @@ exports.list = wrap(async req => {
 exports.get = wrap(async req => {
   const employee = await Employee.findById(id(req.params.id)).lean();
   if (!employee) fail(404, "Employee not found.");
-  await attachRoleNames([employee]);
-  return { employee: publicEmployee(employee, await EmployeeCredential.findOne({ employeeId: employee._id }).lean()), sensitiveDataEnabled: false, employeeSignInEnabled: false };
+  return { employee: publicEmployee(employee, await EmployeeCredential.findOne({ employeeId: employee._id }).lean(), false), sensitiveDataEnabled: false, employeeSignInEnabled: false };
 });
 exports.create = wrap(async req => {
   const data = profile(req.body);
@@ -229,6 +218,6 @@ exports.accountStatus = wrap(async req => {
       credential.accountStatus = req.body.accountStatus; await credential.save({ session });
       await audit(req, employee._id, credential.accountStatus === "Active" ? "Activated" : "Deactivated", [], session);
     }
-    return { employee: publicEmployee(employee, credential), employeeSignInEnabled: false };
+    return { employee: publicEmployee(employee, credential, false), employeeSignInEnabled: false };
   });
 });

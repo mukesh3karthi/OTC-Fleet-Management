@@ -104,12 +104,13 @@ export function clearAccountsRequests() {
   pendingRequests.clear();
   cachedResponses.clear();
 }
-export function useAccountsResource(url) {
-  const [data, setData] = useState(() => peekAccountsData(url)?.data ?? null);
+export function useAccountsResource(url, { enabled = true } = {}) {
+  const [data, setData] = useState(() => enabled ? peekAccountsData(url)?.data ?? null : null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const sequence = useRef(0);
   const retry = useCallback((force = true) => {
+    if (!enabled) return Promise.resolve();
     const ticket = ++sequence.current;
     const cached = cachedResponses.get(url);
     setRefreshing(force || !cached || Date.now() - cached.at >= TTL);
@@ -118,16 +119,17 @@ export function useAccountsResource(url) {
     }).catch(e => {
       if (ticket === sequence.current && !isAccountsRequestCanceled(e) && e.response?.status !== 401) setError(e.response?.data?.message || (e.code === "ERR_NETWORK" ? "Network connection failed. Please retry." : "Unable to load records. Please retry."));
     }).finally(() => { if (ticket === sequence.current) setRefreshing(false); });
-  }, [url]);
+  }, [url, enabled]);
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     const counter = sequence;
     Promise.resolve().then(() => { if (!cancelled) retry(false); });
     const listener = matches => { if (matches(url)) retry(false); };
     listeners.add(listener);
     return () => { cancelled = true; counter.current++; listeners.delete(listener); };
-  }, [url, retry]);
-  return { data, error: refreshing && data === null ? "" : error, refreshing: refreshing && data !== null, loading: data === null && (!error || refreshing), retry, setData };
+  }, [url, retry, enabled]);
+  return { data, error: refreshing && data === null ? "" : error, refreshing: refreshing && data !== null, loading: enabled && data === null && (!error || refreshing), retry, setData };
 }
 icAccountsApi.interceptors.response.use(response => {
   if (response.config?.icaEmployeeIdentity && response.config.icaEmployeeIdentity !== accountIdentity())
@@ -140,7 +142,7 @@ icAccountsApi.interceptors.response.use(response => {
     else if (url === "/customer-billing") invalidateAccountsData(["/customer-billing", "/vehicles"]);
     else if (url.startsWith("/months")) {
       const match = url.match(/^\/months\/(\d{4}-\d{2})\/(entries|payments|lock)/);
-      invalidateAccountsData(["/months", ...(match ? [`/months/${match[1]}/${match[2]}`] : [])]);
+      invalidateAccountsData(["/overview", "/months", ...(match ? [`/months/${match[1]}/${match[2]}`] : [])]);
       // Month metadata changes on mutations; preserve unrelated cached month records.
       cachedResponses.delete("/months");
     }

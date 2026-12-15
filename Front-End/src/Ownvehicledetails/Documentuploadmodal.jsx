@@ -1,3 +1,4 @@
+import { useEmployeeAction } from "../administration/administrationAccess";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -198,6 +199,8 @@ const DocumentUploadModal = ({
   onClose,
   onSave,
 }) => {
+  const allowed = useEmployeeAction("vehicleDocuments");
+  const canUpload = allowed("edit") && allowed("upload");
   const [documents, setDocuments] = useState(createInitialDocuments);
   const [uploadMode, setUploadMode] = useState(false);
   const [error, setError] = useState("");
@@ -288,7 +291,7 @@ const DocumentUploadModal = ({
   };
 
   const handleCardClick = (key, documentData) => {
-    if (saving) return;
+    if (saving || (!uploadMode && !allowed("download")) || (uploadMode && !canUpload)) return;
 
     if (uploadMode) {
       openFilePicker(key);
@@ -534,7 +537,7 @@ const DocumentUploadModal = ({
                       type="file"
                       accept=".pdf,.jpg,.jpeg,.png"
                       onChange={(event) => handleFileChange(event, key)}
-                      disabled={saving || !uploadMode}
+                      disabled={saving || !uploadMode || !canUpload}
                     />
 
                     {uploadMode && storedAvailable && !selectedFile && (
@@ -625,7 +628,7 @@ const DocumentUploadModal = ({
                 setUploadMode(true);
                 setError("");
               }}
-              disabled={saving || uploadMode}
+              disabled={saving || uploadMode || !canUpload}
             >
               <Upload size={17} />
               {uploadMode ? "Upload Mode" : "Upload Documents"}
@@ -635,7 +638,7 @@ const DocumentUploadModal = ({
               type="button"
               className="document-save-button"
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || !canUpload}
             >
               <Save size={17} />
               {saving ? "Saving..." : "Save Documents"}

@@ -33,7 +33,7 @@ test("shared administrator hierarchy and employee route isolation", async () => 
       for (const label of labels) { const next = html.indexOf(">" + label + "<", position + 1); assert.ok(next > position, label); position = next; }
       assert.ok(!html.includes("Daily / Monthly Logs"));
       assert.ok(!html.includes("Maintenance &amp; Absent Reports"));
-      if (identity) assert.ok(html.indexOf(">Employee Welcome<") > position);
+      if (identity) assert.ok(!html.includes(">Employee Welcome<"));
       const nested = sidebar(identity, "/trip-dashboard/key-account");
       assert.match(nested, /sidebar-submenu-link active/);
       assert.match(nested, /Key-Account/);
@@ -50,7 +50,7 @@ test("shared administrator hierarchy and employee route isolation", async () => 
     assert.match(sidebar(accountsOnly, "/intercartingdash/ic-accounts"), /href="\/intercartingdash\/ic-accounts"/);
     assert.equal(access.canEmployeeAccessPath(accountsOnly, "/intercartingdash"), false);
     const route = path => React.createElement(Routes, null, React.createElement(Route, { path, element: React.createElement(Layout) }, React.createElement(Route, { index: true, element: React.createElement("p", null, "AUTHORIZED_PAGE") })));
-    for (const path of ["/dashboard", "/intercartingdash", "/trip-dashboard/key-account", "/tracking", "/ownvehicledetaildash", "/vehicle-documents", "/vehicle-maintenance", "/driver-management", "/human-resources/dashboard", "/access-management/roles-permissions"]) {
+    for (const path of ["/dashboard", "/intercartingdash", "/trip-dashboard/key-account", "/tracking", "/ownvehicledetaildash", "/vehicle-documents", "/vehicle-maintenance", "/driver-management", "/human-resources/dashboard", "/access-management/employee-login"]) {
       const session = identity => render(React.createElement(access.EmployeeSessionContext.Provider, { value: { employee: identity, refresh() {}, logout() {}, clear() {} } }, route(path)), identity, path);
       assert.ok(session(employee).includes("AUTHORIZED_PAGE"), path);
       assert.ok(!session(empty).includes("AUTHORIZED_PAGE"), path);
@@ -61,7 +61,7 @@ test("shared administrator hierarchy and employee route isolation", async () => 
     assert.match(monthly, /<button disabled=""[^]*?Import vehicles<\/button>/);
     const { default: EmployeeLogin } = await server.ssrLoadModule("/src/administration/EmployeeLogin.jsx");
     const employees = render(React.createElement(EmployeeLogin), employee, "/access-management/employee-login");
-    assert.match(employees, /disabled=""[^]*?Add Employee<\/button>/);
+    assert.ok(!employees.includes("Add Employee"));
     const sessionApi = await server.ssrLoadModule("/src/administration/employeeSessionApi.js");
     const accountApi = await server.ssrLoadModule("/src/icaccounts/icAccountsApi.js");
     let requests = 0;

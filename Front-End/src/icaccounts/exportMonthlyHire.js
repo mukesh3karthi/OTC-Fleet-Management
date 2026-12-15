@@ -389,13 +389,9 @@ export async function exportMonthlyHire(rows, month) {
       ) {
         if (typeof c.value === "number") c.value = roundICAccountsMoney(c.value);
         c.numFmt =
-          '[$-en-IN]#,##0;[Red](#,##0);"-"';
+          '[$-en-IN]#,##0.00;[Red](#,##0.00);0.00';
       }
 
-      // Whole-rupee TDS for new calculations; retain historical decimal amounts.
-      if (i > 3 && j === 17 && Number.isInteger(Number(c.value))) {
-        c.numFmt = '[$-en-IN]#,##0;[Red](#,##0);"-"';
-      }
 
       // FROM and TO date format
       if (i > 3 && [8, 9].includes(j)) {

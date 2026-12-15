@@ -31,6 +31,9 @@ export function employeeModuleForPath(pathname) {
     [/^\/intercartingdash\/ic-accounts\/?$/, ["icAccounts.view"]],
     [/^\/intercartingdash\/ic-accounts\/monthly-entry\/?$/, ["icAccounts.view", "icAccounts.monthlyEntry.view"]],
     [/^\/intercartingdash\/ic-accounts\/payments\/?$/, ["icAccounts.view", "icAccounts.payments.view"]],
+    [/^\/intercartingdash\/ic-accounts\/vendor-onboarding\/?$/, ["icAccounts.view", ["icAccounts.vendorOnboarding.view", "icAccounts.customerBilling.view"]]],
+    [/^\/intercartingdash\/ic-accounts\/vehicle-master\/?$/, ["icAccounts.view", "icAccounts.vehicleMaster.view"]],
+    [/^\/intercartingdash\/ic-accounts\/backup-notes\/?$/, ["icAccounts.view", "icAccounts.backupNotes.view"]],
     [/^\/intercartingdash\/ic-accounts\/vendor-ledger\/?$/, ["icAccounts.view", "icAccounts.vendorLedger.view"]],
     [/^\/intercartingdash\/ic-accounts\/history\/?$/, ["icAccounts.view", "icAccounts.history.view"]],
     [/^\/dashboard\/?$/, ["dashboard.view"]],
@@ -56,7 +59,8 @@ export function employeeModuleForPath(pathname) {
 }
 export const canEmployeeAccessPath = (employee, pathname) => {
   const required = employeeModuleForPath(pathname);
-  return Boolean(required?.every(permission => canEmployee(employee, permission)));
+  return Boolean(required?.every(permission => Array.isArray(permission)
+    ? permission.some(key => canEmployee(employee, key)) : canEmployee(employee, permission)));
 };
 export function KeyAccountPermission({ permission, children, any = false }) {
   const employee = useContext(EmployeeAccessContext);
@@ -122,7 +126,6 @@ export const hrGroups = [
 export const accessPages = [
   ["employee-login", "Employee Login"],
   ["employee-permissions", "Employee Permissions"],
-  ["roles-permissions", "Roles & Permissions"],
 ];
 
 export const AdministrationContext = createContext(null);

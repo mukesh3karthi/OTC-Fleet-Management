@@ -1,0 +1,11 @@
+.me-documents h3 small{margin-left:auto;font-size:10px;font-weight:400;color:#648293}
+.me-documents>label{display:grid;gap:4px;font-size:11px;color:#527481}
+.me-documents select{padding:6px 8px;border:1px solid #d2e2e7;border-radius:5px;background:#fff;color:#07364a;font:inherit;min-width:0}
+.me-document-drop{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;border:1px dashed #8ebfbb;background:#f2faf9;border-radius:7px;padding:12px;margin-top:8px;color:#0b5260}
+.me-document-drop small{width:100%;text-align:center;font-size:10px;color:#648293}
+.me-documents button{border:1px solid #d2e2e7;background:#fff;border-radius:5px;padding:4px 7px;color:#0b5260;cursor:pointer;font:inherit}
+.me-documents button:disabled{opacity:.45;cursor:not-allowed}
+.me-document-queue{padding:0;list-style:none;margin:8px 0}.me-document-queue li{display:flex;align-items:center;gap:7px;padding:6px;border-bottom:1px solid #e3ecee;font-size:11px}.me-document-queue li>span{flex:1;min-width:0;overflow-wrap:anywhere}.me-document-queue small{display:block;color:#648293;font-size:10px}
+.me-document-list{overflow:auto;margin-top:8px}.me-document-list table{width:100%;border-collapse:collapse;font-size:10px}.me-document-list th,.me-document-list td{padding:6px;border-bottom:1px solid #e3ecee;text-align:left}.me-document-list th{background:#edf7f6;color:#0b5260}.me-document-list td:last-child{white-space:nowrap}.me-document-list td button{margin-right:3px}.me-document-removing{opacity:.5;text-decoration:line-through}
+.me-documents>p{font-size:11px;color:#648293;margin:7px 0}.me-documents>p[role=alert]{color:#b54351}
+.me-document-preview{position:fixed;inset:5vh 5vw;z-index:20000;background:#fff;border:1px solid #d2e2e7;border-radius:9px;box-shadow:0 12px 40px #09223540;display:flex;flex-direction:column;padding:10px}.me-document-preview header{display:flex;align-items:center;justify-content:space-between;color:#0b5260;padding-bottom:8px}.me-document-preview iframe{width:100%;flex:1;border:0}.me-document-preview img{max-width:100%;max-height:calc(90vh - 60px);object-fit:contain}

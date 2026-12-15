@@ -5,7 +5,7 @@ import { LockKeyhole } from "lucide-react";
 import Navbar from "../component/Navbar";
 import ICAccountsSidebar from "./ICAccountsSidebar";
 import { EmployeeAccessContext, EmployeeSessionContext, canEmployeeAction } from "../administration/administrationAccess";
-import { getAccountsData, peekAccountsData, isAccountsRequestCanceled, isICAccountsSessionExpired } from "./icAccountsApi";
+import { getAccountsData, peekAccountsData, isAccountsRequestCanceled, isICAccountsSessionExpired, useAccountsResource } from "./icAccountsApi";
 import { vendorTotals } from "./icAccountsData";
 import "./icaccounts.css";
 import ICAccountsSkeleton, { ICButtonBusy, ICState } from "./ICAccountsSkeleton";
@@ -24,6 +24,7 @@ export default function ICAccounts() {
 function ICAccountsContent() {
  const employee = useContext(EmployeeAccessContext);
  const session = useContext(EmployeeSessionContext);
+ const overview = useAccountsResource("/overview", { enabled: Boolean(employee) });
  const financialReports = !employee || ["vendorLedger", "history"].some(module => canEmployeeAction(employee, "icAccounts." + module, "view"));
  const canReadEntries = !employee || financialReports || ["monthlyEntry", "payments"].some(module => canEmployeeAction(employee, "icAccounts." + module, "view"));
  const canReadPayments = !employee || financialReports || canEmployeeAction(employee, "icAccounts.payments", "view");
@@ -84,6 +85,9 @@ function ICAccountsContent() {
  useEffect(()=>{const mq=window.matchMedia("(max-width: 560px)");const change=e=>{if(e.matches)setCollapsed(true);};mq.addEventListener("change",change);return ()=>mq.removeEventListener("change",change);},[]);
  const current=all?.find(m=>m.month===month)||{month,entries:[],payments:[],locked:false,missing:true};
  const props={month,current,all:all||[],reload,setMonth,loading:all===null && initialLoading,loadError:all===null && !!error,vendorRows:vendorTotals(current.entries,current.payments),notes,setNotes};
+ const overviewCurrent = overview.data?.months.find(row => row.month === month) || {month,entries:[],payments:[]};
+ const overviewProps = employee ? { ...props, all: overview.data?.months || [], current: overviewCurrent,
+   vendorRows: vendorTotals(overviewCurrent.entries, overviewCurrent.payments), loading: overview.loading } : props;
  const location=useLocation();
  const titles={"":"Dashboard","monthly-entry":"Monthly Entry",payments:"Payments","vendor-onboarding":"Vendor Onboarding","vendor-ledger":"Vendor Ledger","vehicle-master":"Vehicle Master",history:"Month-wise History","backup-notes":"Backup & Notes"};
  const title=titles[location.pathname.split("/ic-accounts")[1]?.replace(/^\//,"").replace(/\/$/,"")||""]||"Dashboard";
@@ -93,5 +97,5 @@ function ICAccountsContent() {
  {financialFailure && ["Monthly Entry","Payments"].includes(title) && <header className="ica-loading-header"><small>INTERCARTING &middot; MONTHLY PAYABLE HIRE</small><h1>{title}</h1></header>}
  {error&&<ICState error message={error} retry={()=>reload().catch(reportLoadError)}/>}
  {all && refreshing > 0 && <div className="ica-refresh-status" role="status"><ICButtonBusy label="Refreshing records..." /></div>}
- <Suspense fallback={<>{["Monthly Entry","Payments"].includes(title) && <header className="ica-loading-header"><small>INTERCARTING &middot; MONTHLY PAYABLE HIRE</small><h1>{title}</h1></header>}<ICAccountsSkeleton page={title}/></>}>{!financialFailure && <Routes><Route index element={canReadEntries && canReadPayments ? <ICDashboard {...props}/> : <ICState message="Open an authorized Accounts page from the sidebar. The combined dashboard requires permission to view both entries and payments."/>}/><Route path="monthly-entry" element={<MonthlyEntry {...props}/>}/><Route path="payments" element={<Payments {...props}/>}/><Route path="vendor-onboarding" element={<VendorOnboarding/>}/><Route path="vendor-ledger" element={<VendorLedger {...props}/>}/><Route path="vehicle-master" element={<VehicleMaster {...props} onCountChange={setVehicleCount}/>}/><Route path="history" element={<MonthWiseHistory {...props}/>}/><Route path="backup-notes" element={<BackupNotes {...props}/>}/><Route path="*" element={<Navigate to="/intercartingdash/ic-accounts" replace/>}/></Routes>}</Suspense><footer className="ica-footer">OTC Groups · IC Accounts</footer></main></div>;
+ <Suspense fallback={<>{["Monthly Entry","Payments"].includes(title) && <header className="ica-loading-header"><small>INTERCARTING &middot; MONTHLY PAYABLE HIRE</small><h1>{title}</h1></header>}<ICAccountsSkeleton page={title}/></>}>{!financialFailure && <Routes><Route index element={employee && overview.error ? <ICState error message={overview.error} retry={overview.retry}/> : <ICDashboard {...overviewProps}/>}/><Route path="monthly-entry" element={<MonthlyEntry {...props}/>}/><Route path="payments" element={<Payments {...props}/>}/><Route path="vendor-onboarding" element={<VendorOnboarding/>}/><Route path="vendor-ledger" element={<VendorLedger {...props}/>}/><Route path="vehicle-master" element={<VehicleMaster {...props} onCountChange={setVehicleCount}/>}/><Route path="history" element={<MonthWiseHistory {...props}/>}/><Route path="backup-notes" element={<BackupNotes {...props}/>}/><Route path="*" element={<Navigate to="/intercartingdash/ic-accounts" replace/>}/></Routes>}</Suspense><footer className="ica-footer">OTC Groups · IC Accounts</footer></main></div>;
 }

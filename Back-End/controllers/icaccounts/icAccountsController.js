@@ -133,8 +133,8 @@ function calculate(e, recalculate = false) {
 
   const base = Math.max(0, gross - (recalculate || e.additionalTaxable ? 0 : e.additional));
 
-  const gst = saved("gstAmount", recalculate ? Math.round((revised * e.gst) / 100) : money((base * e.gst) / 100));
-  const tds = saved("tdsAmount", recalculate ? Math.round((base * e.tds) / 100) : money((base * e.tds) / 100));
+  const gst = saved("gstAmount", recalculate ? money((revised * e.gst) / 100) : money((base * e.gst) / 100));
+  const tds = saved("tdsAmount", money((base * e.tds) / 100));
 
   const breakdownDays = saved("breakdownDays", Math.max(
     0,
@@ -273,6 +273,32 @@ exports.vehicles = wrap(async (req) => {
 exports.months = wrap(async () => ({
   months: await Month.find().sort({ month: -1 }).lean(),
 }));
+
+// Overview exposes saved totals and chart dimensions, never monthly-entry details.
+exports.overview = wrap(async () => {
+  const [months, entries, payments] = await Promise.all([
+    Month.find().sort({ month: -1 }).lean(), Entry.find().lean(), Payment.find().lean(),
+  ]);
+  return { months: months.map(month => ({ month: month.month, locked: month.locked,
+    entries: entries.filter(entry => entry.month === month.month).map(entry => {
+      const values = calculate(entry);
+      return { vendorName: entry.vendorName, siteName: entry.siteName,
+        netPayable: values.netPayable, gstAmount: values.gstAmount, tdsAmount: values.tdsAmount };
+    }),
+    payments: payments.filter(payment => payment.month === month.month).map(payment => ({ vendorName: payment.vendorName, amount: payment.amount })),
+  })) };
+});
+
+exports.backup = wrap(async () => {
+  const [months, entries, payments] = await Promise.all([
+    Month.find().sort({ month: -1 }).lean(),
+    Entry.find().select(Object.keys(Entry.schema.paths).filter(key => key !== "__v").join(" ")).lean(),
+    Payment.find().select(Object.keys(Payment.schema.paths).filter(key => key !== "__v").join(" ")).lean(),
+  ]);
+  return { months: months.map(month => ({ ...month,
+    entries: entries.filter(entry => entry.month === month.month), payments: payments.filter(payment => payment.month === month.month),
+  })) };
+});
 
 // ======================================================
 // CREATE NEW MONTH
@@ -440,6 +466,7 @@ exports.updateEntry = wrap(async (req) =>
       }
     }
 
+    if (financialInputs(e) !== previousInputs) {
     // Preserve saved billing dates; legacy entries retain their original calendar month.
     const billingFrom = e.billingFrom || e.month + "-01";
     const billingTo = e.billingTo || e.month + "-" + days(e.month);
@@ -450,7 +477,8 @@ exports.updateEntry = wrap(async (req) =>
     e.billingDays = count(billingFrom, billingTo);
     if (e.workingDays !== null && (!Number.isInteger(e.workingDays) || e.workingDays < 0 || e.workingDays > e.daysOnHire)) fail(400, "Correct Working Days: enter a whole number from 0 to Days on Hire");
     await noOverlap(e, session);
-    e.set(calculate(e, financialInputs(e) !== previousInputs));
+    e.set(calculate(e, true));
+    }
 
     await e.save({ session });
 

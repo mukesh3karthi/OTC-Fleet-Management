@@ -1,3 +1,4 @@
+import { useEmployeeAction } from "../administration/administrationAccess";
 ﻿import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Building2, Calendar, Eye, Mail, Pencil, Plus, X } from "lucide-react";
@@ -6,6 +7,7 @@ import { useICAccountsToast } from "./ICAccountsToast";
 import ICAccountsSkeleton, { ICButtonBusy, ICState } from "./ICAccountsSkeleton";
 
 export default function CustomerBilling() {
+  const allowed = useEmployeeAction("icAccounts.customerBilling");
   const resource = useAccountsResource("/customer-billing");
   const rows = resource.data?.customers || [];
   const loading=resource.loading, error=resource.error;
@@ -28,7 +30,7 @@ export default function CustomerBilling() {
   const set = (field, value) => setModal(old => ({...old, form: {...old.form, [field]: value}}));
   async function save(event) {
     event.preventDefault();
-    if (saveGate.current || mode === "view") return;
+    if (saveGate.current || mode === "view" || !allowed("edit")) return;
     const row = modal.form;
     const email = row.email.trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -49,7 +51,7 @@ export default function CustomerBilling() {
     <div className="vo-toolbar">
       <h2>Customer Billing ({rows.length})</h2>
       <input aria-label="Search customers" placeholder="Search customer or email..." value={search} onChange={e => setSearch(e.target.value)} />
-      <button className="vo-primary" disabled={loading || !available.length} onClick={() => open(null, "add")}><Plus size={15} />Add Customer Billing</button>
+      <button className="vo-primary" disabled={!allowed("edit") || loading || !available.length} onClick={() => open(null, "add")}><Plus size={15} />Add Customer Billing</button>
     </div>
     <p className="vo-billing-help">Customers from Intercarting. Starting Month treats the selected account month as the period's first month; Ending Month treats it as the period's last month. For example, a 16–15 cycle is 16 June–15 July for June with Starting Month and for July with Ending Month. Month End uses the final day of the applicable month; days beyond a month's length use its last day. Changes apply only to newly imported entries; saved periods remain unchanged.</p>
     {error && <ICState error message={error} retry={()=>resource.retry()}/>}
@@ -58,7 +60,7 @@ export default function CustomerBilling() {
         <tbody>{loading && <ICAccountsSkeleton variant="rows" columns={7}/>}
         {filtered.map((row, index) => <tr key={row.customerName}>
           <td>{index + 1}</td><td>{row.customerName}</td><td>{row.email || "\u2014"}</td><td>{row.billingMonthBasis}</td><td>{row.startDay}</td><td>{row.endDay === 0 ? "Month End" : row.endDay}</td>
-          <td><div className="vo-actions"><button aria-label={`View customer billing for ${row.customerName}`} onClick={() => open(row, "view")}><Eye size={16} /></button><button aria-label={`Edit customer billing for ${row.customerName}`} onClick={() => open(row, "edit")}><Pencil size={16} /></button></div></td>
+          <td><div className="vo-actions"><button aria-label={`View customer billing for ${row.customerName}`} onClick={() => open(row, "view")}><Eye size={16} /></button><button disabled={!allowed("edit")} aria-label={`Edit customer billing for ${row.customerName}`} onClick={() => open(row, "edit")}><Pencil size={16} /></button></div></td>
         </tr>)}</tbody></table>
         {!loading && !error && !filtered.length && <ICState message={rows.length ? "No customers match your search." : "No customers found in Intercarting."}/>}
       </div>

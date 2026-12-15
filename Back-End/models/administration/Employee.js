@@ -6,7 +6,7 @@ const optionalDate = { type: String, default: null, validate: value => value == 
 const employeeSchema = new mongoose.Schema({
   employeeCode: { type: String, required: true, trim: true, uppercase: true, maxlength: 40, match: /^(OTL-RSV|OTC-RS)[A-Z0-9-]+$/ },
   employeeName: { type: String, required: true, trim: true, maxlength: 160 },
-  designation: { type: String, required: true, trim: true, maxlength: 120 },
+  designation: optionalText(120),
   department: optionalText(),
   officialEmail: { ...optionalText(254), lowercase: true, validate: value => value == null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) },
   dateOfJoining: optionalDate, confirmationDate: optionalDate,
@@ -31,7 +31,7 @@ credentialSchema.index({ employeeId: 1 }, { unique: true });
 const auditSchema = new mongoose.Schema({
   employeeId: { type: mongoose.Schema.Types.ObjectId, ref: "Employee", required: true },
   actor: { type: String, required: true },
-  action: { type: String, enum: ["Created", "Imported", "Updated", "CredentialsGenerated", "PasswordReset", "Activated", "Deactivated"], required: true },
+  action: { type: String, enum: ["Created", "Imported", "Updated", "DocumentUploaded", "CredentialsGenerated", "PasswordReset", "Activated", "Deactivated"], required: true },
   fields: { type: [String], default: [] },
 }, { collection: "employeeaudits", timestamps: { createdAt: true, updatedAt: false } });
 auditSchema.index({ employeeId: 1, createdAt: -1 });
@@ -39,7 +39,31 @@ auditSchema.index({ employeeId: 1, createdAt: -1 });
 const Employee = mongoose.models.Employee || mongoose.model("Employee", employeeSchema);
 const EmployeeCredential = mongoose.models.EmployeeCredential || mongoose.model("EmployeeCredential", credentialSchema);
 const EmployeeAudit = mongoose.models.EmployeeAudit || mongoose.model("EmployeeAudit", auditSchema);
+const employeeHrProfileSchema = new mongoose.Schema({
+  employeeId: { type: mongoose.Schema.Types.ObjectId, ref: "Employee", required: true },
+  iv: { type: String, required: true },
+  authTag: { type: String, required: true },
+  ciphertext: { type: String, required: true },
+  updatedBy: { type: String, required: true },
+}, { collection: "employeehrprofiles", timestamps: true, autoCreate: false, autoIndex: false });
+employeeHrProfileSchema.index({ employeeId: 1 }, { unique: true });
+
+const employeeDocumentSchema = new mongoose.Schema({
+  employeeId: { type: mongoose.Schema.Types.ObjectId, ref: "Employee", required: true },
+  metadataIv: { type: String, required: true },
+  metadataTag: { type: String, required: true },
+  encryptedMetadata: { type: String, required: true },
+  iv: { type: String, required: true },
+  authTag: { type: String, required: true },
+  fileData: { type: Buffer, required: true, select: false },
+  uploadedBy: { type: String, required: true },
+}, { collection: "employeedocuments", timestamps: { createdAt: true, updatedAt: false }, autoCreate: false, autoIndex: false });
+employeeDocumentSchema.index({ employeeId: 1, createdAt: -1 });
+
+const EmployeeHrProfile = mongoose.models.EmployeeHrProfile || mongoose.model("EmployeeHrProfile", employeeHrProfileSchema);
+const EmployeeDocument = mongoose.models.EmployeeDocument || mongoose.model("EmployeeDocument", employeeDocumentSchema);
 let ready;
+let hrReady;
 async function initializeEmployeeStorage() {
   if (!ready) ready = (async () => {
     for (const model of [Employee, EmployeeCredential, EmployeeAudit]) {
@@ -49,4 +73,21 @@ async function initializeEmployeeStorage() {
   })().catch(error => { ready = null; throw error; });
   return ready;
 }
-module.exports = { Employee, EmployeeCredential, EmployeeAudit, initializeEmployeeStorage };
+async function initializeEmployeeHrStorage() {
+  if (!hrReady) hrReady = (async () => {
+    for (const model of [EmployeeHrProfile, EmployeeDocument]) {
+      await model.createCollection();
+      await model.createIndexes();
+    }
+  })().catch(error => { hrReady = null; throw error; });
+  return hrReady;
+}
+module.exports = {
+  Employee,
+  EmployeeCredential,
+  EmployeeAudit,
+  EmployeeHrProfile,
+  EmployeeDocument,
+  initializeEmployeeStorage,
+  initializeEmployeeHrStorage,
+};

@@ -25,10 +25,10 @@ import TrafficProtectedRoute from "./Protectedroute/TrafficProtectedRoute";
 import ApprovalProtectedRoute from "./Protectedroute/ApprovalProtectedRoute";
 
 const EmployeeLogin = lazy(() => import("./administration/EmployeeLogin"));
+const EmployeeMaster = lazy(() => import("./administration/EmployeeMaster"));
 const EmployeePermissions = lazy(
   () => import("./administration/EmployeePermissions"),
 );
-const RolesPermissions = lazy(() => import("./administration/RolesPermissions"));
 const DashContent = lazy(() => import("./pages/DashContent"));
 const Intercartingdash = lazy(() => import("./pages/Intercartingdash"));
 const InAndOutBound = lazy(() => import("./pages/InAndOutBound"));
@@ -147,11 +147,7 @@ function App() {
             {/* ASSETS */}
             <Route
               path="/assets"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
+              element={<EmployeeAwareLayout />}
             >
               <Route
                 index
@@ -470,10 +466,14 @@ function App() {
                     key={path}
                     path={path}
                     element={
-                      <AdministrationPlaceholder
-                        title={title}
-                        section={"Human Resources / " + group.title}
-                      />
+                      path === "employee-master" ? (
+                        <EmployeeMaster />
+                      ) : (
+                        <AdministrationPlaceholder
+                          title={title}
+                          section={"Human Resources / " + group.title}
+                        />
+                      )
                     }
                   />
                 )),
@@ -497,8 +497,6 @@ function App() {
                       <EmployeeLogin />
                     ) : path === "employee-permissions" ? (
                       <EmployeePermissions />
-                    ) : path === "roles-permissions" ? (
-                      <RolesPermissions />
                     ) : (
                       <AdministrationPlaceholder
                         title={title}

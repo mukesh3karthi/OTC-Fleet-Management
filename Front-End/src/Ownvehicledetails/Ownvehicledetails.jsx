@@ -1,3 +1,4 @@
+import { useEmployeeAction } from "../administration/administrationAccess";
 import React, {
   useCallback,
   useEffect,
@@ -76,6 +77,8 @@ const VEHICLE_COLUMNS = [
 ];
 
 const Ownvehicledetails = () => {
+  const allowed = useEmployeeAction("ownVehicle");
+  const documentsAllowed = useEmployeeAction("vehicleDocuments");
   const [vehicles, setVehicles] =
     useState([]);
 
@@ -390,6 +393,7 @@ const Ownvehicledetails = () => {
   ========================================== */
 
   const openAddVehicleModal = () => {
+    if (!allowed("add")) return;
     setSelectedVehicle(null);
     setApiError("");
     setActiveActionMenu(null);
@@ -403,6 +407,7 @@ const Ownvehicledetails = () => {
   const openEditVehicleModal = (
     vehicle
   ) => {
+    if (!allowed("edit")) return;
     setSelectedVehicle(vehicle);
     setApiError("");
     setActiveActionMenu(null);
@@ -430,6 +435,7 @@ const Ownvehicledetails = () => {
   const saveVehicle = async (
     vehicleData
   ) => {
+    if (!allowed(selectedVehicle ? "edit" : "add")) return;
     try {
       setSaving(true);
       setApiError("");
@@ -522,6 +528,7 @@ const Ownvehicledetails = () => {
   ========================================== */
 
   const saveVehicleDocuments = async (documents) => {
+    if (!documentsAllowed("edit") || !documentsAllowed("upload")) return;
   if (!selectedDocumentVehicle) {
     throw new Error("Vehicle information is missing.");
   }
@@ -670,6 +677,7 @@ const Ownvehicledetails = () => {
   ========================================== */
 
   const confirmDeleteVehicle = async () => {
+    if (!allowed("delete")) return;
     const vehicle =
       deleteConfirmation.vehicle;
 
@@ -804,7 +812,7 @@ const Ownvehicledetails = () => {
           <h1>Own Vehicle Management</h1>
           <p>Manage company-owned vehicles, fleet status, documents, purchase details and vehicle records.</p>
         </div>
-        <button type="button" className="btn-success ownvehicle-add-top" onClick={openAddVehicleModal}>
+        <button type="button" className="btn-success ownvehicle-add-top" disabled={!allowed("add")} onClick={openAddVehicleModal}>
           <Plus size={17} /> Add Vehicle
         </button>
       </div>
@@ -948,7 +956,7 @@ const Ownvehicledetails = () => {
                             ? `${vehicle.horsepower} HP`
                             : "-"
                         ) : column.key === "documents" ? (
-                          <button type="button" className="upload-btn"
+                          <button type="button" className="upload-btn" disabled={!documentsAllowed("view")}
                             onClick={() => openDocumentModal(vehicle)}>
                             <FolderOpen size={15} /><span>Open</span>
                           </button>
@@ -977,13 +985,13 @@ const Ownvehicledetails = () => {
                                 onMouseDown={(event) => event.stopPropagation()}
                               >
                                 <button type="button" role="menuitem"
-                                  onClick={() => openEditVehicleModal(vehicle)}>
+                                  disabled={!allowed("edit")} onClick={() => openEditVehicleModal(vehicle)}>
                                   <Pencil size={16} /><span>Edit Vehicle</span>
                                 </button>
                                 <div className="action-menu-divider" />
                                 <button type="button" role="menuitem"
                                   className="delete-action"
-                                  onClick={() => openDeleteConfirmation(vehicle)}>
+                                  disabled={!allowed("delete")} onClick={() => openDeleteConfirmation(vehicle)}>
                                   <Trash2 size={16} /><span>Delete Vehicle</span>
                                 </button>
                               </div>,

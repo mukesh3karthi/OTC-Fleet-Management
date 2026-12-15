@@ -25,6 +25,10 @@ const ownVehicleOptions = { ...options, path: "/api/ownvehicles" };
 const lifetime = 8 * 60 * 60 * 1000;
 const idle = 30 * 60 * 1000;
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
+const isEmploymentEligible = (employee) =>
+  !["resigned", "exited", "terminated"].includes(
+    String(employee?.employmentStatus || "").trim().toLowerCase(),
+  );
 // The built-in _id index supplies uniqueness. No existing collection/index migration.
 const Session =
   mongoose.models.EmployeeSession ||
@@ -64,6 +68,8 @@ function security(req, res, next) {
   const orderUpload =
     /^\/key-account\/orders(?:\/|$)/.test(req.path) &&
     req.is("multipart/form-data");
+  const accountsUpload = req.method === "POST" && req.is("multipart/form-data") &&
+    /^\/ic-accounts\/months\/\d{4}-\d{2}\/entries\/[a-f0-9]{24}\/documents\/?$/i.test(req.path);
   const bodylessCraneDelete =
     req.method === "DELETE" &&
     /^\/key-account\/orders\/[a-f0-9]{24}\/crane-documents\/[^/]+\/?$/i.test(req.path) &&
@@ -95,12 +101,20 @@ function security(req, res, next) {
         /\/(?:lr|pod|ewayBill|crane-trips\/[^/]+\/(?:pod|[^/]+))\/?$/i.test(
           req.path,
         )));
+  const hrEmployeeUpload =
+    req.is("multipart/form-data") &&
+    req.method === "POST" &&
+    /^\/human-resources\/employees\/[a-f0-9]{24}\/documents\/?$/i.test(
+      req.path,
+    );
   if (
     !origin ||
     (!req.is("application/json") &&
       !orderUpload &&
+      !accountsUpload &&
       !ownVehicleUpload &&
       !trackingUpload &&
+      !hrEmployeeUpload &&
       !bodylessCraneDelete &&
       !bodylessOwnVehicleDelete &&
       !bodylessIntercartingDelete)
@@ -259,7 +273,8 @@ const login = wrap(async (req, res) => {
   if (
     !correct ||
     !credential?.generatedAt ||
-    credential.accountStatus !== "Active"
+    credential.accountStatus !== "Active" ||
+    !isEmploymentEligible(employee)
   )
     return invalid(res);
   const identity = await publicEmployee(employee, credential);
@@ -316,6 +331,7 @@ const auth = wrap(async (req, res, next) => {
     !employee ||
     !credential?.generatedAt ||
     credential.accountStatus !== "Active" ||
+    !isEmploymentEligible(employee) ||
     credential.generationVersion !== session.credentialVersion
   )
     return deny();
@@ -430,6 +446,8 @@ const logout = wrap(async (req, res) => {
   clearCookies(res);
   return res.json({ success: true });
 });
+const revokeEmployeeSessions = (employeeId) =>
+  Session.deleteMany({ employeeId });
 const error = (err, req, res, next) => {
   if (res.headersSent) return next(err);
   console.error("Employee authentication failure:", err.name);
@@ -452,4 +470,5 @@ module.exports = {
   logout,
   error,
   resolveEmployeeAccess,
+  revokeEmployeeSessions,
 };

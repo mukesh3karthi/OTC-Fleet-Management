@@ -19,7 +19,7 @@ import "./payments.css";
 import ICAccountsSkeleton, { ICButtonBusy, ICState } from "./ICAccountsSkeleton";
 
 const fmt = (n) =>
-  roundICAccountsMoney(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  roundICAccountsMoney(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const compact = (n) => `₹${fmt(n)}`;
 const monthLabel = (m) => (/\d{4}/.test(String(m)) ? String(m) : `${m} 2026`);
 export default function Payments({
@@ -279,7 +279,7 @@ export default function Payments({
               {rows.map((r, vendorIndex) => {
                 const isExpanded = expanded?.period === period && expanded.vendor === r.vendor;
                 const transactions = records.filter(p => p.month === period && p.vendor === r.vendor);
-                const historyTotal = Math.round(transactions.reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
+                const historyTotal = roundICAccountsMoney(transactions.reduce((sum, p) => sum + Number(p.amount || 0), 0));
                 const panelId = historyId + "-" + vendorIndex;
                 return <Fragment key={r.vendor}>
                 <tr className={"icp-vendor-row" + (isExpanded ? " icp-expanded" : "")} onClick={() => toggleHistory(r.vendor)}>

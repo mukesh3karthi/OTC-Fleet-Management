@@ -1,6 +1,6 @@
-export const roundICAccountsMoney=n=>Math.round(Number(n||0));
-export const money=n=>"₹"+roundICAccountsMoney(n).toLocaleString("en-IN",{maximumFractionDigits:0});
-export const vendorTotals=(entries,payments)=>{const m=new Map();for(const e of entries){const v=e.vendorName;const r=m.get(v)||{vendor:v,vehicles:0,net:0,paid:0};r.vehicles++;r.net+=e.netPayable||0;m.set(v,r);}for(const p of payments){const r=m.get(p.vendorName)||{vendor:p.vendorName,vehicles:0,net:0,paid:0};r.paid+=p.amount;m.set(p.vendorName,r);}return [...m.values()].map(r=>({...r,balance:Math.round((r.net-r.paid)*100)/100}));};
+export const roundICAccountsMoney=n=>Math.round((Number(n||0) + Number.EPSILON) * 100) / 100;
+export const money=n=>"₹"+roundICAccountsMoney(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+export const vendorTotals=(entries,payments)=>{const m=new Map();for(const e of entries){const v=e.vendorName;const r=m.get(v)||{vendor:v,vehicles:0,net:0,paid:0};r.vehicles++;r.net+=e.netPayable||0;m.set(v,r);}for(const p of payments){const r=m.get(p.vendorName)||{vendor:p.vendorName,vehicles:0,net:0,paid:0};r.paid+=p.amount;m.set(p.vendorName,r);}return [...m.values()].map(r=>({...r,net:roundICAccountsMoney(r.net),paid:roundICAccountsMoney(r.paid),balance:roundICAccountsMoney(r.net-r.paid)}));};
 
 export async function downloadAccountsExcel({ title, headers, rows, totals, filename }) {
   const { default: ExcelJS } = await import("exceljs");
@@ -20,7 +20,7 @@ export async function downloadAccountsExcel({ title, headers, rows, totals, file
       cell.alignment = {vertical: "middle", horizontal: typeof cell.value === "number" ? "right" : "left"};
       if (index > 2 && typeof cell.value === "number") {
         if (headers[cell.col - 1] !== "Vehicles") cell.value = roundICAccountsMoney(cell.value);
-        cell.numFmt = headers[cell.col - 1] === "Vehicles" ? "0" : '[$-en-IN]#,##0;[Red](#,##0)';
+        cell.numFmt = headers[cell.col - 1] === "Vehicles" ? "0" : '[$-en-IN]#,##0.00;[Red](#,##0.00);0.00';
       }
     });
   });

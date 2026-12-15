@@ -1,8 +1,9 @@
 import { useICAccountsToast } from "./ICAccountsToast";
 import { exportMonthlyHire } from "./exportMonthlyHire";
-import { useEmployeeAction, EmployeeAccessContext } from "../administration/administrationAccess";
+import SupportingDocuments from "./SupportingDocuments";
+import { useEmployeeAction } from "../administration/administrationAccess";
 import { roundICAccountsMoney } from "./icAccountsData";
-import { useState, useEffect, useMemo, useRef, useContext } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   CalendarCheck,
@@ -85,7 +86,7 @@ const editSections = [
 ];
 
 const fmt = (n) =>
-  roundICAccountsMoney(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  roundICAccountsMoney(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fields = [
   ["workingDays", "Working days"],
   ["bdDays", "Breakdown days"],
@@ -125,22 +126,22 @@ const calculationGuide = {
   gross: [
     "Gross Amount",
     "Revised hire - Hamali",
-    "67,742 - 1,000 = 66,742",
+    "67,742.00 - 1,000.00 = 66,742.00",
   ],
   gst: [
     "GST",
-    "Round(Revised hire x selected GST % / 100), before Hamali",
-    "Round(67,742 x 5 / 100) = 3,387",
+    "Revised hire x selected GST % / 100, rounded to two decimals before Hamali",
+    "67,742.00 x 5 / 100 = 3,387.10",
   ],
   tds: [
     "TDS",
-    "Math.round(Existing taxable base x TDS % / 100)",
-    "Math.round(43,145.16 x 2% / 100) = 863",
+    "Existing taxable base x TDS % / 100, rounded to two decimals",
+    "43,145.16 x 2% / 100 = 862.90",
   ],
   net: [
     "Net payable",
-    "Gross + GST - Rounded TDS - Diesel - Induction - Other Debits and historical deductions",
-    "66,742 + 3,387 - 1,335 - 5,000 - 500 - 4,500 = 58,794",
+    "Gross + GST - TDS - Diesel - Induction - Other Debits and historical deductions",
+    "66,742.00 + 3,387.10 - 1,335.00 - 5,000.00 - 500.00 - 4,500.10 = 58,794.00",
   ],
 };
 const results = [
@@ -163,7 +164,7 @@ function cycle(ym) {
   const [y, m] = ym.split("-").map(Number);
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
-const roundMoney = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+const roundMoney = roundICAccountsMoney;
 const validDate = (value) =>
   typeof value === "string" &&
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -259,18 +260,14 @@ function calc(r) {
   const hire = roundMoney((r.basic * Number(r.workingDays)) / days);
   const gross = roundMoney(hire - Number(r.hamali || 0));
   const taxable = Math.max(0, gross);
-  const gst = roundICAccountsMoney((hire * r.gstPct) / 100);
-  const tds = Math.round((taxable * r.tdsPct) / 100);
+  const gst = roundMoney((hire * r.gstPct) / 100);
+  const tds = roundMoney((taxable * r.tdsPct) / 100);
   return {
     ...r,
     onHire: on,
     pending,
     bdDays: Math.max(0, on - r.workingDays),
-    bdAmount:
-      Math.round(
-        ((r.basic * Math.max(0, on - r.workingDays)) / days + Number.EPSILON) *
-          100,
-      ) / 100,
+    bdAmount: roundMoney((r.basic * Math.max(0, on - r.workingDays)) / days),
     hire,
     gross,
     gst,
@@ -314,12 +311,10 @@ const mapEntry = (e) => {
       e.breakdownAmount ??
       (e.workingDays == null
         ? 0
-        : Math.round(
-            ((e.hireAmount * Math.max(0, on - e.workingDays)) /
-              (e.billingDays || cycle(e.month)) +
-              Number.EPSILON) *
-              100,
-          ) / 100),
+        : roundMoney(
+            (e.hireAmount * Math.max(0, on - e.workingDays)) /
+              (e.billingDays || cycle(e.month)),
+          )),
     frozen: false,
   };
   return {
@@ -365,7 +360,6 @@ export default function MonthlyEntry({
   loading = false,
 }) {
   const notify = useICAccountsToast();
-  const employee = useContext(EmployeeAccessContext);
   const allowed = useEmployeeAction("icAccounts.monthlyEntry");
   const canAdd = allowed("add"), canEdit = allowed("edit"), canExport = allowed("export");
   const [q, Q] = useState(""),
@@ -383,6 +377,7 @@ export default function MonthlyEntry({
   const [exporting, setExporting] = useState(false);
   const exportGate = useRef(false);
   const actionGate = useRef(false);
+  const documentsRef = useRef(null);
   const [actionLabel, setActionLabel] = useState("Updating...");
   const [masterRetry, setMasterRetry] = useState(0);
   const [calculation, setCalculation] = useState("bdAmount");
@@ -471,7 +466,7 @@ export default function MonthlyEntry({
       B(false);
     }
   };
-  const update = (fn) =>
+  const update = (fn, afterSave) =>
     run(async () => {
       const next = fn(rows);
       for (const r of next) {
@@ -494,6 +489,7 @@ export default function MonthlyEntry({
             payload(r),
           );
       }
+      if (afterSave) await afterSave();
     });
   useEffect(() => {
     if (!modal) return;
@@ -853,7 +849,7 @@ export default function MonthlyEntry({
               )}
             </button>
             <button
-              disabled={Boolean(employee) || busy || loading}
+              disabled={!allowed(locked ? "unlockMonth" : "lockMonth") || busy || loading}
               onClick={() => {
                 if (
                   window.confirm(
@@ -987,14 +983,14 @@ export default function MonthlyEntry({
                           fmt(r.bdAmount)
                         )
                       ) : locked || !canEdit ? (
-                        fmt(k === "bdDays" && r.frozen ? r.bdAmt : r[k])
+                        ["workingDays", "bdDays"].includes(k) ? (r[k] ?? "—") : fmt(r[k])
                       ) : (
                         <input
                           aria-label={`${k} ${r.vehicle}`}
                           type="number"
                           min="0"
                           step={
-                            ["workingDays", "bdDays"].includes(k) ? "1" : "any"
+                            ["workingDays", "bdDays"].includes(k) ? "1" : "0.01"
                           }
                           placeholder={k === "workingDays" ? "days" : ""}
                           key={String(r[k])}
@@ -1035,7 +1031,6 @@ export default function MonthlyEntry({
                   <td>
                     <button
                       aria-label="Edit details"
-                      disabled={!canEdit}
                       onClick={() => {
                         const period = savedPeriod(r);
                         const from =
@@ -1050,13 +1045,8 @@ export default function MonthlyEntry({
                           r.vehicleOutDate < period.to
                             ? r.vehicleOutDate
                             : period.to);
-                        D(
-                          changeDate(
-                            { ...r, workedFrom: from },
-                            "workedTo",
-                            to,
-                          ),
-                        );
+                        const opened = { ...r, workedFrom: from, workedTo: to };
+                        D({ ...opened, _editInitialInputs: calculationInputs(opened), _savedInputs: calculationInputs(opened) });
                         E("");
                         M("edit");
                       }}
@@ -1092,7 +1082,7 @@ export default function MonthlyEntry({
                   <td />
                   {[...tableFields.slice(1), ...results].map(([k]) => (
                     <td key={k}>
-                      {fmt(vis.reduce((s, r) => s + Number(r[k] || 0), 0))}
+                      {["workingDays", "bdDays"].includes(k) ? vis.reduce((s, r) => s + Number(r[k] || 0), 0) : fmt(vis.reduce((s, r) => s + Number(r[k] || 0), 0))}
                     </td>
                   ))}
                   <td />
@@ -1429,9 +1419,9 @@ export default function MonthlyEntry({
                       {calculation === "bdAmount"
                         ? "Informational only. Revised hire already excludes non-working days; do not deduct this amount again."
                         : calculation === "tds"
-                          ? "New financial calculations round TDS to the nearest whole rupee. Saved historical amounts are retained until financial inputs are edited. The taxable base is unchanged."
+                          ? "New financial calculations round TDS to two decimal places. Saved historical amounts are retained until financial inputs are edited. The taxable base is unchanged."
                           : ["gst"].includes(calculation)
-                            ? "GST uses Revised Hire before deducting Hamali and the selected GST percentage, rounded to the nearest whole rupee. Saved historical amounts are retained until financial inputs are edited."
+                            ? "GST uses Revised Hire before deducting Hamali and the selected GST percentage, rounded to two decimal places. Saved historical amounts are retained until financial inputs are edited."
                             : "Example uses calendar-month billing and configured tax rates."}
                     </p>
                   </div>
@@ -1441,11 +1431,11 @@ export default function MonthlyEntry({
                     breakdown days (informational only). Revised hire = monthly
                     hire / billing cycle days x working days. Gross = revised
                     hire - Hamali. Hamali is deducted only
-                    once. GST uses Round(revised hire x selected GST % / 100)
-                    before Hamali. TDS retains its existing calculation. New TDS
-                    calculations use Math.round() to whole rupees; other
-                    amounts retain their existing precision. Net = gross + GST -
-                    rounded TDS - Diesel - Induction - Other Debits and historical
+                    once. GST uses revised hire x selected GST % / 100 before
+                    Hamali. TDS retains its existing calculation. New monetary
+                    calculations retain two decimal places; saved historical
+                    amounts remain unchanged until financial inputs are edited.
+                    Net = gross + GST - TDS - Diesel - Induction - Other Debits and historical
                     deductions. Select GST according to the vendor invoice and
                     approved tax treatment.
                   </p>
@@ -1479,7 +1469,7 @@ export default function MonthlyEntry({
                                     <Calendar size={15} aria-hidden="true" />
                                     <input
                                       type="date"
-                                      disabled={locked || busy}
+                                      disabled={locked || busy || !canEdit}
                                       min={savedPeriod(draft).from}
                                       max={savedPeriod(draft).to}
                                       value={draft.workedFrom || ""}
@@ -1501,7 +1491,7 @@ export default function MonthlyEntry({
                                     <Calendar size={15} aria-hidden="true" />
                                     <input
                                       type="date"
-                                      disabled={locked || busy}
+                                      disabled={locked || busy || !canEdit}
                                       min={draft.billingFrom || undefined}
                                       max={draft.billingTo || undefined}
                                       value={draft.workedTo || ""}
@@ -1531,7 +1521,7 @@ export default function MonthlyEntry({
                                     <FieldIcon size={15} aria-hidden="true" />
                                     {k.endsWith("Pct") ? (
                                       <select
-                                        disabled={locked || busy}
+                                        disabled={locked || busy || !canEdit}
                                         value={draft[k] || 0}
                                         onChange={(e) =>
                                           D((r) =>
@@ -1563,7 +1553,7 @@ export default function MonthlyEntry({
                                       </select>
                                     ) : (
                                       <input
-                                        disabled={locked || busy}
+                                        disabled={locked || busy || !canEdit}
                                         readOnly={k === "onHire"}
                                         max={
                                           ["workingDays", "bdDays"].includes(k)
@@ -1581,7 +1571,7 @@ export default function MonthlyEntry({
                                             "bdDays",
                                           ].includes(k)
                                             ? "1"
-                                            : "any"
+                                            : "0.01"
                                         }
                                         value={draft[k] ?? ""}
                                         onChange={
@@ -1614,6 +1604,7 @@ export default function MonthlyEntry({
                     {(entryError(draft) || error) && (
                       <p role="alert">{entryError(draft) || error}</p>
                     )}
+                    <SupportingDocuments key={draft.id} ref={documentsRef} month={ym} entryId={draft.id} locked={locked} canEdit={canEdit} busy={busy} />
                     <section className="me-edit-section">
                       <h3>
                         <Wallet size={15} aria-hidden="true" />
@@ -1720,20 +1711,21 @@ export default function MonthlyEntry({
                     </button>
                   )}
                   <span />
-                  <button onClick={() => M("")}>Cancel</button>
-                  {!locked && (
+                  <button disabled={busy} onClick={() => M("")}>Cancel</button>
+                  {!locked && canEdit && (
                     <button
                       className="me-primary"
                       disabled={busy}
                       onClick={() => {
-                        const message = entryError(draft);
+                        const message = calculationInputs(draft) === draft._editInitialInputs ? "" : entryError(draft);
                         if (message) {
                           E(message);
                           notify("warning", message);
                           return;
                         }
                         update((rs) =>
-                          rs.map((r) => (r.id === draft.id ? calc(draft) : r)),
+                          rs.map((r) => (r.id === draft.id ? calculationInputs(draft) === draft._editInitialInputs ? { ...r, remarks: draft.remarks } : calc(draft) : r)),
+                          () => documentsRef.current?.flush(),
                         );
                       }}
                     >

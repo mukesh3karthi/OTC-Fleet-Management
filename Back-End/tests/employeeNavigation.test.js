@@ -1,16 +1,27 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const jwt = require("jsonwebtoken");
 // Exercise real employee authentication and adapter routing, with controller IO
 // replaced before route loading. No database connection or production writes.
 const accounts = require("../controllers/icaccounts/icAccountsController");
 const employees = require("../controllers/administration/employeeController");
+const hrEmployees = require("../controllers/administration/employeeHrController");
+const accountDocuments = require("../controllers/icaccounts/icAccountDocumentsController");
 const roles = require("../controllers/administration/roleController");
 for (const [module, controller, names] of [
-  ["accounts", accounts, ["months", "entries", "payments", "vehicles", "customerBilling", "createMonth", "addEntry", "importEntries", "updateEntry", "addPayment"]],
+  ["accounts", accounts, ["months", "entries", "payments", "vehicles", "customerBilling", "createMonth", "addEntry", "importEntries", "updateEntry", "addPayment", "lock"]],
   ["employees", employees, ["list", "get", "create", "previewImport", "confirmImport", "update", "generateCredentials", "resetPassword", "accountStatus"]],
   ["roles", roles, ["list", "employees", "create", "duplicate", "update", "permissions", "assign"]],
 ]) for (const name of names) controller[name] = (req, res) => res.json({ success: true, handler: module + "." + name, actor: req.user?.role });
+for (const name of ["list", "get", "create", "update", "previewImport", "confirmImport", "listDocuments", "uploadDocument", "downloadDocument"])
+  hrEmployees[name] = (req, res) => res.json({ success: true, handler: "hrEmployees." + name, actor: req.user?.role });
+accountDocuments.uploadFile = (req, res, next) => next();
+for (const name of ["list", "create", "download", "remove"])
+  accountDocuments[name] = (req, res) => res.json({ success: true, handler: "accountDocuments." + name });
+const employeeModels = require("../models/administration/Employee");
+employeeModels.initializeEmployeeStorage = async () => {};
+employeeModels.initializeEmployeeHrStorage = async () => {};
 const fixture = require("./employeeKeyAccount.test");
 
 test("centralized Accounts and Access Management enforce each action", async () => {
@@ -95,10 +106,16 @@ test("centralized Accounts and Access Management enforce each action", async () 
     for (const [method, path] of [["PUT", "/customer-billing"], ["PATCH", "/months/2026-12/lock"], ["POST", "/vendors"]])
       assert.equal((await call(ac + path, method, {})).response.status, 403);
     const admin = "/api/auth/employee/access-management";
+    for (const [method, path] of [
+      ["POST", "/employees/records"],
+      ["PUT", "/employees/id"],
+    ]) {
+      fixture.role.permissions = ["accessManagement.view", "accessManagement.employees.view", "accessManagement.employees.add", "accessManagement.employees.edit"];
+      assert.equal((await call(admin + path, method, {})).response.status, 403);
+    }
     for (const [module, method, path, action] of [
-      ["employees", "POST", "/employees/records", "add"],
-      ["employees", "PUT", "/employees/id", "edit"],
-      ["employees", "POST", "/employees/id/reset-password", "edit"],
+      ["employees", "POST", "/employees/credentials/generate", "generateCredentials"],
+      ["employees", "POST", "/employees/id/reset-password", "resetPassword"],
       ["employees", "PATCH", "/employees/id/account-status", "deactivate"],
     ]) {
       fixture.role.permissions = ["accessManagement.view", `accessManagement.${module}.view`];
@@ -108,6 +125,57 @@ test("centralized Accounts and Access Management enforce each action", async () 
       assert.equal(result.response.status, 200);
       assert.equal(result.body.actor, "employee");
     }
+    for (const [method, path, body] of [
+      ["POST", "/employees/credentials/generate", {}],
+      ["POST", "/employees/id/reset-password", {}],
+    ]) {
+      fixture.role.permissions = ["accessManagement.view", "accessManagement.employees.view", "accessManagement.employees.edit"];
+      const result = await call(admin + path, method, body);
+      assert.equal(result.response.status, 200);
+      assert.equal(result.body.actor, "employee");
+    }
+    for (const [action, locked] of [["lockMonth", true], ["unlockMonth", false]]) {
+      fixture.role.permissions = ["icAccounts.view", "icAccounts.monthlyEntry.view"];
+      assert.equal((await call(ac + "/months/2026-12/lock", "PATCH", { locked })).response.status, 403);
+      fixture.role.permissions.push(`icAccounts.monthlyEntry.${action}`);
+      assert.equal((await call(ac + "/months/2026-12/lock", "PATCH", { locked })).response.status, 200);
+    }
+    const docs = ac + "/months/2026-12/entries/0123456789abcdef01234567/documents";
+    fixture.role.permissions = ["icAccounts.view", "icAccounts.monthlyEntry.view"];
+    assert.equal((await call(docs)).response.status, 200);
+    const form = new FormData();
+    form.append("file", new Blob(["fixture"]), "supporting.txt");
+    const upload = async () => fetch(base + docs, { method: "POST", headers: { Cookie: cookie, Origin: "http://localhost:5173" }, body: form });
+    assert.equal((await upload()).status, 403);
+    fixture.role.permissions.push("icAccounts.monthlyEntry.edit");
+    assert.equal((await upload()).status, 200);
+    assert.equal((await call(docs + "/0123456789abcdef01234567")).response.status, 200);
+    assert.equal((await call(docs + "/0123456789abcdef01234567/remove", "POST", { confirmed: true })).response.status, 200);
+    const hr = "/api/auth/employee/human-resources/employees";
+    fixture.role.permissions = ["humanResources.view", "humanResources.employeeManagement.view"];
+    assert.equal((await call(hr)).response.status, 200);
+    assert.equal((await call(hr + "/records", "POST", { employeeCode: "OTL-RSV025", employeeName: "Employee C" })).response.status, 403);
+    fixture.role.permissions.push("humanResources.employeeManagement.add");
+    const hrCreate = await call(hr + "/records", "POST", { employeeCode: "OTL-RSV025", employeeName: "Employee C" });
+    assert.equal(hrCreate.response.status, 200);
+    assert.equal(hrCreate.body.actor, "employee");
+    assert.equal((await call(hr + "/id", "PUT", { version: 0 })).response.status, 403);
+    fixture.role.permissions.push("humanResources.employeeManagement.edit");
+    assert.equal((await call(hr + "/id", "PUT", { version: 0 })).response.status, 200);
+    const adminToken = jwt.sign(
+      { username: "fixture-admin", role: "admin" },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" },
+    );
+    const adminResponse = await fetch(base + "/api/human-resources/employees", {
+      headers: { Authorization: "Bearer " + adminToken },
+    });
+    assert.equal(adminResponse.status, 200);
+    assert.equal((await adminResponse.json()).actor, "admin");
+    fixture.role.permissions = ["accessManagement.view", "accessManagement.employees.view", "accessManagement.employees.edit"];
+    assert.equal((await call(hr)).response.status, 403);
+    fixture.role.permissions = ["humanResources.view", "humanResources.employeeManagement.view"];
+    assert.equal((await call(admin + "/employees")).response.status, 403);
     fixture.role.permissions = ["accessManagement.view", "accessManagement.roles.view", "accessManagement.roles.edit", "accessManagement.roles.deactivate"];
     for (const [method, path] of [
       ["GET", "/roles"],
@@ -142,6 +210,16 @@ test("centralized Accounts and Access Management enforce each action", async () 
     fixture.directPermissions[0].permissions = [];
     assert.equal((await call(ac + "/months")).response.status, 403);
     assert.equal((await call(admin + "/roles")).response.status, 403);
+    fixture.directPermissions[0].permissions = ["tracking.view"];
+    const statusLogin = await call("/api/auth/login", "POST", {
+      username: fixture.employee.employeeCode,
+      password: "Fixture-password-123",
+    });
+    assert.equal(statusLogin.response.status, 200);
+    cookie = statusLogin.response.headers.get("set-cookie").split(";")[0];
+    fixture.employee.employmentStatus = "Exited";
+    assert.equal((await call(ac + "/months")).response.status, 401);
+    fixture.employee.employmentStatus = undefined;
     cookie = "otc_employee=" + "0".repeat(64);
     assert.equal((await call(ac + "/months")).response.status, 401);
   } finally { fixture.role.status = "Active"; server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
