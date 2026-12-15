@@ -78,11 +78,6 @@ const normalizeBillingPeriodOpenKmLogs = (vehicle) => {
 };
 const kmObject = (value) =>
   value instanceof Map ? Object.fromEntries(value) : { ...(value || {}) };
-const validReading = (value) =>
-  value !== "" &&
-  value != null &&
-  Number.isFinite(Number(value)) &&
-  Number(value) > 0;
 const validOpening = (value) =>
   value !== "" &&
   value != null &&
@@ -91,7 +86,7 @@ const validOpening = (value) =>
 const getClosingKmBefore = (vehicle, cutoff, lower = "") => {
   const logs = kmObject(vehicle.dailyClosingKmLogs);
   const last = String(vehicle.dailyLogDate || "").slice(0, 10);
-  if (last && !validReading(logs[last]) && validReading(vehicle.closingKm))
+  if (last && !validOpening(logs[last]) && validOpening(vehicle.closingKm))
     logs[last] = vehicle.closingKm;
   const date = Object.keys(logs)
     .filter(
@@ -99,7 +94,7 @@ const getClosingKmBefore = (vehicle, cutoff, lower = "") => {
         /^\d{4}-\d{2}-\d{2}$/.test(key) &&
         key < cutoff &&
         key >= lower &&
-        validReading(logs[key]),
+        validOpening(logs[key]),
     )
     .sort()
     .pop();
@@ -107,8 +102,14 @@ const getClosingKmBefore = (vehicle, cutoff, lower = "") => {
 };
 const billingPeriodKey = (period) =>
   `${period.billingFrom}_${period.billingTo}`;
-const isDateInBillingPeriod = (date, period) =>
-  date >= period.billingFrom && date <= period.billingTo;
+const calculateMonthlyKm = (closingKm, openingKm) => {
+  const valid = value =>
+    (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) &&
+    Number.isFinite(Number(value)) && Number(value) >= 0;
+  if (!valid(closingKm) || !valid(openingKm)) return "";
+  const distance = Number(closingKm) - Number(openingKm);
+  return distance >= 0 ? distance : "";
+};
 const getBillingPeriodOpening = (vehicle, period, openings) => {
   const key = billingPeriodKey(period);
   if (validOpening(openings[key])) return Number(openings[key]);
@@ -116,8 +117,10 @@ const getBillingPeriodOpening = (vehicle, period, openings) => {
   if (savedOpening !== "") return savedOpening;
   return getClosingKmBefore(vehicle, period.billingFrom);
 };
-const getStarting = (vehicle, date, opening, lower = `${date.slice(0, 7)}-01`) => {
-  const previous = getClosingKmBefore(vehicle, date, lower);
+const getStarting = (vehicle, date, opening) => {
+  const saved = kmObject(vehicle.dailyStartingKmLogs)[date];
+  if (validOpening(saved)) return Number(saved);
+  const previous = getClosingKmBefore(vehicle, date);
   return previous !== "" ? previous : opening;
 };
 const getMonthOpenKmForDate = (vehicle, dateValue, period) =>
@@ -155,24 +158,6 @@ const normalizeDailyKmLogs = (vehicle) => {
     ]),
   );
 };
-const getLatestPreviousLoadIdle = (logs, selectedDateKey) => {
-  if (!selectedDateKey || !logs || typeof logs !== "object") {
-    return "";
-  }
-  const previousDates = Object.keys(logs)
-    .map((date) => String(date).slice(0, 10))
-    .filter(
-      (date) =>
-        /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-        date < selectedDateKey &&
-        String(logs[date] ?? "").trim(),
-    )
-    .sort((first, second) => second.localeCompare(first));
-  if (previousDates.length === 0) {
-    return "";
-  }
-  return String(logs[previousDates[0]] ?? "").trim();
-};
 const normalizeDailyLoadIdleLogs = (vehicle) => {
   const rawLogs = vehicle?.dailyLoadIdleLogs;
   let logs = {};
@@ -185,31 +170,12 @@ const normalizeDailyLoadIdleLogs = (vehicle) => {
   ) {
     logs = { ...rawLogs };
   }
-  // Backward compatibility for records that only have loadIdle.
-  if (
-    Object.keys(logs).length === 0 &&
-    vehicle?.dailyLogDate &&
-    vehicle?.loadIdle
-  ) {
-    const savedDate = String(vehicle.dailyLogDate).slice(0, 10);
-    logs[savedDate] = String(vehicle.loadIdle || "").trim();
-  }
   return Object.fromEntries(
     Object.entries(logs).map(([date, description]) => [
       String(date).slice(0, 10),
       String(description ?? "").trim(),
     ]),
   );
-};
-const getMonthlyKmForDate = (vehicle, dateValue) => {
-  const period = vehicle.billingPeriod;
-  const logs = normalizeDailyKmLogs(vehicle);
-  return Object.entries(logs).reduce((total, [date, km]) => {
-    if (!isDateInBillingPeriod(date, period)) {
-      return total;
-    }
-    return total + Number(km || 0);
-  }, 0);
 };
 const getVehicleForSelectedDate = (vehicle, dateValue, issues = []) => {
   const dailyKmLogs = normalizeDailyKmLogs(vehicle);
@@ -234,23 +200,9 @@ const getVehicleForSelectedDate = (vehicle, dateValue, issues = []) => {
   const selectedTodayKm = hasSelectedDateLog
     ? Number(dailyKmLogs[selectedDateKey] || 0)
     : 0;
-  const latestPreviousLoadIdle = getLatestPreviousLoadIdle(
-    dailyLoadIdleLogs,
-    selectedDateKey,
-  );
-  /*
-    Carry forward Load / Idle:
-    - A value saved for the selected date has first priority.
-    - Otherwise use the latest earlier date from dailyLoadIdleLogs.
-    - For older database records without dailyLoadIdleLogs, use the
-      existing top-level loadIdle value.
-    - The copied value is only initial form data and stays editable.
-  */
-  const fallbackLoadIdle =
-    latestPreviousLoadIdle || String(vehicle?.loadIdle || "").trim();
   const selectedLoadIdle = hasSelectedLoadIdle
     ? String(dailyLoadIdleLogs[selectedDateKey] || "")
-    : fallbackLoadIdle;
+    : "";
   const opening = getMonthOpenKmForDate(
     vehicle,
     selectedDateKey,
@@ -260,10 +212,11 @@ const getVehicleForSelectedDate = (vehicle, dateValue, issues = []) => {
     vehicle,
     selectedDateKey,
     opening,
-    billingPeriod.billingFrom,
   );
-  const selectedClosingKm =
-    selectedStartingKm === ""
+  const savedClosingKm = kmObject(vehicle.dailyClosingKmLogs)[selectedDateKey];
+  const selectedClosingKm = validOpening(savedClosingKm)
+    ? Number(savedClosingKm)
+    : selectedStartingKm === ""
       ? ""
       : Number(selectedStartingKm) + selectedTodayKm;
   const billingPeriodOpenKmLogs = normalizeBillingPeriodOpenKmLogs(vehicle);
@@ -285,7 +238,7 @@ const getVehicleForSelectedDate = (vehicle, dateValue, issues = []) => {
     startingKm: selectedStartingKm,
     closingKm: selectedClosingKm,
     todayKm: selectedTodayKm,
-    monthlyKm: getMonthlyKmForDate(vehicle, dateValue),
+    monthlyKm: calculateMonthlyKm(selectedClosingKm, opening),
     // Load / Idle value belonging only to the selected date.
     loadIdle: selectedLoadIdle,
     attendance:
@@ -350,18 +303,11 @@ const emptyToZero = (value) => {
   const numberValue = Number(value);
   return Number.isFinite(numberValue) ? numberValue : 0;
 };
-const zeroToEmpty = (value) => {
-  if (value === 0 || value === "0" || value === null || value === undefined) {
-    return "";
-  }
-  return value;
-};
 const displayKm = (value) => {
   if (
     value === "" ||
     value === null ||
-    value === undefined ||
-    Number(value) === 0
+    value === undefined
   ) {
     return "-";
   }
@@ -714,6 +660,8 @@ const Dailylog = () => {
     };
   }, []);
   useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
     const fetchVehicles = async () => {
       try {
         setLoading(true);
@@ -721,7 +669,9 @@ const Dailylog = () => {
         const response = await axios.get(API_URL, {
           ...API_OPTIONS,
           params: { date: selectedDate },
+          signal: controller.signal,
         });
+        if (cancelled) return;
         const list = Array.isArray(response.data)
           ? response.data
           : Array.isArray(response.data?.vehicles)
@@ -729,16 +679,18 @@ const Dailylog = () => {
             : [];
         setVehicles(list);
       } catch (apiError) {
+        if (cancelled || axios.isCancel(apiError)) return;
         console.error("Failed to load vehicles:", apiError);
         setError(
           apiError.response?.data?.message ||
             "Unable to load vehicle data. Please check whether the backend server is running.",
         );
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     fetchVehicles();
+    return () => { cancelled = true; controller.abort(); };
   }, [selectedDate]);
   useEffect(() => {
     const closeOutside = (event) => {
@@ -1218,7 +1170,7 @@ const Dailylog = () => {
           cell.border = { top: edge, bottom: edge, left: edge, right: edge };
           if (r > 2 && !separator) {
             if (
-              c === 9 &&
+              c === 9 && !validOpening(rows[r - 1][8]) &&
               typeof rows[r - 1][6] === "number" &&
               typeof rows[r - 1][7] === "number"
             )
@@ -1374,7 +1326,7 @@ const Dailylog = () => {
           vehicle.todayKm === undefined
             ? 0
             : Number(vehicle.todayKm),
-        monthlyKm: zeroToEmpty(vehicle.monthlyKm),
+        monthlyKm: vehicle.monthlyKm ?? "",
         loadIdle: vehicle.loadIdle ?? "",
         vehicleStatus:
           getVehicleStatus(vehicle) === "Not Recorded"
@@ -1542,14 +1494,12 @@ const Dailylog = () => {
             };
           }
           if (field === "todayKm" || field === "monthOpenKm") {
-            const period = updatedRow.billingPeriod;
             const startingKm = getStarting(
               updatedRow,
               selectedDate,
               validOpening(updatedRow.monthOpenKm)
                 ? Number(updatedRow.monthOpenKm)
                 : "",
-              period.billingFrom,
             );
             updatedRow.startingKm = startingKm;
             const todayKm = emptyToZero(updatedRow.todayKm);
@@ -1566,14 +1516,11 @@ const Dailylog = () => {
             updatedLogs[selectedDate] = todayKm;
             updatedRow.closingKm = closingKm;
             updatedRow._dailyKmLogs = updatedLogs;
-            updatedRow.monthlyKm = Object.entries(updatedLogs).reduce(
-              (total, [date, km]) =>
-                isDateInBillingPeriod(date, period)
-                  ? total + Number(km || 0)
-                  : total,
-              0,
-            );
           }
+          updatedRow.monthlyKm = calculateMonthlyKm(
+            updatedRow.closingKm,
+            updatedRow.monthOpenKm,
+          );
           return updatedRow;
         }),
       );
