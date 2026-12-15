@@ -17,7 +17,7 @@ test("centralized Key Account presentation and request isolation", async () => {
     const { default: Modal } = await server.ssrLoadModule("/src/ordermanagement/Tripcreatemodal.jsx");
     const { default: Sidebar } = await server.ssrLoadModule("/src/component/Sidebar.jsx");
     const employee = { id: "fixture-a", employeeCode: "OTL-TEST001", employeeName: "Verified Employee", designation: "Engineer", roleStatus: "Active", mustChangePassword: false,
-      effectivePermissions: ["orderManagement.view", "orderManagement.orders.view", "orderManagement.orders.add"] };
+      effectivePermissions: ["orderManagement.dashboard.view", "orderManagement.orders.view", "orderManagement.orders.add"] };
     const render = (element, identity = employee, path = "/") => renderToString(React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(access.EmployeeAccessContext.Provider, { value: identity }, element)));
     api.seedEmployeeLogin({ success: true, employee });
     assert.equal(api.takeEmployeeLogin().employee.id, employee.id); assert.equal(api.takeEmployeeLogin(), null);
@@ -30,14 +30,14 @@ test("centralized Key Account presentation and request isolation", async () => {
       assert.ok(!html.includes("Login required") && !html.includes("Key Account credentials"));
       assert.match(html, /readOnly/);
     }
-    const viewer = { ...employee, effectivePermissions: ["orderManagement.view", "orderManagement.orders.view", "orderManagement.lifecycle.view"] };
+    const viewer = { ...employee, effectivePermissions: ["orderManagement.dashboard.view", "orderManagement.orders.view", "orderManagement.lifecycle.view"] };
     const button = React.createElement(access.KeyAccountPermission, { permission: "orders.add" }, "ADD_CONTROL");
     assert.ok(render(button).includes("ADD_CONTROL"));
     assert.ok(!render(button, viewer).includes("ADD_CONTROL"));
     const sidebar = render(React.createElement(Sidebar, { employee: viewer, collapsed: false, setCollapsed: noop }), viewer);
     assert.ok(sidebar.includes("Order Management"));
     assert.ok(!sidebar.includes("Human Resources") && !sidebar.includes("Access Management"));
-    const commonOnly = { ...employee, effectivePermissions: ["orderManagement.view"] };
+    const commonOnly = { ...employee, effectivePermissions: ["orderManagement.dashboard.view"] };
     const personalMenu = render(React.createElement(Sidebar, { employee: viewer, collapsed: false, setCollapsed: noop }), viewer, "/trip-dashboard/key-account");
     assert.match(personalMenu, /href="\/trip-dashboard"/); assert.match(personalMenu, /href="\/trip-dashboard\/key-account"/);
     assert.ok(personalMenu.includes("sidebar-submenu-link active") && personalMenu.includes("aria-expanded=\"true\""));

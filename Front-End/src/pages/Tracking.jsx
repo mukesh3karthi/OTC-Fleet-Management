@@ -47,8 +47,8 @@ import "../pagescss/tracking.css";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import ExcelJS from "exceljs";
-import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
-import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
+import { trackingModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { EmployeeAccessContext, canEmployeeAction, canEmployeeAccessPath } from "../administration/administrationAccess";
 
 const API_BASE = (
   import.meta.env.VITE_API_URL ||
@@ -64,7 +64,9 @@ const movementPath = (trip) => {
   const movement = trip?.movementType || trip?.movement || trip?.movementName || trip?.movementCategory || trip?.orderFinalization?.movementType || trip?.enquiryDetails?.movementType || "";
   const project = ["projectmovement", "project", "other"].includes(String(movement).trim().toLowerCase().replace(/[\s_-]+/g, ""));
   const crane = ["crane", "cranemovement"].includes(String(movement).trim().toLowerCase().replace(/[\s_-]+/g, ""));
-  return `/${project ? "project-movement" : crane ? "crane-tracking" : "vehicle-details"}/${encodeURIComponent(keyOf(trip))}`;
+  const line = ["linemovement", "line", "wtgmovement", "wtg"].includes(String(movement).trim().toLowerCase().replace(/[\s_-]+/g, ""));
+  const intercarting = String(movement).trim().toLowerCase().replace(/[\s_-]+/g, "") === "intercarting";
+  return `/${project ? "project-movement" : crane ? "crane-tracking" : line ? "line-movement" : intercarting ? "intercarting-movement" : "vehicle-details"}/${encodeURIComponent(keyOf(trip))}`;
 };
 const dateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Kolkata",
@@ -489,7 +491,7 @@ const buildRecentTrackingUpdates = (trips) => trips.flatMap((trip) =>
   }),
 ).sort((a, b) => b.timestamp - a.timestamp);
 
-const RecentTrackingUpdates = ({ trips }) => {
+const RecentTrackingUpdates = ({ trips, employee }) => {
   const updates = useMemo(() => buildRecentTrackingUpdates(trips), [trips]);
   return (
     <section className="td-panel td-recent-tracking-panel">
@@ -505,7 +507,7 @@ const RecentTrackingUpdates = ({ trips }) => {
               <li className="td-recent-row" key={`${id}-${vehicle.allocationId || vehicleIndex}`}>
                 <div className="td-recent-heading">
                   <div className="td-recent-identity">
-                    {id ? (
+                    {id && (!employee || canEmployeeAccessPath(employee, movementPath(trip))) ? (
                       <Link className="td-trip-link" to={movementPath(trip)}
                         state={{ mongoId: id, tripId: trip.tripId }}>
                         {text(trip.tripId) || id}<ArrowUpRight size={12} />
@@ -532,8 +534,8 @@ const RecentTrackingUpdates = ({ trips }) => {
 
 const Tracking = () => {
   const employee = useContext(EmployeeAccessContext);
-  const canDownload =
-    !employee || canEmployeeAction(employee, "tracking", "download");
+  const canExport =
+    !employee || canEmployeeAction(employee, "tracking.dashboard", "export");
   const navigate = useNavigate();
   const dashboardRef = useRef(null);
   const [documentPopup, setDocumentPopup] = useState(null);
@@ -594,7 +596,7 @@ const Tracking = () => {
         throw new Error("Please sign in with your main administrator account.");
       const headers = new Headers({ Accept: "application/json" });
       if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
-      const response = await employeeModuleFetch("tracking", API_URL, {
+      const response = await trackingModuleFetch(window.location.pathname, API_URL, {
         headers,
         signal: controller.signal,
       });
@@ -696,7 +698,7 @@ const Tracking = () => {
     [scopedTrips, statusFilter, today],
   );
   const openExportModal = () => {
-    if (!canDownload) return;
+    if (!canExport) return;
     setExportScope("filtered");
     setExportFormat("pdf");
     setExportSelected([]);
@@ -781,7 +783,7 @@ const Tracking = () => {
   const hasFilter = search || selectedDate || statusFilter !== "All";
   const openTrip = (trip) => {
     const id = keyOf(trip);
-    if (!id) return;
+    if (!id || (employee && !canEmployeeAccessPath(employee, movementPath(trip)))) return;
     navigate(movementPath(trip), {
       state: { mongoId: id, tripId: trip.tripId },
     });
@@ -869,7 +871,7 @@ const Tracking = () => {
                   ))}
                 </select>
               </label>
-              {canDownload && <button type="button" className="td-export-btn" onClick={openExportModal} disabled={loading || !filteredTrips.length}>
+              {canExport && <button type="button" className="td-export-btn" onClick={openExportModal} disabled={loading || !filteredTrips.length}>
                 <Download size={15} /> Download
               </button>}
               {hasFilter && (
@@ -935,7 +937,7 @@ const Tracking = () => {
                         }}
                       >
                         <td>
-                          {id ? (
+                          {id && (!employee || canEmployeeAccessPath(employee, movementPath(trip))) ? (
                             <Link
                               to={movementPath(trip)}
                               state={{ mongoId: id, tripId: trip.tripId }}
@@ -1042,7 +1044,7 @@ const Tracking = () => {
               })}
             </div>
           </section>
-          <RecentTrackingUpdates trips={scopedTrips} />
+          <RecentTrackingUpdates trips={scopedTrips} employee={employee} />
         </aside>
       </div>
       {documentPopup && createPortal(
@@ -1061,7 +1063,7 @@ const Tracking = () => {
                 {documentPopup === "pod" ? <th>POD status</th> : <><th>E-way Bill No.</th><th>Valid up to</th><th>Days left</th></>}
               </tr></thead><tbody>
               {visibleDocumentRows.map(({ trip, vehicle, index }) => <tr key={`${keyOf(trip)}-${index}`}>
-                <td>{keyOf(trip) ? <Link to={movementPath(trip)} state={{ mongoId: keyOf(trip), tripId: trip.tripId }} onClick={() => setDocumentPopup(null)}>{text(trip.tripId) || keyOf(trip)} <ArrowUpRight size={12}/></Link> : "—"}</td>
+                <td>{keyOf(trip) && (!employee || canEmployeeAccessPath(employee, movementPath(trip))) ? <Link to={movementPath(trip)} state={{ mongoId: keyOf(trip), tripId: trip.tripId }} onClick={() => setDocumentPopup(null)}>{text(trip.tripId) || keyOf(trip)} <ArrowUpRight size={12}/></Link> : text(trip.tripId) || keyOf(trip) || "—"}</td>
                 <td>{text(trip.customer) || "—"}</td><td>{text(vehicle.vehicleNumber || vehicle.vehicleNo) || "—"}</td>
                 {documentPopup === "pod" ? <td><span className="td-document-pending">Pending</span></td> : <><td>{text(vehicle.ewayBill?.number) || "—"}</td><td>{dateKey(vehicle.ewayBill?.validUpto) || "—"}</td><td>{(dateNumber(dateKey(vehicle.ewayBill?.validUpto)) - dateNumber(today)) / 86400000}</td></>}
               </tr>)}
@@ -1072,7 +1074,7 @@ const Tracking = () => {
           </div>
         </dialog>, document.body
       )}
-      {exportOpen && canDownload && (
+      {exportOpen && canExport && (
         <div className="td-export-overlay" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setExportOpen(false);
         }}>

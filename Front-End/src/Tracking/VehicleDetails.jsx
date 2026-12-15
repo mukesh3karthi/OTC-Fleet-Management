@@ -69,8 +69,8 @@ import "./vehicledetails.css";
 import ExcelJS from "exceljs/dist/exceljs.min.js";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
-import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
+import { trackingDocumentFetch, trackingModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { EmployeeAccessContext, canEmployeeAction, trackingModuleForPath } from "../administration/administrationAccess";
 
 const API_BASE = (
   import.meta.env.VITE_API_URL ||
@@ -328,7 +328,7 @@ const authFetch = (url, options = {}) => {
     throw new Error("Please sign in with your main administrator account.");
   const headers = new Headers(options.headers);
   if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
-  return employeeModuleFetch("tracking", url, { ...options, headers });
+  return trackingModuleFetch(window.location.pathname, url, { ...options, headers });
 };
 const getRouteLocation = (trip, requirement, vehicle, field) => {
   const aliases =
@@ -606,8 +606,14 @@ const Card = ({
 
 const VehicleDetails = ({ CraneTable } = {}) => {
   const employee = useContext(EmployeeAccessContext);
-  const canDownload =
-    !employee || canEmployeeAction(employee, "tracking", "download");
+  const pageModule = trackingModuleForPath(window.location.pathname);
+  const tabModules = { overview: "tracking.overview", operations: "tracking.loadingUnloading", documents: "tracking.documents", contacts: "tracking.contacts", history: "tracking.reports", trip: "tracking.tripInformation" };
+  const visibleTabs = TABS.filter(tab => !employee || canEmployeeAction(employee, tabModules[tab.id], "view"));
+  const canDocumentDownload =
+    !employee || canEmployeeAction(employee, "tracking.documents", "download");
+  const canHistoryExport = !employee || canEmployeeAction(employee, "tracking.reports", "export");
+  const canExport =
+    !employee || canEmployeeAction(employee, pageModule, "export");
   const params = useParams(),
     location = useLocation(),
     navigate = useNavigate();
@@ -642,6 +648,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   const [error, setError] = useState("");
   const [selectedVehicle, setSelectedVehicle] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
+  const selectedTab = visibleTabs.some(tab => tab.id === activeTab) ? activeTab : visibleTabs[0]?.id;
   const [craneDetailOpen, setCraneDetailOpen] = useState(false);
   const [selectedCraneJourney, setSelectedCraneJourney] = useState("");
   useEffect(() => {
@@ -843,7 +850,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     ];
   };
   const downloadCraneVehicleReport = async () => {
-    if (!canDownload) return;
+    if (!canExport) return;
     if (!trip) return;
     try {
       const workbook = new ExcelJS.Workbook();
@@ -976,7 +983,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     }
   };
   const downloadCranePdfReport = () => {
-    if (!canDownload) return;
+    if (!canExport) return;
     if (!trip) return;
     try {
       setDocumentError("");
@@ -1183,7 +1190,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   ]);
   const safeHistoryFilename = `${String(trip?.tripId || "Trip").replace(/[^a-z0-9_-]/gi, "_")}_${String(vehicle?.vehicleNumber || vehicle?.vehicleNo || "Vehicle").replace(/[^a-z0-9_-]/gi, "_")}_movement_history`;
   const downloadMovementHistoryExcel = async () => {
-    if (!canDownload) return;
+    if (!canHistoryExport) return;
     if (!history.length) return;
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "OTC Groups";
@@ -1308,7 +1315,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     window.setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
   const downloadMovementHistoryPdf = () => {
-    if (!canDownload) return;
+    if (!canHistoryExport) return;
     if (!history.length) return;
     const doc = new jsPDF({
       orientation: "landscape",
@@ -1369,22 +1376,22 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   };
 
   const activateTab = (index) => {
-    setActiveTab(TABS[index].id);
+    setActiveTab(visibleTabs[index].id);
     tabRefs.current[index]?.focus();
   };
   const handleTabKeys = (event, index) => {
     let target;
-    if (event.key === "ArrowRight") target = (index + 1) % TABS.length;
+    if (event.key === "ArrowRight") target = (index + 1) % visibleTabs.length;
     else if (event.key === "ArrowLeft")
-      target = (index + TABS.length - 1) % TABS.length;
+      target = (index + visibleTabs.length - 1) % visibleTabs.length;
     else if (event.key === "Home") target = 0;
-    else if (event.key === "End") target = TABS.length - 1;
+    else if (event.key === "End") target = visibleTabs.length - 1;
     else return;
     event.preventDefault();
     activateTab(target);
   };
   const openDocument = async (type, download = false) => {
-    if (!canDownload) return;
+    if (!canDocumentDownload) return;
     const preview = download ? null : window.open("about:blank", "_blank");
     setDocumentBusy(type);
     setDocumentError("");
@@ -1399,7 +1406,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
         allocationId = idText(vehicle?.allocationId);
       if (!mongoId || !allocationId)
         throw new Error("Trip or allocation ID is missing. Refresh this page.");
-      const response = await authFetch(
+      const response = await trackingDocumentFetch(
         `${API_URL}/${encodeURIComponent(mongoId)}/allocated-vehicles/${encodeURIComponent(allocationId)}${vehicle?._craneJourneyId ? `/crane-trips/${encodeURIComponent(vehicle._craneJourneyId)}` : ""}/${type}/file?disposition=${download ? "attachment" : "inline"}`,
       );
       const contentType = response.headers.get("content-type") || "";
@@ -1434,7 +1441,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   };
   const documentButtons = (type) =>
     hasFile(vehicle?.[type]) ? (
-      canDownload && <div className="vdt-document-actions">
+      canDocumentDownload && <div className="vdt-document-actions">
         <button
           type="button"
           onClick={() => openDocument(type)}
@@ -1522,7 +1529,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
           <p>{trip ? display(trip.tripId) : "Trip vehicle information"}</p>
         </div>
         <div className="vdt-heading-actions">
-          {!projectDetail && canDownload && (
+          {!projectDetail && canExport && (
             <button
               type="button"
               className="vdt-button"
@@ -1761,15 +1768,15 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                       role="tablist"
                       aria-label="Vehicle information"
                     >
-                      {TABS.map(({ id, label, icon: Icon }, index) => (
+                      {visibleTabs.map(({ id, label, icon: Icon }, index) => (
                         <button
                           type="button"
                           key={id}
                           role="tab"
                           id={`vdt-tab-${id}`}
                           aria-controls={`vdt-panel-${id}`}
-                          aria-selected={activeTab === id}
-                          tabIndex={activeTab === id ? 0 : -1}
+                          aria-selected={selectedTab === id}
+                          tabIndex={selectedTab === id ? 0 : -1}
                           ref={(element) => {
                             tabRefs.current[index] = element;
                           }}
@@ -1781,12 +1788,12 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                         </button>
                       ))}
                     </nav>
-                    <section
+                    {visibleTabs.some(tab => tab.id === "overview") && (<section
                       className="vdt-tab-panel"
                       id="vdt-panel-overview"
                       role="tabpanel"
                       aria-labelledby="vdt-tab-overview"
-                      hidden={activeTab !== "overview"}
+                      hidden={selectedTab !== "overview"}
                     >
                       <section className="vdt-route" aria-label="Vehicle route">
                         <div className="vdt-route-update">
@@ -1957,25 +1964,25 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                           />
                         </Card>
                       </div>
-                    </section>
-                    <section
+                    </section>)}
+                    {visibleTabs.some(tab => tab.id === "operations") && (<section
                       className="vdt-tab-panel"
                       id="vdt-panel-operations"
                       role="tabpanel"
                       aria-labelledby="vdt-tab-operations"
-                      hidden={activeTab !== "operations"}
+                      hidden={selectedTab !== "operations"}
                     >
                       <div className="vdt-two-columns">
                         {operationsCard("loading")}
                         {operationsCard("unloading")}
                       </div>
-                    </section>
-                    <section
+                    </section>)}
+                    {visibleTabs.some(tab => tab.id === "documents") && (<section
                       className="vdt-tab-panel"
                       id="vdt-panel-documents"
                       role="tabpanel"
                       aria-labelledby="vdt-tab-documents"
-                      hidden={activeTab !== "documents"}
+                      hidden={selectedTab !== "documents"}
                     >
                       {documentError && (
                         <div className="vdt-error" role="alert">
@@ -2065,13 +2072,13 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                           {documentButtons("pod")}
                         </Card>
                       </div>
-                    </section>
-                    <section
+                    </section>)}
+                    {visibleTabs.some(tab => tab.id === "contacts") && (<section
                       className="vdt-tab-panel"
                       id="vdt-panel-contacts"
                       role="tabpanel"
                       aria-labelledby="vdt-tab-contacts"
-                      hidden={activeTab !== "contacts"}
+                      hidden={selectedTab !== "contacts"}
                     >
                       <div className="vdt-three-columns">
                         <Card title="Driver Details" icon={UsersRound}>
@@ -2120,13 +2127,13 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                           />
                         </Card>
                       </div>
-                    </section>
-                    <section
+                    </section>)}
+                    {visibleTabs.some(tab => tab.id === "history") && (<section
                       className="vdt-tab-panel"
                       id="vdt-panel-history"
                       role="tabpanel"
                       aria-labelledby="vdt-tab-history"
-                      hidden={activeTab !== "history"}
+                      hidden={selectedTab !== "history"}
                     >
                       <Card
                         title={
@@ -2146,7 +2153,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                               Days · {array(vehicle.dailyTracking).length}{" "}
                               Updates
                             </span>
-                            <button
+                            {canHistoryExport && <button
                               type="button"
                               className="vdt-history-download"
                               onClick={downloadMovementHistoryExcel}
@@ -2154,8 +2161,8 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                             >
                               <Download size={13} />
                               <span>Excel</span>
-                            </button>
-                            {canDownload && <button
+                            </button>}
+                            {canHistoryExport && <button
                               type="button"
                               className="vdt-history-download"
                               onClick={downloadMovementHistoryPdf}
@@ -2329,13 +2336,13 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                           </p>
                         )}
                       </Card>
-                    </section>
-                    <section
+                    </section>)}
+                    {visibleTabs.some(tab => tab.id === "trip") && (<section
                       className="vdt-tab-panel"
                       id="vdt-panel-trip"
                       role="tabpanel"
                       aria-labelledby="vdt-tab-trip"
-                      hidden={activeTab !== "trip"}
+                      hidden={selectedTab !== "trip"}
                     >
                       <div className="vdt-two-columns">
                         <Card title="Order Information" icon={Info}>
@@ -2448,7 +2455,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                           />
                         </Card>
                       </div>
-                    </section>
+                    </section>)}
                   </div>
                 </>
               )}

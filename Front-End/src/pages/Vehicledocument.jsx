@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
@@ -36,6 +37,7 @@ import {
 } from "lucide-react";
 
 import "../pagescss/vehicledocument.css";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL ||
@@ -46,6 +48,10 @@ const OWN_VEHICLE_API =
   `${API_BASE_URL}/api/ownvehicles`;
 
 const BACKEND_URL = API_BASE_URL;
+const DOCUMENT_API_OPTIONS = {
+  withCredentials: true,
+  headers: { "X-Employee-Module": "vehicleDocuments" },
+};
 
 const CURRENT_YEAR =
   new Date().getFullYear();
@@ -503,6 +509,9 @@ const escapeCsvValue = (value) => {
 };
 
 const Vehicledocument = () => {
+  const employee = useContext(EmployeeAccessContext);
+  const canDownload = !employee || canEmployeeAction(employee, "vehicleDocuments", "download");
+  const canExport = !employee || canEmployeeAction(employee, "vehicleDocuments.reports", "export");
   const [
     vehicles,
     setVehicles,
@@ -566,6 +575,7 @@ const Vehicledocument = () => {
             {
               timeout: 60000,
               withCredentials: true,
+              headers: DOCUMENT_API_OPTIONS.headers,
             }
           );
 
@@ -1138,6 +1148,7 @@ const Vehicledocument = () => {
     vehicle,
     documentKey
   ) => {
+    if (!canDownload) return;
     const downloadUrl =
       getDocumentDownloadUrl(
         vehicle,
@@ -1156,6 +1167,7 @@ const Vehicledocument = () => {
         method: "GET",
         cache: "no-store",
         credentials: "include",
+        headers: DOCUMENT_API_OPTIONS.headers,
       });
 
       if (!response.ok) {
@@ -1439,6 +1451,7 @@ const Vehicledocument = () => {
             method: "GET",
             cache: "no-store",
             credentials: "include",
+            headers: DOCUMENT_API_OPTIONS.headers,
           }
         );
 
@@ -2496,6 +2509,7 @@ const Vehicledocument = () => {
 
   const downloadAllDocumentsAsPdf =
     async (vehicle) => {
+      if (!canDownload) return;
 
       const vehicleId =
         getVehicleId(
@@ -2645,6 +2659,7 @@ const Vehicledocument = () => {
     mode,
     vehicle = null
   ) => {
+    if (!canExport) return;
     const vehicleNumber =
       vehicle
         ? getVehicleNumber(vehicle)
@@ -3581,7 +3596,7 @@ const Vehicledocument = () => {
               />
             </label>
 
-            <button
+            {canExport && <button
               type="button"
               className="document-export-button"
               onClick={() =>
@@ -3595,7 +3610,7 @@ const Vehicledocument = () => {
             >
               <FileDown size={17} />
               Export
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -3759,7 +3774,7 @@ const Vehicledocument = () => {
                                     )}
                                   </div>
 
-                                  {fileAvailable && (
+                                  {fileAvailable && canDownload && (
                                     <button
                                       type="button"
                                       className="document-open-button"
@@ -3795,7 +3810,7 @@ const Vehicledocument = () => {
 
                         <td>
                           <div className="document-row-actions">
-                            <button
+                            {canDownload && <button
                               type="button"
                               className="download-all-documents-button"
                               onClick={() =>
@@ -3833,9 +3848,9 @@ const Vehicledocument = () => {
                                   ? "Creating PDF..."
                                   : "All Documents"}
                               </span>
-                            </button>
+                            </button>}
 
-                            <button
+                            {canExport && <button
                               type="button"
                               className="vehicle-details-download-button"
                               onClick={() =>
@@ -3850,7 +3865,7 @@ const Vehicledocument = () => {
                             >
                               <FileDown size={14} />
                               <span>Details</span>
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>

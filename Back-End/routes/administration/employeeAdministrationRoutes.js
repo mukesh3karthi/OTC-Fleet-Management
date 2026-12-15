@@ -5,8 +5,7 @@ const employees = require("../../controllers/administration/employeeController")
 router.use(auth.auth);
 const permit = (module, action, legacyAction) => (req, res, next) => {
   const permissions = req.employeeAccess.effectivePermissions;
-  const hasRequiredScope = ["accessManagement.view", `accessManagement.${module}.view`]
-    .every(key => permissions.includes(key));
+  const hasRequiredScope = permissions.includes(`accessManagement.${module}.view`);
   const hasAction = permissions.includes(`accessManagement.${module}.${action}`);
   const hasLegacyAction = legacyAction && permissions.includes(`accessManagement.${module}.${legacyAction}`);
   if (!hasRequiredScope || (!hasAction && !hasLegacyAction))

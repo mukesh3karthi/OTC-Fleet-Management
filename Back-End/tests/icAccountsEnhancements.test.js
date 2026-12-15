@@ -10,9 +10,9 @@ const documents = require("../controllers/icaccounts/icAccountDocumentsControlle
 test("registry exposes implemented IC sections and explicit sensitive actions without implicit grants", () => {
   const all = registry.flatMap(m => m.actions.map(a => `${m.key}.${a.key}`));
   assert.equal(new Set(all).size, all.length);
-  assert.equal(all.length, 108);
+  assert.equal(all.length, 210);
   const assignable = registry.flatMap(m => m.key === "accessManagement.roles" ? [] : m.actions.filter(a => a.assignable !== false));
-  assert.equal(assignable.length, 101);
+  assert.equal(assignable.length, 198);
   assert.equal(registry.filter(m => m.key.startsWith("icAccounts")).reduce((n,m) => n + m.actions.length, 0), 25);
   const view = registry.filter(m => m.key === "icAccounts" || m.parent === "icAccounts").map(m => `${m.key}.view`);
   assert.deepEqual(validatePermissions(view), [...view].sort());

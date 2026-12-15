@@ -194,7 +194,7 @@ test("centralized Accounts and Access Management enforce each action", async () 
       password: "Fixture-password-123",
     });
     assert.equal(directLogin.body.employee.permissionSource, "individual");
-    assert.deepEqual(directLogin.body.employee.effectivePermissions, ["tracking.view"]);
+    assert.deepEqual(directLogin.body.employee.effectivePermissions, require("../models/administration/Role").validatePermissions(["tracking.view"], { legacy: true }));
     cookie = directLogin.response.headers.get("set-cookie").split(";")[0];
     assert.equal(
       (await call(

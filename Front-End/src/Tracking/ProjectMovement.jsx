@@ -16,7 +16,7 @@ import "./projectmovement.css";
 import ExcelJS from "exceljs/dist/exceljs.min.js";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { trackingModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
 import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 const reportDate = (value) => {
   if (!value) return "";
@@ -39,7 +39,7 @@ const API =
     import.meta.env.VITE_API_BASE_URL ||
     "http://localhost:5000"
   ).replace(/\/+$/, "") + "/api/triporders";
-const fetch = (url, options) => employeeModuleFetch("tracking", url, options);
+const fetch = (url, options) => trackingModuleFetch(window.location.pathname, url, options);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => String(v?.$oid ?? v ?? "");
 const materialOf = (order, vehicle) => {
@@ -283,7 +283,7 @@ function viewGroupsFor(order, batches, viewBy) {
 export default function ProjectMovement() {
   const employee = useContext(EmployeeAccessContext);
   const canDownload =
-    !employee || canEmployeeAction(employee, "tracking", "download");
+    !employee || canEmployeeAction(employee, "tracking.projectMovement", "export");
   const navigate = useNavigate();
   const { id } = useParams();
   const [order, setOrder] = useState(null);

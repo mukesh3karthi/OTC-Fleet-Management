@@ -10,6 +10,7 @@ const employeePermissionSchema = new mongoose.Schema(
     },
     employeeCode: { type: String, required: true, trim: true, uppercase: true },
     permissions: { type: [String], default: [] },
+    permissionVersion: { type: Number },
     createdBy: { type: String, required: true },
     updatedBy: { type: String, required: true },
   },

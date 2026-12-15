@@ -30,7 +30,10 @@ import AssetsLogin from "../Loginpage/Assetslogin";
 
 import "../css/sidebar.css";
 import { AdministrationNavigation } from "../administration/Administration";
-import { canEmployeeAccessPath } from "../administration/administrationAccess";
+import {
+  canEmployeeAccessPath,
+  canEmployeeNavigatePath,
+} from "../administration/administrationAccess";
 
 /* ==========================================
    LOGOUT CONFIRMATION POPUP
@@ -150,9 +153,9 @@ function LogoutConfirm({ open, onCancel, onConfirm }) {
 
 const MOBILE_BREAKPOINT = 560;
 
-const dataEntryPath = (section) => ({
+const dataEntryPath = (section, employee) => ({
   Intercarting: "/intercartingdash/intercarting",
-  Tracking: "/trip-details",
+  Tracking: employee ? "/tracking-updates" : "/trip-details",
   "Own Vehicle": "/ownvehicledetaildash/ownvehicledetails",
 })[section];
 
@@ -161,7 +164,8 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
   const location = useLocation();
   const [expandedParent, setExpandedParent] = useState(null);
   const allowedPath = path => !employee || canEmployeeAccessPath(employee, path);
-  const visibleItem = item => allowedPath(item.path) || item.subLinks?.some(link => allowedPath(link.path));
+  const navigationPath = path => !employee || canEmployeeNavigatePath(employee, path);
+  const visibleItem = item => navigationPath(item.path) || item.subLinks?.some(link => navigationPath(link.path));
 
   const [
     showLogoutConfirm,
@@ -279,16 +283,6 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       );
     }
 
-    if (location.pathname === "/tracking") {
-      sessionStorage.removeItem(
-        "trackingLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "trackingUsername"
-      );
-    }
-
     if (
       location.pathname ===
       "/intercartingdash"
@@ -333,8 +327,35 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       title: "Intercarting",
       icon: <FaExchangeAlt />,
       path: "/intercartingdash",
-      dataEntry: true,
       subLinks: [
+        { key: "maintenance-reports", title: "Maintenance Reports", path: "/intercartingdash/reports/issues" },
+        { key: "absent-reports", title: "Absent Reports", path: "/intercartingdash/reports/absent" },
+        { key: "inout-reports", title: "In & Out Reports", path: "/intercartingdash/reports/inout" },
+        {
+          key: "movement-entry",
+          title: "Movement Entry",
+          path: "/intercartingdash/intercarting",
+        },
+        {
+          key: "vehicle-details",
+          title: "Vehicle Details",
+          path: "/intercartingdash/intercarting/vehicle-details",
+        },
+        {
+          key: "daily-logs",
+          title: "Daily Logs",
+          path: "/intercartingdash/intercarting/daily-logs",
+        },
+        {
+          key: "monthly-logs",
+          title: "Monthly Logs",
+          path: "/intercartingdash/intercarting/monthly-logs",
+        },
+        {
+          key: "intercarting-orders",
+          title: "Intercarting Orders",
+          path: "/intercartingdash/intercarting/intercarting-orders",
+        },
         {
           key: "ic-accounts",
           title: "IC Accounts",
@@ -388,6 +409,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       icon: <FaMapMarkerAlt />,
       path: "/tracking",
       dataEntry: true,
+      subLinks: employee ? [{ key: "tracking-allocation", title: "Vehicle Allocation", path: "/tracking-input" }, { key: "tracking-trips", title: "Trip Details", path: "/trip-details" }] : [],
 
       relatedPaths: [
         "/tracking",
@@ -432,6 +454,16 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       title: "Driver Management",
       icon: <FaUsers />,
       path: "/driver-management",
+    },
+    {
+      title: "Inbound & Outbound",
+      icon: <FaExchangeAlt />,
+      path: "/inbound-outbound",
+    },
+    {
+      title: "Warehouse",
+      icon: <FaBoxOpen />,
+      path: "/warehouse",
     },
   ];
 
@@ -551,7 +583,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
 
   const handleDataEntry = (section) => {
     if (employee) {
-      navigate(dataEntryPath(section));
+      navigate(dataEntryPath(section, employee));
       closeMobileSidebar();
       return;
     }
@@ -799,13 +831,13 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
 
       const showDataEntry =
         item.dataEntry &&
-        (!employee || canEmployeeAccessPath(employee, dataEntryPath(item.title))) &&
+        (!employee || canEmployeeAccessPath(employee, dataEntryPath(item.title, employee))) &&
         expanded &&
         !collapsed;
 
       const showSubLinks =
         Array.isArray(item.subLinks) &&
-        item.subLinks.some(link => !employee || canEmployeeAccessPath(employee, link.path)) &&
+        item.subLinks.some(link => !employee || canEmployeeNavigatePath(employee, link.path)) &&
         expanded &&
         !collapsed;
 
@@ -827,7 +859,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
             aria-current={
               active ? "page" : undefined
             }
-            aria-expanded={item.dataEntry || item.subLinks?.some(link => !employee || canEmployeeAccessPath(employee, link.path)) ? Boolean(showDataEntry || showSubLinks) : undefined}
+            aria-expanded={item.dataEntry || item.subLinks?.some(link => !employee || canEmployeeNavigatePath(employee, link.path)) ? Boolean(showDataEntry || showSubLinks) : undefined}
             title={
               collapsed ? item.title : undefined
             }
@@ -892,7 +924,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
 
               {/* ADDITIONAL SUBHEADINGS */}
 
-              {showSubLinks && item.subLinks.filter(link => !employee || canEmployeeAccessPath(employee, link.path)).map((subLink) => (
+              {showSubLinks && item.subLinks.filter(link => !employee || canEmployeeNavigatePath(employee, link.path)).map((subLink) => (
                 <NavLink
                   key={subLink.key}
                   to={subLink.path}

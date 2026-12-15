@@ -48,6 +48,7 @@ const OWN_VEHICLE_API_URL =
 const API_OPTIONS = {
   withCredentials: true,
   timeout: 60000,
+  headers: { "X-Employee-Module": "ownVehicle.fleetAssets" },
 };
 
 
@@ -388,8 +389,8 @@ const formatDate = (
 
 const Assets = () => {
   const employee = useContext(EmployeeAccessContext);
-  const canEdit = !employee || canEmployeeAction(employee, "ownVehicle", "edit");
-  const canExport = !employee || canEmployeeAction(employee, "ownVehicle", "export");
+  const canEdit = !employee || canEmployeeAction(employee, "ownVehicle.fleetAssets", "edit");
+  const canExport = !employee || canEmployeeAction(employee, "ownVehicle.fleetAssets", "export");
   const [vehicles, setVehicles] =
     useState([]);
 

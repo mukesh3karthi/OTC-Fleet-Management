@@ -42,7 +42,10 @@ export default function Intercarting() {
       signal: controller.signal,
       timeout: 20000,
       withCredentials: true,
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(employee ? { "X-Employee-Module": "intercarting.movementEntry" } : {}),
+      },
     }).then(({ data }) => {
       const records = Array.isArray(data) ? data : data?.vehicles || data?.data || [];
       setVehicles(Array.isArray(records) ? records : []);
@@ -86,19 +89,7 @@ export default function Intercarting() {
   }, [matrix, search, siteFilter]);
   const availablePages = employee
     ? pages.filter((page) => {
-        if (page.path.endsWith("/vehicle-details")) return true;
-        if (
-          page.path.endsWith("/daily-logs") ||
-          page.path.endsWith("/monthly-logs")
-        )
-          return canEmployeeAction(
-            employee,
-            "intercarting.dailyLogs",
-            "view",
-          );
-        if (page.path.endsWith("/intercarting-orders"))
-          return canEmployeeAccessPath(employee, page.path);
-        return false;
+        return canEmployeeAccessPath(employee, page.path);
       })
     : pages;
 
@@ -141,7 +132,7 @@ export default function Intercarting() {
           <div className="fleet-matrix-tools">
             <label className="fleet-matrix-search"><Search size={14} aria-hidden="true" /><input aria-label="Search vendor" placeholder="Search vendor..." value={search} onChange={e => setSearch(e.target.value)} /></label>
             <select aria-label="Filter site" value={siteFilter} onChange={e => setSiteFilter(e.target.value)}><option value="">All Sites</option>{matrix.sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-            {(!employee || canEmployeeAction(employee, "intercarting", "export")) && <button type="button" className="fleet-matrix-export" onClick={download} disabled={loading || !!error || !visible.rows.length}><Download size={14} /> Export CSV</button>}
+            {(!employee || canEmployeeAction(employee, "intercarting.movementEntry", "export")) && <button type="button" className="fleet-matrix-export" onClick={download} disabled={loading || !!error || !visible.rows.length}><Download size={14} /> Export CSV</button>}
           </div>
         </div>
         {error ? <p className="fleet-error" role="alert">{error}</p> : loading ? <p className="fleet-loading">Loading vendor and site allocation…</p> : (

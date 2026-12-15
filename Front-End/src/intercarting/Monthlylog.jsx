@@ -30,6 +30,7 @@ const API_URL = `${API_BASE_URL}/api/intercarting`;
 const API_OPTIONS = {
   timeout: 60000,
   withCredentials: true,
+  headers: { "X-Employee-Module": "intercarting.monthlyLogs" },
 };
 
 const COMPANY = {
@@ -237,7 +238,7 @@ const Monthlylog = () => {
   const employee = useContext(EmployeeAccessContext);
   const canExportLogs =
     !employee ||
-    canEmployeeAction(employee, "intercarting.dailyLogs", "export");
+    canEmployeeAction(employee, "intercarting.monthlyLogs", "export");
   const navigate = useNavigate();
 
   const initialRange = getCurrentMonthRange();

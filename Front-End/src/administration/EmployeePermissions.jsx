@@ -90,7 +90,9 @@ const sectionIcons = {
   "intercarting.dailyLogs": FaCalendarAlt,
   "icAccounts.monthlyEntry": FaDatabase,
 };
-const readonlyModule = (module) => module.key === "accessManagement.roles";
+const readonlyModule = (module) =>
+  module.key === "accessManagement.roles" ||
+  module.key === "accessManagement.employeePermissions";
 const assignableActions = module => readonlyModule(module) ? [] : module.actions.filter(action => action.assignable !== false);
 const permissionKey = (module, action) => `${module.key}.${action.key}`;
 const selectedCount = (modules, selected) =>
@@ -305,8 +307,8 @@ function PermissionMatrix({
                             <strong>{rowLabel}</strong>
                             {locked && (
                               <small>
-                                <FaLock aria-hidden="true" /> Legacy role access
-                                is preserved and cannot be changed here.
+                                <FaLock aria-hidden="true" /> Administrator-only
+                                access; employee assignment is unavailable.
                               </small>
                             )}
                           </div>
@@ -421,7 +423,6 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
         )
       ) {
         next.add(`${module.key}.view`);
-        if (module.parent) next.add(`${module.parent}.view`);
       }
     }
     return next;
@@ -439,7 +440,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
       const next = new Set(previous);
       if (next.has(permission)) {
         if (action.key === "view") {
-          const targets = module.parent ? [module] : sectionModules(module);
+          const targets = [module];
           for (const candidate of targets) {
             if (readonlyModule(candidate)) continue;
             for (const childAction of assignableActions(candidate))

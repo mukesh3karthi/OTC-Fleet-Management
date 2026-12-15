@@ -43,6 +43,7 @@ const API_OPTIONS = {
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
+    "X-Employee-Module": "ownVehicle.vehicleRegistration",
   },
 };
 
@@ -77,7 +78,7 @@ const VEHICLE_COLUMNS = [
 ];
 
 const Ownvehicledetails = () => {
-  const allowed = useEmployeeAction("ownVehicle");
+  const allowed = useEmployeeAction("ownVehicle.vehicleRegistration");
   const documentsAllowed = useEmployeeAction("vehicleDocuments");
   const [vehicles, setVehicles] =
     useState([]);

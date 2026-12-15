@@ -1,0 +1,1864 @@
+{
+  "counts": {
+    "sections": 85,
+    "permissionKeys": 210,
+    "assignableKeys": 198
+  },
+  "registry": [
+    {
+      "key": "dashboard",
+      "name": "Dashboard",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "dashboard.employeeConnect",
+      "name": "Employee Connect",
+      "parent": "dashboard",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "intercarting",
+      "name": "Intercarting",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": false
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": false
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": false
+        },
+        {
+          "key": "delete",
+          "name": "Delete",
+          "sensitive": false,
+          "assignable": false
+        },
+        {
+          "key": "release",
+          "name": "Release",
+          "sensitive": false,
+          "assignable": false
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": false
+        }
+      ]
+    },
+    {
+      "key": "intercarting.dashboard",
+      "name": "Intercarting Dashboard",
+      "parent": "intercarting",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "intercarting.movementEntry",
+      "name": "Movement Entry",
+      "parent": "intercarting",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "delete",
+          "name": "Delete",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "release",
+          "name": "Release",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "intercarting.vehicleDetails",
+      "name": "Vehicle Details / Vehicle Registration",
+      "parent": "intercarting",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "delete",
+          "name": "Delete",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "release",
+          "name": "Release",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "intercarting.dailyLogs",
+      "name": "Daily Logs",
+      "parent": "intercarting",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "release",
+          "name": "Release",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "intercarting.monthlyLogs",
+      "name": "Monthly Logs",
+      "parent": "intercarting",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "intercarting.orders",
+      "name": "Intercarting Orders",
+      "parent": "intercarting",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "intercarting.inOutReports",
+      "name": "In & Out Reports",
+      "parent": "intercarting",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "intercarting.maintenanceReports",
+      "name": "Maintenance Reports",
+      "parent": "intercarting",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "close",
+          "name": "Close",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "intercarting.absentReports",
+      "name": "Absent Reports",
+      "parent": "intercarting",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "close",
+          "name": "Close",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "icAccounts",
+      "name": "IC Accounts",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "icAccounts.monthlyEntry",
+      "name": "Monthly Entry",
+      "parent": "icAccounts",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "lockMonth",
+          "name": "Lock Month",
+          "sensitive": true,
+          "assignable": true
+        },
+        {
+          "key": "unlockMonth",
+          "name": "Unlock Month",
+          "sensitive": true,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "icAccounts.payments",
+      "name": "Payments",
+      "parent": "icAccounts",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "icAccounts.vendorOnboarding",
+      "name": "Vendor Onboarding",
+      "parent": "icAccounts",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "icAccounts.customerBilling",
+      "name": "Customer Billing",
+      "parent": "icAccounts",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": true,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "icAccounts.vehicleMaster",
+      "name": "Vehicle Master",
+      "parent": "icAccounts",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "icAccounts.backupNotes",
+      "name": "Backup & Notes",
+      "parent": "icAccounts",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download Backup",
+          "sensitive": true,
+          "assignable": true
+        },
+        {
+          "key": "editNotes",
+          "name": "Edit Notes",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "icAccounts.vendorLedger",
+      "name": "Vendor Ledger",
+      "parent": "icAccounts",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "icAccounts.history",
+      "name": "Month-wise History",
+      "parent": "icAccounts",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "orderManagement",
+      "name": "Order Management",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "orderManagement.dashboard",
+      "name": "Order Management Dashboard",
+      "parent": "orderManagement",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "orderManagement.orders",
+      "name": "Key Account · Enquiries & Orders",
+      "parent": "orderManagement",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "discussion",
+          "name": "Customer Discussion",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "confirmRate",
+          "name": "Confirm Customer Rate",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "orderManagement.lifecycle",
+      "name": "Order Lifecycle",
+      "parent": "orderManagement",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "orderManagement.documents",
+      "name": "Order Documents",
+      "parent": "orderManagement",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "delete",
+          "name": "Delete",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "orderManagement.invoices",
+      "name": "Invoice Management",
+      "parent": "orderManagement",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "orderManagement.payments",
+      "name": "Payment Management",
+      "parent": "orderManagement",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "trafficManagement",
+      "name": "Traffic Management",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "managementApproval",
+      "name": "Management Approval",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "approve",
+          "name": "Approve",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "reject",
+          "name": "Reject",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking",
+      "name": "Tracking",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": false
+        }
+      ]
+    },
+    {
+      "key": "tracking.dashboard",
+      "name": "Tracking Dashboard",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.updates",
+      "name": "Tracking Updates",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.vehicleDetails",
+      "name": "Vehicle Details",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.vehicleAllocation",
+      "name": "Vehicle Allocation",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.tripDetails",
+      "name": "Trip Details",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.projectMovement",
+      "name": "Project Movement",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.lineMovement",
+      "name": "Line Movement",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.craneMovement",
+      "name": "Crane Movement",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.intercartingMovement",
+      "name": "Intercarting Movement",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.overview",
+      "name": "Vehicle Overview Tab",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.loadingUnloading",
+      "name": "Loading / Unloading Tab",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.contacts",
+      "name": "Contacts Tab",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.tripInformation",
+      "name": "Trip Information Tab",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.reports",
+      "name": "Movement History / Tracking Reports",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "tracking.documents",
+      "name": "Tracking Documents",
+      "parent": "tracking",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "delete",
+          "name": "Delete",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "ownVehicle",
+      "name": "Own Vehicle",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": false
+        }
+      ]
+    },
+    {
+      "key": "ownVehicle.dashboard",
+      "name": "Own Vehicle Dashboard",
+      "parent": "ownVehicle",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "ownVehicle.vehicleRegistration",
+      "name": "Vehicle Registration",
+      "parent": "ownVehicle",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "delete",
+          "name": "Delete",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "ownVehicle.fleetAssets",
+      "name": "Fleet Assets",
+      "parent": "ownVehicle",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "ownVehicle.reports",
+      "name": "Own Vehicle Reports",
+      "parent": "ownVehicle",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "vehicleDocuments",
+      "name": "Vehicle Documents",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "vehicleDocuments.reports",
+      "name": "Vehicle Document Reports",
+      "parent": "vehicleDocuments",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "vehicleMaintenance",
+      "name": "Vehicle Maintenance",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "driverManagement",
+      "name": "Driver Management",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources",
+      "name": "Human Resources",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.dashboard",
+      "name": "HR Dashboard",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.employeeManagement",
+      "name": "Employee Management",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "export",
+          "name": "Export",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "import",
+          "name": "Import",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.employeeOnboarding",
+      "name": "Employee Onboarding",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.employeeDocuments",
+      "name": "Employee Documents",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "upload",
+          "name": "Upload",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "download",
+          "name": "Download",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.employeeExit",
+      "name": "Employee Exit",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.dailyAttendance",
+      "name": "Daily Attendance",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.monthlyAttendance",
+      "name": "Monthly Attendance",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.leaveManagement",
+      "name": "Leave Management",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.holidayMaster",
+      "name": "Holiday Master",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.attendanceCorrection",
+      "name": "Attendance Correction",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.salaryStructure",
+      "name": "Salary Structure",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.monthlyPayroll",
+      "name": "Monthly Payroll",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.salaryAdvance",
+      "name": "Salary Advance",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.reimbursement",
+      "name": "Reimbursement",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.payslips",
+      "name": "Payslips",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.finalSettlement",
+      "name": "Final Settlement",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.departmentMaster",
+      "name": "Department Master",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.designationMaster",
+      "name": "Designation Master",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.branchSiteMaster",
+      "name": "Branch & Site Master",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.leavePolicy",
+      "name": "Leave Policy",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.payrollSettings",
+      "name": "Payroll Settings",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.attendanceLeave",
+      "name": "Attendance & Leave",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.payroll",
+      "name": "Payroll Management",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "humanResources.settings",
+      "name": "HR Settings",
+      "parent": "humanResources",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "accessManagement",
+      "name": "Access Management",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "accessManagement.employees",
+      "name": "Employee Login",
+      "parent": "accessManagement",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "add",
+          "name": "Add",
+          "sensitive": false,
+          "assignable": false
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": false
+        },
+        {
+          "key": "deactivate",
+          "name": "Activate / Deactivate",
+          "sensitive": false,
+          "assignable": true
+        },
+        {
+          "key": "generateCredentials",
+          "name": "Generate Credentials",
+          "sensitive": true,
+          "assignable": true
+        },
+        {
+          "key": "resetPassword",
+          "name": "Reset Password",
+          "sensitive": true,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "accessManagement.employeePermissions",
+      "name": "Employee Permissions",
+      "parent": "accessManagement",
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": false
+        },
+        {
+          "key": "edit",
+          "name": "Edit",
+          "sensitive": false,
+          "assignable": false
+        }
+      ]
+    },
+    {
+      "key": "warehouse",
+      "name": "Warehouse",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    },
+    {
+      "key": "inboundOutbound",
+      "name": "Inbound & Outbound",
+      "parent": null,
+      "actions": [
+        {
+          "key": "view",
+          "name": "View",
+          "sensitive": false,
+          "assignable": true
+        }
+      ]
+    }
+  ]
+}

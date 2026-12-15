@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useContext } from "react";
-import { EmployeeAccessContext } from "../administration/administrationAccess";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 import { getVerifiedEmployee } from "../administration/employeeSessionApi";
 import { WorkspaceLoader } from "../icaccounts/ICAccountsSkeleton";
 import {
@@ -814,7 +814,7 @@ const DashContent = () => {
       </section>
       
       {/* EMPLOYEE CONNECT — ALL INFORMATION IS INSIDE SLIDES, NO EXTRA CARDS */}
-      <section className="dashboard-section otc-employee-section" aria-label="Employee Connect">
+      {(!employee || canEmployeeAction(employee, "dashboard.employeeConnect", "view")) && <section className="dashboard-section otc-employee-section" aria-label="Employee Connect">
         <div className="section-heading otc-employee-section-heading">
           <div>
             <span className="section-label">OUR PEOPLE</span>
@@ -929,7 +929,7 @@ const DashContent = () => {
             <span className="otc-employee-slide-count">{String(employeeSlide + 1).padStart(2, "0")} / 05</span>
           </div>
         </div>
-      </section>
+      </section>}
 
       <section className="dashboard-section otc-network-section professional-network-section">
         <div className="professional-network-head">

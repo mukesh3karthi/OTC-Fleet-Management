@@ -3,57 +3,91 @@ import axios from "axios";
 import { hasActiveMainSession } from "../Protectedroute/MainloginProtectedRoute";
 export const EmployeeAccessContext = createContext(null);
 export const EmployeeSessionContext = createContext(null);
-export const canEmployee = (employee, key) =>
-  employee?.mustChangePassword === false &&
-  (employee?.permissionSource === "individual"
-    ? employee?.accountStatus === "Active"
-    : employee?.roleStatus === "Active") &&
-  employee.effectivePermissions?.includes(key) === true;
+export const canEmployee = (employee, key) => {
+  if (employee?.mustChangePassword !== false ||
+      (employee?.permissionSource === "individual" ? employee?.accountStatus !== "Active" : employee?.roleStatus !== "Active")) return false;
+  return (employee.effectivePermissions || []).includes(key);
+};
 export const canViewEmployeeModule = (employee, module) => canEmployee(employee, module + ".view");
 export const canEmployeeAction = (employee, module, action) => canEmployee(employee, module + "." + action);
 export function useEmployeeAction(module) {
   const employee = useContext(EmployeeAccessContext);
   return action => !employee || canEmployeeAction(employee, module, action);
 }
-export const canViewEmployeeOrders = employee => canEmployee(employee, "orderManagement.view") && canEmployee(employee, "orderManagement.orders.view");
+export const canViewEmployeeOrders = employee => canEmployee(employee, "orderManagement.orders.view");
 export const canViewEmployeeDashboard = employee => canEmployee(employee, "dashboard.view");
-export const canViewEmployeeOrderDashboard = employee => canEmployee(employee, "orderManagement.view");
+export const canViewEmployeeOrderDashboard = employee => canEmployee(employee, "orderManagement.dashboard.view");
 export const canViewEmployeeIntercarting = employee => canViewEmployeeModule(employee, "intercarting");
 export function employeeModuleForPath(pathname) {
   const hrPage = pathname.replace(/\/+$/, "").split("/")[2];
   const hrGroup = hrGroups.find(group => group.pages.some(([page]) => page === hrPage));
-  const hrPermissions = ["employeeManagement", "attendanceLeave", "payroll", "settings"];
+  const hrPermissions = {
+    dashboard: "dashboard",
+    "employee-master": "employeeManagement",
+    "employee-onboarding": "employeeOnboarding",
+    "employee-documents": "employeeDocuments",
+    "employee-exit": "employeeExit",
+    "daily-attendance": "dailyAttendance",
+    "monthly-attendance": "monthlyAttendance",
+    "leave-management": "leaveManagement",
+    "holiday-master": "holidayMaster",
+    "attendance-correction": "attendanceCorrection",
+    "salary-structure": "salaryStructure",
+    "monthly-payroll": "monthlyPayroll",
+    "salary-advance": "salaryAdvance",
+    reimbursement: "reimbursement",
+    payslips: "payslips",
+    "final-settlement": "finalSettlement",
+    "department-master": "departmentMaster",
+    "designation-master": "designationMaster",
+    "branch-site-master": "branchSiteMaster",
+    "leave-policy": "leavePolicy",
+    "payroll-settings": "payrollSettings",
+  };
   if (/^\/human-resources\/?$/.test(pathname)) return ["humanResources.view"];
   if (/^\/human-resources\/[^/]+\/?$/.test(pathname) && hrGroup)
-    return ["humanResources.view", `humanResources.${hrPermissions[hrGroups.indexOf(hrGroup)]}.view`];
+    return [`humanResources.${hrPermissions[hrPage]}.view`];
   const routes = [
-    [/^\/access-management\/employee-login\/?$/, ["accessManagement.view", "accessManagement.employees.view"]],
+    [/^\/access-management\/employee-login\/?$/, ["accessManagement.employees.view"]],
     [/^\/intercartingdash\/ic-accounts\/?$/, ["icAccounts.view"]],
-    [/^\/intercartingdash\/ic-accounts\/monthly-entry\/?$/, ["icAccounts.view", "icAccounts.monthlyEntry.view"]],
-    [/^\/intercartingdash\/ic-accounts\/payments\/?$/, ["icAccounts.view", "icAccounts.payments.view"]],
-    [/^\/intercartingdash\/ic-accounts\/vendor-onboarding\/?$/, ["icAccounts.view", ["icAccounts.vendorOnboarding.view", "icAccounts.customerBilling.view"]]],
-    [/^\/intercartingdash\/ic-accounts\/vehicle-master\/?$/, ["icAccounts.view", "icAccounts.vehicleMaster.view"]],
-    [/^\/intercartingdash\/ic-accounts\/backup-notes\/?$/, ["icAccounts.view", "icAccounts.backupNotes.view"]],
-    [/^\/intercartingdash\/ic-accounts\/vendor-ledger\/?$/, ["icAccounts.view", "icAccounts.vendorLedger.view"]],
-    [/^\/intercartingdash\/ic-accounts\/history\/?$/, ["icAccounts.view", "icAccounts.history.view"]],
+    [/^\/intercartingdash\/ic-accounts\/monthly-entry\/?$/, ["icAccounts.monthlyEntry.view"]],
+    [/^\/intercartingdash\/ic-accounts\/payments\/?$/, ["icAccounts.payments.view"]],
+    [/^\/intercartingdash\/ic-accounts\/vendor-onboarding\/?$/, [["icAccounts.vendorOnboarding.view", "icAccounts.customerBilling.view"]]],
+    [/^\/intercartingdash\/ic-accounts\/vehicle-master\/?$/, ["icAccounts.vehicleMaster.view"]],
+    [/^\/intercartingdash\/ic-accounts\/backup-notes\/?$/, ["icAccounts.backupNotes.view"]],
+    [/^\/intercartingdash\/ic-accounts\/vendor-ledger\/?$/, ["icAccounts.vendorLedger.view"]],
+    [/^\/intercartingdash\/ic-accounts\/history\/?$/, ["icAccounts.history.view"]],
     [/^\/dashboard\/?$/, ["dashboard.view"]],
-    [/^\/intercartingdash\/intercarting\/intercarting-orders\/?$/, ["intercarting.view", "intercarting.orders.view"]],
-    [/^\/trip-dashboard\/?$/, ["orderManagement.view"]],
-    [/^\/trip-dashboard\/key-account(?:\/|$)/, ["orderManagement.view", "orderManagement.orders.view"]],
+    [/^\/intercartingdash\/intercarting\/intercarting-orders\/?$/, ["intercarting.orders.view"]],
+    [/^\/trip-dashboard\/?$/, ["orderManagement.dashboard.view"]],
+    [/^\/trip-dashboard\/key-account(?:\/|$)/, ["orderManagement.orders.view"]],
     [/^\/trip-dashboard\/traffic-management(?:\/|$)/, ["trafficManagement.view"]],
     [/^\/trip-dashboard\/approval-management(?:\/|$)/, ["managementApproval.view"]],
-    [/^\/intercartingdash\/?$/, ["intercarting.view"]],
-    [/^\/intercartingdash\/intercarting(?:\/vehicle-details)?\/?$/, ["intercarting.view"]],
-    [/^\/intercartingdash\/intercarting\/(?:daily-logs|monthly-logs)\/?$/, ["intercarting.dailyLogs.view"]],
-    [/^\/intercartingdash\/reports\/inout\/?$/, ["intercarting.dailyLogs.view"]],
-    [/^\/intercartingdash\/reports\/issues\/?$/, ["intercarting.issues.view"]],
-    [/^\/tracking-input\/?$/, ["tracking.view", "tracking.add"]],
-    [/^\/(?:tracking|trip-details|vehicle-details|crane-vehicles|crane-tracking|project-movement)(?:\/|$)/, ["tracking.view"]],
-    [/^\/ownvehicledetaildash(?:\/|$)/, ["ownVehicle.view"]],
-    [/^\/assets\/?$/, ["ownVehicle.view"]],
+    [/^\/intercartingdash\/?$/, ["intercarting.dashboard.view"]],
+    [/^\/intercartingdash\/intercarting\/?$/, ["intercarting.movementEntry.view"]],
+    [/^\/intercartingdash\/intercarting\/vehicle-details\/?$/, ["intercarting.vehicleDetails.view"]],
+    [/^\/intercartingdash\/intercarting\/daily-logs\/?$/, ["intercarting.dailyLogs.view"]],
+    [/^\/intercartingdash\/intercarting\/monthly-logs\/?$/, ["intercarting.monthlyLogs.view"]],
+    [/^\/intercartingdash\/reports\/inout\/?$/, ["intercarting.inOutReports.view"]],
+    [/^\/intercartingdash\/reports\/issues\/?$/, ["intercarting.maintenanceReports.view"]],
+    [/^\/intercartingdash\/reports\/absent\/?$/, ["intercarting.absentReports.view"]],
+    [/^\/tracking\/?$/, ["tracking.dashboard.view"]],
+    [/^\/tracking-updates\/?$/, ["tracking.updates.view"]],
+    [/^\/tracking-input\/?$/, ["tracking.vehicleAllocation.view"]],
+    [/^\/trip-details(?:\/|$)/, ["tracking.tripDetails.view"]],
+    [/^\/vehicle-details(?:\/|$)/, ["tracking.vehicleDetails.view"]],
+    [/^\/project-movement(?:\/|$)/, ["tracking.projectMovement.view"]],
+    [/^\/line-movement(?:\/|$)/, ["tracking.lineMovement.view"]],
+    [/^\/crane-(?:vehicles|tracking)(?:\/|$)/, ["tracking.craneMovement.view"]],
+    [/^\/intercarting-movement(?:\/|$)/, ["tracking.intercartingMovement.view"]],
+    [/^\/ownvehicledetaildash\/?$/, ["ownVehicle.dashboard.view"]],
+    [/^\/ownvehicledetaildash\/ownvehicledetails\/?$/, ["ownVehicle.vehicleRegistration.view"]],
+    [/^\/assets\/?$/, ["ownVehicle.fleetAssets.view"]],
     [/^\/vehicle-documents(?:\/|$)/, ["vehicleDocuments.view"]],
     [/^\/vehicle-maintenance(?:\/|$)/, ["vehicleMaintenance.view"]],
     [/^\/driver-management(?:\/|$)/, ["driverManagement.view"]],
+    [/^\/inbound-outbound\/?$/, ["inboundOutbound.view"]],
+    [/^\/warehouse\/?$/, ["warehouse.view"]],
   ];
   return routes.find(([pattern]) => pattern.test(pathname))?.[1] || null;
 }
@@ -61,6 +95,41 @@ export const canEmployeeAccessPath = (employee, pathname) => {
   const required = employeeModuleForPath(pathname);
   return Boolean(required?.every(permission => Array.isArray(permission)
     ? permission.some(key => canEmployee(employee, key)) : canEmployee(employee, permission)));
+};
+export const canEmployeeNavigatePath = (employee, pathname) => {
+  if (!employee) return true;
+  if (pathname === "/human-resources") return hrGroups.some(group => group.pages.some(([path]) => canEmployeeAccessPath(employee, "/human-resources/" + path))) || canEmployee(employee, "humanResources.view");
+  if (pathname === "/trip-dashboard") return canEmployee(employee, "orderManagement.dashboard.view") || canEmployee(employee, "orderManagement.orders.view");
+  if (pathname === "/intercartingdash")
+    return ["intercarting.dashboard.view", "intercarting.movementEntry.view", "intercarting.vehicleDetails.view",
+      "intercarting.dailyLogs.view", "intercarting.monthlyLogs.view", "intercarting.orders.view",
+      "intercarting.inOutReports.view", "intercarting.maintenanceReports.view", "intercarting.absentReports.view"]
+      .some(key => canEmployee(employee, key));
+  if (pathname === "/intercartingdash/ic-accounts")
+    return ["icAccounts.view", "icAccounts.monthlyEntry.view", "icAccounts.payments.view",
+      "icAccounts.vendorOnboarding.view", "icAccounts.customerBilling.view", "icAccounts.vendorLedger.view",
+      "icAccounts.vehicleMaster.view", "icAccounts.history.view", "icAccounts.backupNotes.view"]
+      .some(key => canEmployee(employee, key));
+  if (pathname === "/ownvehicledetaildash")
+    return ["ownVehicle.dashboard.view", "ownVehicle.vehicleRegistration.view", "ownVehicle.fleetAssets.view",
+      "ownVehicle.reports.view"].some(key => canEmployee(employee, key));
+  if (pathname === "/tracking")
+    return ["tracking.dashboard.view", "tracking.updates.view", "tracking.vehicleDetails.view",
+      "tracking.vehicleAllocation.view", "tracking.tripDetails.view", "tracking.projectMovement.view",
+      "tracking.lineMovement.view", "tracking.craneMovement.view", "tracking.intercartingMovement.view",
+      "tracking.reports.view", "tracking.documents.view"].some(key => canEmployee(employee, key));
+  return canEmployeeAccessPath(employee, pathname);
+};
+export const trackingModuleForPath = (pathname) => {
+  if (/^\/tracking-updates\/?$/.test(pathname)) return "tracking.updates";
+  if (/^\/tracking-input\/?$/.test(pathname)) return "tracking.vehicleAllocation";
+  if (/^\/trip-details(?:\/|$)/.test(pathname)) return "tracking.tripDetails";
+  if (/^\/vehicle-details(?:\/|$)/.test(pathname)) return "tracking.vehicleDetails";
+  if (/^\/project-movement(?:\/|$)/.test(pathname)) return "tracking.projectMovement";
+  if (/^\/line-movement(?:\/|$)/.test(pathname)) return "tracking.lineMovement";
+  if (/^\/crane-(?:vehicles|tracking)(?:\/|$)/.test(pathname)) return "tracking.craneMovement";
+  if (/^\/intercarting-movement(?:\/|$)/.test(pathname)) return "tracking.intercartingMovement";
+  return "tracking.dashboard";
 };
 export function KeyAccountPermission({ permission, children, any = false }) {
   const employee = useContext(EmployeeAccessContext);

@@ -1,4 +1,5 @@
-import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { trackingDocumentFetch, trackingModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { EmployeeAccessContext, canEmployeeAction, canEmployeeAccessPath, trackingModuleForPath } from "../administration/administrationAccess";
 
 // Intercarting orders are managed in the Intercarting module.
 const isIntercartingOrder = (order) => {
@@ -27,9 +28,9 @@ const trackingApiFetch = (url, options = {}) => {
   }
   const headers = new Headers(options.headers);
   if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
-  return employeeModuleFetch("tracking", url, { ...options, headers });
+  return trackingModuleFetch(window.location.pathname, url, { ...options, headers });
 };
-import React, { useCallback, useMemo, useEffect, useState } from "react";
+import React, { useCallback, useContext, useMemo, useEffect, useState } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -473,7 +474,7 @@ const openTripDocument = async ({
     }
     const disposition = download ? "attachment" : "inline";
     const url = `${baseUrl.replace(/\/+$/, "")}/${encodeURIComponent(mongoId)}/allocated-vehicles/${encodeURIComponent(vehicleId)}/${type}/file?disposition=${disposition}`;
-    const response = await trackingApiFetch(url);
+    const response = await trackingDocumentFetch(url);
     const contentType = response.headers.get("content-type") || "";
     if (!response.ok) {
       let message = "";
@@ -532,6 +533,12 @@ const isCraneTrip = (trip) =>
 const StandardTripdetails = ({ movementOnly = false }) => {
   const routeParams = useParams();
   const routeLocation = useLocation();
+  const employee = useContext(EmployeeAccessContext);
+  const pageModule = trackingModuleForPath(window.location.pathname);
+  const canEdit = !employee || canEmployeeAction(employee, pageModule, "edit");
+  const canAllocate = !employee || canEmployeeAccessPath(employee, "/tracking-input");
+  const canUpload = !employee || canEmployeeAction(employee, "tracking.documents", "upload");
+  const canDownload = !employee || canEmployeeAction(employee, "tracking.documents", "download");
 
   const navigate = useNavigate();
   const [ewayToday, setEwayToday] = useState(getLocalYmd());
@@ -913,7 +920,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
       formData.append("document", file);
       formData.append("documentName", file.name);
     }
-    const response = await trackingApiFetch(
+    const response = await trackingDocumentFetch(
       `${API_URL}/${mongoId}/allocated-vehicles/${allocationId}/${type}`,
       {
         method: "PUT",
@@ -968,7 +975,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
       setMovementError("");
       setMovementSuccess("");
       const mongoId = movementTrip._id?.$oid || movementTrip._id;
-      const response = await trackingApiFetch(
+      const response = await trackingDocumentFetch(
         `${API_URL}/${mongoId}/allocated-vehicles/${vehicle.allocationId}/${type}`,
         {
           method: "PUT",
@@ -1005,6 +1012,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
   };
 
   const saveMovement = async () => {
+    if (!canEdit) return;
     if (!movementTrip || !movementForm || !movementVehicleId) return;
     const vehicle = getCurrentVehicles(movementTrip).find(
       (item) => (item.allocationId || item._id) === movementVehicleId,
@@ -1681,6 +1689,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                           <button
                             type="button"
                             className="trip-action-button allocate"
+                            disabled={!canAllocate}
                             onClick={() => handleAllocateTrip(trip)}
                             title="Allocate Vehicle"
                           >
@@ -1716,7 +1725,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                     Orders will appear here after they are placed and released
                     to Tracking.
                   </p>
-                  <button type="button" onClick={handleCreateTrip}>
+                  <button type="button" disabled={!canAllocate} onClick={handleCreateTrip}>
                     <Plus size={15} />
                     Tracking Input
                   </button>
@@ -2323,7 +2332,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                       }
                                       type="file"
                                       accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                      disabled={movementSaving}
+                                      disabled={movementSaving || !canUpload}
                                       onChange={(event) =>
                                         updateMovementField(
                                           "lrFile",
@@ -2336,7 +2345,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                     <button
                                       type="button"
                                       className="trip-document-view-button"
-                                      disabled={movementSaving}
+                                      disabled={movementSaving || !canUpload}
                                       onClick={() =>
                                         removeMovementFile("lr", true)
                                       }
@@ -2351,7 +2360,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                         color: "#b42318",
                                         borderColor: "#f1c9c5",
                                       }}
-                                      disabled={movementSaving}
+                                      disabled={movementSaving || !canUpload}
                                       onClick={() => removeMovementFile("lr")}
                                     >
                                       <X size={13} /> Remove File
@@ -2361,6 +2370,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                     <button
                                       type="button"
                                       className="trip-document-view-button"
+                                      disabled={!canDownload}
                                       onClick={() =>
                                         viewMovementDocument(vehicle, "lr")
                                       }
@@ -2473,7 +2483,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                       }
                                       type="file"
                                       accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                      disabled={movementSaving}
+                                      disabled={movementSaving || !canUpload}
                                       onChange={(event) =>
                                         updateMovementField(
                                           "ewayBillFile",
@@ -2486,7 +2496,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                     <button
                                       type="button"
                                       className="trip-document-view-button"
-                                      disabled={movementSaving}
+                                      disabled={movementSaving || !canUpload}
                                       onClick={() =>
                                         removeMovementFile("ewayBill", true)
                                       }
@@ -2501,7 +2511,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                         color: "#b42318",
                                         borderColor: "#f1c9c5",
                                       }}
-                                      disabled={movementSaving}
+                                      disabled={movementSaving || !canUpload}
                                       onClick={() =>
                                         removeMovementFile("ewayBill")
                                       }
@@ -2513,6 +2523,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                     <button
                                       type="button"
                                       className="trip-document-view-button"
+                                      disabled={!canDownload}
                                       onClick={() =>
                                         viewMovementDocument(
                                           vehicle,
@@ -2590,7 +2601,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                       }
                                       type="file"
                                       accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                      disabled={!unloadingCompleted}
+                                      disabled={!unloadingCompleted || !canUpload}
                                       onChange={(e) =>
                                         updateMovementField(
                                           "podFile",
@@ -2603,7 +2614,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                     <button
                                       type="button"
                                       className="trip-document-view-button"
-                                      disabled={movementSaving}
+                                      disabled={movementSaving || !canUpload}
                                       onClick={() =>
                                         removeMovementFile("pod", true)
                                       }
@@ -2618,7 +2629,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                         color: "#b42318",
                                         borderColor: "#f1c9c5",
                                       }}
-                                      disabled={movementSaving}
+                                      disabled={movementSaving || !canUpload}
                                       onClick={() => removeMovementFile("pod")}
                                     >
                                       <X size={13} /> Remove File
@@ -2628,6 +2639,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                                     <button
                                       type="button"
                                       className="trip-document-view-button"
+                                      disabled={!canDownload}
                                       onClick={() =>
                                         viewMovementDocument(vehicle, "pod")
                                       }
@@ -2738,7 +2750,7 @@ const StandardTripdetails = ({ movementOnly = false }) => {
                     type="button"
                     className="trip-movement-save"
                     onClick={saveMovement}
-                    disabled={movementSaving}
+                    disabled={movementSaving || !canEdit}
                   >
                     <Save size={15} />
                     {movementSaving ? "Saving..." : "Save Movement"}

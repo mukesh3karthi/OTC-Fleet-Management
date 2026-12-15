@@ -7,13 +7,14 @@ const vendors = require("../../controllers/vendorController");
 router.use(auth.auth);
 const permit = (modules, action = "view") => (req, res, next) => {
   const permissions = req.employeeAccess.effectivePermissions;
-  if (!permissions.includes("icAccounts.view") ||
-      !modules.some(module => permissions.includes(`icAccounts.${module}.${action}`)))
+  if (!modules.some(module => permissions.includes(`icAccounts.${module}.${action}`)))
     return res.status(403).json({ success: false, message: "IC Accounts permission required." });
   next();
 };
 router.get("/months", (req, res, next) => {
-  if (!req.employeeAccess.effectivePermissions.includes("icAccounts.view"))
+  if (!req.employeeAccess.effectivePermissions.includes("icAccounts.view") &&
+      !["monthlyEntry","payments","vendorOnboarding","customerBilling","vendorLedger","vehicleMaster","history","backupNotes"]
+        .some(module => req.employeeAccess.effectivePermissions.includes(`icAccounts.${module}.view`)))
     return res.status(403).json({ success: false, message: "IC Accounts View permission required." });
   next();
 }, c.months);

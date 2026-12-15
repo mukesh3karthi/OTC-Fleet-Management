@@ -7,7 +7,7 @@ import { createServer } from "vite";
 
 test("shared administrator hierarchy and employee route isolation", async () => {
   const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
-  const saved = { window: globalThis.window, localStorage: globalThis.localStorage, sessionStorage: globalThis.sessionStorage };
+  const saved = { fetch: globalThis.fetch, window: globalThis.window, localStorage: globalThis.localStorage, sessionStorage: globalThis.sessionStorage };
   try {
     globalThis.window = { innerWidth: 1200, location: { origin: "http://fixture.test" } };
     globalThis.localStorage = globalThis.sessionStorage = { getItem() { return null; }, removeItem() {} };
@@ -16,11 +16,17 @@ test("shared administrator hierarchy and employee route isolation", async () => 
     const { default: Layout } = await server.ssrLoadModule("/src/administration/EmployeeSession.jsx");
     const { default: Toast } = await server.ssrLoadModule("/src/icaccounts/ICAccountsToast.jsx");
     const employee = { id: "fixture", roleStatus: "Active", mustChangePassword: false, effectivePermissions: [
-      "dashboard.view", "intercarting.view", "intercarting.dailyLogs.view", "intercarting.issues.view",
-      "icAccounts.view", "icAccounts.monthlyEntry.view", "orderManagement.view", "orderManagement.orders.view",
-      "trafficManagement.view", "managementApproval.view", "tracking.view", "ownVehicle.view",
-      "vehicleDocuments.view", "vehicleMaintenance.view", "driverManagement.view", "humanResources.view",
-      "humanResources.employeeManagement.view", "accessManagement.view", "accessManagement.employees.view", "accessManagement.roles.view",
+      "dashboard.view", "intercarting.dashboard.view", "intercarting.movementEntry.view",
+      "intercarting.vehicleDetails.view", "intercarting.dailyLogs.view", "intercarting.monthlyLogs.view",
+      "intercarting.maintenanceReports.view", "intercarting.absentReports.view",
+      "icAccounts.view", "icAccounts.monthlyEntry.view", "orderManagement.dashboard.view", "orderManagement.orders.view",
+      "trafficManagement.view", "managementApproval.view", "tracking.dashboard.view", "tracking.updates.view",
+      "tracking.vehicleAllocation.view", "tracking.vehicleDetails.view", "tracking.tripDetails.view",
+      "tracking.projectMovement.view", "tracking.lineMovement.view", "tracking.craneMovement.view",
+      "tracking.intercartingMovement.view", "ownVehicle.dashboard.view", "ownVehicle.vehicleRegistration.view",
+      "ownVehicle.fleetAssets.view", "vehicleDocuments.view", "vehicleMaintenance.view", "driverManagement.view",
+      "humanResources.view", "humanResources.dashboard.view", "humanResources.employeeManagement.view",
+      "accessManagement.view", "accessManagement.employees.view",
     ] };
     const render = (node, identity, path) => renderToString(React.createElement(MemoryRouter, { initialEntries: [path] },
       React.createElement(access.AdministrationContext.Provider, { value: { permissions: { humanResources: true, accessManagement: true } } },
@@ -43,7 +49,7 @@ test("shared administrator hierarchy and employee route isolation", async () => 
     const empty = { ...employee, effectivePermissions: [] };
     const emptyHtml = sidebar(empty);
     for (const heading of ["Operations", "Live", "Administration"]) assert.ok(!emptyHtml.includes(">" + heading + "<"));
-    const parent = { ...employee, effectivePermissions: ["intercarting.view", "icAccounts.view", "accessManagement.view", "humanResources.view"] };
+    const parent = { ...employee, effectivePermissions: ["intercarting.dashboard.view", "icAccounts.view", "accessManagement.view", "humanResources.view"] };
     for (const path of ["/intercartingdash/intercarting/daily-logs", "/intercartingdash/reports/issues", "/intercartingdash/ic-accounts/payments", "/access-management/employee-login", "/human-resources/daily-attendance"])
       assert.equal(access.canEmployeeAccessPath(parent, path), false, path);
     const accountsOnly = { ...employee, effectivePermissions: ["icAccounts.view"] };
@@ -76,5 +82,41 @@ test("shared administrator hierarchy and employee route isolation", async () => 
     assert.equal((await accountApi.getAccountsData("/months")).data.owner, "second");
     assert.equal(requests, 2);
     sessionApi.clearEmployeeRequests();
+    for (const [permission, path, sibling] of [
+      ["intercarting.dailyLogs.view", "/intercartingdash/intercarting/daily-logs", "/intercartingdash/intercarting/monthly-logs"],
+      ["intercarting.monthlyLogs.view", "/intercartingdash/intercarting/monthly-logs", "/intercartingdash/intercarting/daily-logs"],
+      ["intercarting.absentReports.view", "/intercartingdash/reports/absent", "/intercartingdash/reports/issues"],
+      ["intercarting.maintenanceReports.view", "/intercartingdash/reports/issues", "/intercartingdash/reports/absent"],
+      ["tracking.updates.view", "/tracking-updates", "/tracking"],
+      ["tracking.vehicleAllocation.view", "/tracking-input", "/tracking-updates"],
+      ["humanResources.dailyAttendance.view", "/human-resources/daily-attendance", "/human-resources/monthly-attendance"],
+    ]) {
+      const identity = { ...employee, effectivePermissions: [permission] };
+      assert.equal(access.canEmployeeAccessPath(identity, path), true, path);
+      assert.equal(access.canEmployeeAccessPath(identity, sibling), false, sibling);
+      const html = sidebar(identity, path);
+      assert.ok(!html.includes(`href="${sibling}"`), sibling);
+    }
+    const modules = [];
+    sessionApi.setVerifiedEmployee(employee);
+    globalThis.fetch = async (_url, options) => {
+      const module = new Headers(options.headers).get("X-Employee-Module");
+      modules.push(module);
+      return new Response(JSON.stringify({ module }), { status: 200 });
+    };
+    const [dailyResponse, monthlyResponse] = await Promise.all([
+      sessionApi.employeeModuleFetch("intercarting.dailyLogs", "http://fixture.test/vehicles"),
+      sessionApi.employeeModuleFetch("intercarting.monthlyLogs", "http://fixture.test/vehicles"),
+    ]);
+    assert.equal((await dailyResponse.json()).module, "intercarting.dailyLogs");
+    assert.equal((await monthlyResponse.json()).module, "intercarting.monthlyLogs");
+    assert.deepEqual(modules, ["intercarting.dailyLogs", "intercarting.monthlyLogs"]);
+    // Rendering these entry components catches missing hooks and out-of-scope permissions.
+    globalThis.window.location.pathname = "/tracking-updates";
+    const { default: Tripdetails } = await server.ssrLoadModule("/src/Tracking/Tripdetails.jsx");
+    assert.doesNotThrow(() => render(React.createElement(Tripdetails), employee, "/tracking-updates"));
+    globalThis.window.location.pathname = "/crane-vehicles/trip/movement/allocation";
+    const { CraneJourneyPopup } = await server.ssrLoadModule("/src/Tracking/CraneVehicles.jsx");
+    assert.doesNotThrow(() => render(React.createElement(CraneJourneyPopup), employee, "/crane-vehicles/trip/movement/allocation"));
   } finally { Object.assign(globalThis, saved); await server.close(); }
 });

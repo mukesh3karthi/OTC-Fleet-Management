@@ -38,6 +38,7 @@ const API_OPTIONS = {
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
+    "X-Employee-Module": "intercarting.vehicleDetails",
   },
 };
 
@@ -530,7 +531,7 @@ const localDateKey = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 };
 
-const VehicleDailyReport = ({ onBack, onChangeMode, canExport = true }) => {
+const VehicleDailyReport = ({ onBack, onChangeMode, canExport = true, reportKind = "maintenance", canViewInOut = true, canViewMaintenance = true, canViewAbsent = true }) => {
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -542,12 +543,22 @@ const VehicleDailyReport = ({ onBack, onChangeMode, canExport = true }) => {
   const [to, setTo] = useState("");
   const refresh = async () => {
     setBusy(true); setError("");
-    try { const { data } = await axios.get(`${API_URL}/issues`, API_OPTIONS); setRows(data.issues || []); }
+    try {
+      const report = reportKind === "absent" ? "absent" : "maintenance";
+      const { data } = await axios.get(`${API_URL}/issues?report=${report}`, {
+        ...API_OPTIONS,
+        headers: {
+          ...API_OPTIONS.headers,
+          "X-Employee-Module": `intercarting.${reportKind === "absent" ? "absentReports" : "maintenanceReports"}`,
+        },
+      });
+      setRows(data.issues || []);
+    }
     catch (e) { setError(e.response?.data?.message || "Unable to load report."); }
     finally { setBusy(false); }
   };
-  useEffect(() => { refresh(); }, []);
-  const filtered = rows.filter(r => (!type || r.type === type) && (!status || r.status === status) && (!site || r.site === site) && (!from || r.date >= from) && (!to || r.date <= to) && [r.vehicleNumber, r.transporter, r.observation, r.remarks].some(x => String(x || "").toLowerCase().includes(query.toLowerCase())));
+  useEffect(() => { refresh(); }, [reportKind]);
+  const filtered = rows.filter(r => (reportKind === "absent" ? r.type === "Absent" : r.type !== "Absent") && (!type || r.type === type) && (!status || r.status === status) && (!site || r.site === site) && (!from || r.date >= from) && (!to || r.date <= to) && [r.vehicleNumber, r.transporter, r.observation, r.remarks].some(x => String(x || "").toLowerCase().includes(query.toLowerCase())));
   const headers = ["Sl No", "Open Date", "Site", "Veh No", "Transporter", "Issue Type", "Open Remarks", "Status", "Close Date", "Close Remarks"];
   const formatIssueDate = (value) => {
     if (!value || value === "-") return "-";
@@ -561,8 +572,8 @@ const VehicleDailyReport = ({ onBack, onChangeMode, canExport = true }) => {
     const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "Intercarting-Issue-Report.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return <main className="vehicle-page inout-page vehicle-daily-report issue-register">
-    <div className="vehicle-breadcrumb">Fleet Management / Intercarting / Absent &amp; Maintenance</div>
-    <header className="vehicle-header inout-page-header"><div className="vehicle-title-section"><button className="vehicle-back-button" onClick={onBack}><ArrowLeft size={20} /></button><div><h1>Absent &amp; Maintenance Report</h1><p className="vehicle-header-subtitle">Intercarting vehicle issue register</p></div></div><div className="vehicle-header-actions"><select value="issues" onChange={e => onChangeMode(e.target.value)}><option value="issues">Absent &amp; Maintenance</option><option value="inout">In &amp; Out</option></select><button className="inout-refresh-btn" onClick={refresh} disabled={busy}>Refresh</button>{canExport && <button className="register-btn" onClick={download}>Download CSV</button>}</div></header>
+    <div className="vehicle-breadcrumb">Fleet Management / Intercarting / {reportKind === "absent" ? "Absent" : "Maintenance"} Reports</div>
+    <header className="vehicle-header inout-page-header"><div className="vehicle-title-section"><button className="vehicle-back-button" onClick={onBack}><ArrowLeft size={20} /></button><div><h1>{reportKind === "absent" ? "Absent" : "Maintenance"} Report</h1><p className="vehicle-header-subtitle">Intercarting vehicle issue register</p></div></div><div className="vehicle-header-actions"><select value={reportKind === "absent" ? "absent" : "issues"} onChange={e => onChangeMode(e.target.value)}>{canViewMaintenance && <option value="issues">Maintenance</option>}{canViewAbsent && <option value="absent">Absent</option>}{canViewInOut && <option value="inout">In &amp; Out</option>}</select><button className="inout-refresh-btn" onClick={refresh} disabled={busy}>Refresh</button>{canExport && <button className="register-btn" onClick={download}>Download CSV</button>}</div></header>
     <div className="issue-filters"><label>From<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label><label>To<input type="date" value={to} onChange={e => setTo(e.target.value)} /></label><label>Site<select value={site} onChange={e => setSite(e.target.value)}><option value="">All sites</option>{[...new Set(rows.map(r => r.site).filter(Boolean))].sort().map(s => <option key={s}>{s}</option>)}</select></label><label>Issue<select value={type} onChange={e => setType(e.target.value)}><option value="">All types</option><option>Absent</option><option>Maintenance</option></select></label><label>Status<select value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option>Open</option><option>Closed</option></select></label><label>Search<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Vehicle, transporter, remarks" /></label></div>
     {error && <div className="vehicle-page-error">{error}</div>}
     <div className="issue-sheet"><table><thead><tr><th colSpan={10} className="issue-sheet-title">Intercarting Vehicle Breakdown &amp; Absent Reports</th></tr><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{busy ? <tr><td colSpan={10}>Loading...</td></tr> : !filtered.length ? <tr><td colSpan={10}>No records found</td></tr> : filtered.map((r, i) => <tr key={`${r.vehicleId}-${r.key}`}>{values(r, i).map((v, k) => <td key={k} className={k === 7 ? (r.status === "Closed" ? "issue-closed" : "issue-open") : ""}>{v ?? "-"}</td>)}</tr>)}</tbody></table></div><div className="issue-footer">Showing {filtered.length} of {rows.length} records</div>
@@ -573,22 +584,27 @@ const VehicleDailyReport = ({ onBack, onChangeMode, canExport = true }) => {
 const Vehicledetails = () => {
   const employee = useContext(EmployeeAccessContext);
   const canAddVehicle =
-    !employee || canEmployeeAction(employee, "intercarting", "add");
+    !employee || canEmployeeAction(employee, "intercarting.vehicleDetails", "add");
   const canEditVehicle =
-    !employee || canEmployeeAction(employee, "intercarting", "edit");
+    !employee || canEmployeeAction(employee, "intercarting.vehicleDetails", "edit");
   const canDeleteVehicle =
-    !employee || canEmployeeAction(employee, "intercarting", "delete");
+    !employee || canEmployeeAction(employee, "intercarting.vehicleDetails", "delete");
   const canReleaseVehicle =
-    !employee || canEmployeeAction(employee, "intercarting", "release");
+    !employee || canEmployeeAction(employee, "intercarting.vehicleDetails", "release");
   const canViewDailyLogs =
     !employee ||
     canEmployeeAction(employee, "intercarting.dailyLogs", "view");
   const canViewIssueReports =
     !employee ||
-    canEmployeeAction(employee, "intercarting.issues", "view");
+    canEmployeeAction(employee, "intercarting.maintenanceReports", "view") ||
+    canEmployeeAction(employee, "intercarting.absentReports", "view");
+  const canViewInOutReports = !employee || canEmployeeAction(employee, "intercarting.inOutReports", "view");
+  const canViewMaintenanceReports = !employee || canEmployeeAction(employee, "intercarting.maintenanceReports", "view");
+  const canViewAbsentReports = !employee || canEmployeeAction(employee, "intercarting.absentReports", "view");
   const canExportIssueReports =
     !employee ||
-    canEmployeeAction(employee, "intercarting.issues", "export");
+    canEmployeeAction(employee, "intercarting.maintenanceReports", "export") ||
+    canEmployeeAction(employee, "intercarting.absentReports", "export");
   const navigate = useNavigate();
 
   const [vehicles, setVehicles] = useState([]);
@@ -1048,7 +1064,7 @@ const Vehicledetails = () => {
   );
 
   if (reportMode) {
-    return <VehicleDailyReport key={reportMode} mode={reportMode} vehicles={vehicles} loading={loading} error={pageError} refresh={fetchVehicles} onBack={() => setReportMode("")} onChangeMode={openReport} canExport={canExportIssueReports} />;
+    return <VehicleDailyReport key={reportMode} mode={reportMode} vehicles={vehicles} loading={loading} error={pageError} refresh={fetchVehicles} onBack={() => setReportMode("")} onChangeMode={openReport} canExport={!employee || canEmployeeAction(employee, `intercarting.${reportMode === "absent" ? "absentReports" : "maintenanceReports"}`, "export")} reportKind={reportMode === "absent" ? "absent" : "maintenance"} canViewInOut={canViewInOutReports} canViewMaintenance={canViewMaintenanceReports} canViewAbsent={canViewAbsentReports} />;
   }
   if (showInOutPage) {
     return (
@@ -1076,7 +1092,7 @@ const Vehicledetails = () => {
           </div>
 
           <div className="vehicle-header-actions">
-            <select className="daily-report-select" aria-label="Report type" value="inout" onChange={e => openReport(e.target.value)}><option value="inout">In &amp; Out</option><option value="issues">Absent &amp; Maintenance</option></select>
+            <select className="daily-report-select" aria-label="Report type" value="inout" onChange={e => openReport(e.target.value)}>{canViewInOutReports && <option value="inout">In &amp; Out</option>}{canViewMaintenanceReports && <option value="issues">Maintenance</option>}{canViewAbsentReports && <option value="absent">Absent</option>}</select>
             <label className="vehicle-search-box">
               <Search size={18} />
               <input
@@ -1244,8 +1260,9 @@ const Vehicledetails = () => {
             <LogOut size={17} />
             <select aria-label="Open vehicle report" value="" onChange={e => openReport(e.target.value)}>
               <option value="" disabled hidden>Reports</option>
-              <option value="inout">In &amp; Out</option>
-              <option value="issues">Absent &amp; Maintenance</option>
+              {canViewInOutReports && <option value="inout">In &amp; Out</option>}
+              {canViewMaintenanceReports && <option value="issues">Maintenance</option>}
+              {canViewAbsentReports && <option value="absent">Absent</option>}
             </select>
             <ChevronDown size={14} />
           </label>
@@ -1482,13 +1499,14 @@ export default Vehicledetails;
 export const IntercartingReports = () => {
   const navigate = useNavigate();
   const { reportType: mode } = useParams();
+  const employee = useContext(EmployeeAccessContext);
   const [vehicles, setVehicles] = useState([]);
   const [inOutSearch, setInOutSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const onBack = () => navigate("/intercartingdash");
   const openReport = (nextMode) => {
-    if (["inout", "issues"].includes(nextMode)) {
+    if (["inout", "issues", "absent"].includes(nextMode)) {
       setInOutSearch("");
       navigate(`/intercartingdash/reports/${nextMode}`);
     }
@@ -1498,7 +1516,7 @@ export const IntercartingReports = () => {
       setLoading(true);
       setPageError("");
 
-      const response = await axios.get(API_URL, API_OPTIONS);
+      const response = await axios.get(API_URL, { ...API_OPTIONS, headers: { "X-Employee-Module": "intercarting.inOutReports" } });
 
       const vehicleList = Array.isArray(response.data?.vehicles)
         ? response.data.vehicles
@@ -1577,8 +1595,9 @@ export const IntercartingReports = () => {
     );
   }, [vehicles, inOutSearch]);
 
-  if (mode === "issues") {
-    return <VehicleDailyReport onBack={onBack} onChangeMode={openReport} />;
+  if (mode === "issues" || mode === "absent") {
+    const canExport = !employee || canEmployeeAction(employee, `intercarting.${mode === "absent" ? "absentReports" : "maintenanceReports"}`, "export");
+    return <VehicleDailyReport key={mode} onBack={onBack} onChangeMode={openReport} canExport={canExport} reportKind={mode === "absent" ? "absent" : "maintenance"} canViewInOut={!employee || canEmployeeAction(employee, "intercarting.inOutReports", "view")} canViewMaintenance={!employee || canEmployeeAction(employee, "intercarting.maintenanceReports", "view")} canViewAbsent={!employee || canEmployeeAction(employee, "intercarting.absentReports", "view")} />;
   }
   if (mode === "inout") {
     return (
@@ -1606,7 +1625,7 @@ export const IntercartingReports = () => {
           </div>
 
           <div className="vehicle-header-actions">
-            <select className="daily-report-select" aria-label="Report type" value="inout" onChange={e => openReport(e.target.value)}><option value="inout">In &amp; Out</option><option value="issues">Absent &amp; Maintenance</option></select>
+            <select className="daily-report-select" aria-label="Report type" value="inout" onChange={e => openReport(e.target.value)}>{!employee || canEmployeeAction(employee, "intercarting.inOutReports", "view") ? <option value="inout">In &amp; Out</option> : null}{!employee || canEmployeeAction(employee, "intercarting.maintenanceReports", "view") ? <option value="issues">Maintenance</option> : null}{!employee || canEmployeeAction(employee, "intercarting.absentReports", "view") ? <option value="absent">Absent</option> : null}</select>
             <label className="vehicle-search-box">
               <Search size={18} />
               <input

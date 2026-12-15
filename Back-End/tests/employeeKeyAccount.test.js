@@ -144,7 +144,7 @@ if (require.main === module) {
       assert.equal((await call("/api/triporders", "GET", null, { Authorization: "Bearer " + oldToken })).status, 403);
     });
     await t.test("Add permission permits creation across designations; no-role employees are denied", async () => {
-      const a = await login(employee); cookieA = cookie; assert.equal(a.data.employee.roleStatus, "Active"); assert.deepEqual(a.data.employee.effectivePermissions, [...permissions].sort()); assert.equal(a.data.token, undefined);
+      const a = await login(employee); cookieA = cookie; assert.equal(a.data.employee.roleStatus, "Active"); assert.deepEqual(a.data.employee.effectivePermissions, require("../models/administration/Role").validatePermissions(permissions, { legacy: true })); assert.equal(a.data.token, undefined);
       const createdA = await call(endpoint, "POST", { ...payload, createdBy: employeeB._id, createdByModel: "KeyAccountUser", assignedKam: "forged" }); assert.equal(createdA.status, 201, JSON.stringify(createdA.data)); ownId = createdA.data.data._id;
       assert.equal(createdA.data.data.createdBy, String(employee._id)); assert.equal(createdA.data.data.createdByModel, "Employee"); assert.equal(createdA.data.data.assignedKam, employee.employeeName);
       const restricted = await login(employeeB); assert.deepEqual(restricted.data.employee.effectivePermissions, []); assert.equal((await call(endpoint)).status, 403); employeeB.assignedRole = employee.assignedRole; await login(employeeB); cookieB = cookie;

@@ -1,15 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft, Search, RefreshCw, Truck, Navigation, X, Save, Plus, Route, FileText, Upload, Eye } from "lucide-react";
 import "./cranevehicles.css";
-import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { trackingDocumentFetch, trackingModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { EmployeeAccessContext, canEmployeeAction, trackingModuleForPath } from "../administration/administrationAccess";
 
 const BASE = (
   import.meta.env.VITE_API_URL ||
   import.meta.env.VITE_API_BASE_URL ||
   "http://localhost:5000"
 ).replace(/\/+$/, "");
-const fetch = (url, options) => employeeModuleFetch("tracking", url, options);
+const fetch = (url, options) => trackingModuleFetch(window.location.pathname, url, options);
 const text = (value) =>
   value === undefined || value === null || value === "" ? "—" : String(value);
 const items = (value) => (Array.isArray(value) ? value : []);
@@ -555,6 +556,13 @@ const cjstatuses = [
 ];
 
 const CraneJourneyPopup = () => {
+  const employee = useContext(EmployeeAccessContext);
+  const pageModule = trackingModuleForPath(window.location.pathname);
+  const canAdd = !employee || canEmployeeAction(employee, pageModule, "add");
+  const canEdit = !employee || canEmployeeAction(employee, pageModule, "edit");
+  const canUpload = !employee || canEmployeeAction(employee, "tracking.documents", "upload");
+  const canDownload = !employee || canEmployeeAction(employee, "tracking.documents", "download");
+
   const { id, allocationId } = useParams();
   const navigate = useNavigate();
   const [trip, setTrip] = useState(null);
@@ -704,6 +712,7 @@ const CraneJourneyPopup = () => {
   };
   const save = async (event) => {
     event.preventDefault();
+    if (selectedId ? !canEdit : !canAdd) return;
     if (!form || !vehicle || locked) return;
     if (
       !form.origin.trim() ||
@@ -815,7 +824,7 @@ const CraneJourneyPopup = () => {
         upload.append("document", pendingFiles[field]);
         upload.append("uploadedBy", form.updatedBy);
         upload.append("revision", String(updatedJourney.revision));
-        const uploaded = await fetch(
+        const uploaded = await trackingDocumentFetch(
           `${cjBASE}/api/triporders/${encodeURIComponent(updatedOrder._id)}/allocated-vehicles/${encodeURIComponent(vehicle.allocationId)}/crane-trips/${encodeURIComponent(saved.journeyId)}/${type}`,
           { method: "PUT", headers: headers(), body: upload },
         );
@@ -844,7 +853,7 @@ const CraneJourneyPopup = () => {
     let preview = window.open("", "_blank");
     try {
       if (!current?.[type]?.fileName) throw new Error("Save a document first.");
-      const response = await fetch(
+      const response = await trackingDocumentFetch(
         `${cjBASE}/api/triporders/${encodeURIComponent(trip._id)}/allocated-vehicles/${encodeURIComponent(vehicle.allocationId)}/crane-trips/${encodeURIComponent(current.journeyId)}/${type}/file`,
         { headers: headers() },
       );
@@ -867,9 +876,9 @@ const CraneJourneyPopup = () => {
   const documentUpload = (type, field, label) => (
     <div className="trip-pod-upload-row">
       <div className="trip-pod-file-info"><span className="trip-pod-file-icon"><FileText size={16} /></span><div><small>{label} FILE</small><strong>{form[field]?.name || current?.[type]?.fileName || "No file selected"}</strong></div></div>
-      <div className="trip-pod-actions"><label className={`trip-document-upload-button ${locked ? "disabled" : ""}`}><Upload size={13} />{current?.[type]?.fileName ? "Replace" : "Upload"}<input key={`${selectedId}-${field}-${form[field] ? "chosen" : "empty"}`} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" disabled={locked} onChange={event => setField(field, event.target.files?.[0] || null)} /></label>
+      <div className="trip-pod-actions"><label className={`trip-document-upload-button ${locked || !canUpload ? "disabled" : ""}`}><Upload size={13} />{current?.[type]?.fileName ? "Replace" : "Upload"}<input key={`${selectedId}-${field}-${form[field] ? "chosen" : "empty"}`} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" disabled={locked || !canUpload} onChange={event => setField(field, event.target.files?.[0] || null)} /></label>
       {form[field] && <button type="button" className="trip-document-view-button" disabled={locked} onClick={() => setField(field, null)}>Clear selected</button>}
-      {current?.[type]?.fileName && <button type="button" className="trip-document-view-button" onClick={() => viewPod(type)}><Eye size={13} />View</button>}</div>
+      {current?.[type]?.fileName && <button type="button" className="trip-document-view-button" disabled={!canDownload} onClick={() => viewPod(type)}><Eye size={13} />View</button>}</div>
     </div>
   );
   const input = (name, label, type = "text") => (
@@ -971,7 +980,7 @@ const CraneJourneyPopup = () => {
                   <button
                     type="button"
                     className="trip-movement-vehicle-tab"
-                    disabled={locked}
+                    disabled={locked || !canAdd}
                     onClick={addTrip}
                   >
                     <Plus size={16} />
@@ -1372,7 +1381,7 @@ const CraneJourneyPopup = () => {
               <button
                 type="submit"
                 className="trip-movement-save"
-                disabled={locked || loading || !vehicle}
+                disabled={locked || loading || !vehicle || (selectedId ? !canEdit : !canAdd)}
               >
                 <Save size={15} />
                 {saving ? "Saving..." : "Save Movement"}

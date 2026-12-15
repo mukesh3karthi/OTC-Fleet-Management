@@ -146,10 +146,11 @@ test("individual permission saves replace legacy access explicitly and preserve 
   assert.equal(saved.body.version, 0);
   assert.deepEqual(saved.body.permissions, ["dashboard.view"]);
   assert.deepEqual(history[0].previousPermissions, [
+    "dashboard.employeeConnect.view",
     "dashboard.view",
     "icAccounts.view",
   ]);
-  assert.deepEqual(history[0].removedPermissions, ["icAccounts.view"]);
+  assert.deepEqual(history[0].removedPermissions, ["dashboard.employeeConnect.view", "icAccounts.view"]);
 
   const empty = await invoke(controller.save, {
     params: { id: String(employeeId) },
@@ -208,5 +209,20 @@ test("copy preview is read-only and confirmation replaces one employee at a time
   assert.deepEqual(copied.body.permissions, []);
   assert.deepEqual(configurations.get(String(destinationId)).permissions, []);
   assert.equal(history.length, 3);
-  assert.deepEqual(history[2].previousPermissions, ["dashboard.view"]);
+  assert.deepEqual(history[2].previousPermissions, ["dashboard.employeeConnect.view", "dashboard.view"]);
+});
+
+test("saving daily-only access never grants monthly logs and marks the explicit permission format", async () => {
+  const result = await invoke(controller.save, {
+    params: { id: String(employeeId) },
+    body: { permissions: ["intercarting.dailyLogs.view"], version: 1, legacyVersion: 4 },
+    user: { username: "verified-admin" },
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.permissions, ["intercarting.dailyLogs.view"]);
+  assert.equal(configurations.get(String(employeeId)).permissionVersion, 2);
+  const access = await require("../controllers/administration/employeeAuthController").resolveEmployeeAccess(
+    employees[0], credentials[0], configurations.get(String(employeeId)),
+  );
+  assert.deepEqual(access.effectivePermissions, ["intercarting.dailyLogs.view"]);
 });

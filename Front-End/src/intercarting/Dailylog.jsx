@@ -38,6 +38,7 @@ const API_URL = `${API_BASE_URL}/api/intercarting`;
 const API_OPTIONS = {
   timeout: 60000,
   withCredentials: true,
+  headers: { "X-Employee-Module": "intercarting.dailyLogs" },
 };
 const getCurrentDate = () => {
   const today = new Date();
@@ -619,8 +620,13 @@ const Dailylog = () => {
   const canExportLogs =
     !employee ||
     canEmployeeAction(employee, "intercarting.dailyLogs", "export");
-  const canViewIssues =
-    !employee || canEmployeeAction(employee, "intercarting.issues", "view");
+  const canViewMaintenanceReports =
+    !employee ||
+    canEmployeeAction(employee, "intercarting.maintenanceReports", "view");
+  const canViewAbsentReports =
+    !employee ||
+    canEmployeeAction(employee, "intercarting.absentReports", "view");
+  const canViewIssues = canViewMaintenanceReports || canViewAbsentReports;
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [issueHistory, setIssueHistory] = useState([]);
@@ -1324,21 +1330,34 @@ const Dailylog = () => {
   const issueRequest = useRef(null);
   const fetchIssues = useCallback(() => {
     if (issueRequest.current) return issueRequest.current;
-    const request = axios
-      .get(`${API_URL}/issues`, API_OPTIONS)
-      .then(({ data }) => {
-        if (!Array.isArray(data?.issues))
-          throw new Error("Invalid issue history");
-        issueCache.current = data.issues;
-        setIssueHistory(data.issues);
+    const reports = [
+      ["maintenance", canViewMaintenanceReports],
+      ["absent", canViewAbsentReports],
+    ].filter(([, allowed]) => allowed);
+    const request = Promise.all(reports.map(([report]) =>
+      axios.get(`${API_URL}/issues?report=${report}`, {
+        ...API_OPTIONS,
+        headers: {
+          ...API_OPTIONS.headers,
+          "X-Employee-Module": `intercarting.${report === "absent" ? "absentReports" : "maintenanceReports"}`,
+        },
+      }).then(({ data }) => {
+        if (!Array.isArray(data?.issues)) throw new Error("Invalid issue history");
         return data.issues;
+      }),
+    ))
+      .then((groups) => {
+        const issues = groups.flat();
+        issueCache.current = issues;
+        setIssueHistory(issues);
+        return issues;
       })
       .finally(() => {
         if (issueRequest.current === request) issueRequest.current = null;
       });
     issueRequest.current = request;
     return request;
-  }, []);
+  }, [canViewMaintenanceReports, canViewAbsentReports]);
   useEffect(() => {
     fetchIssues().catch(() => {});
   }, [fetchIssues]);
@@ -1932,7 +1951,7 @@ const Dailylog = () => {
             <i className="status-dot active-dot" />
             Active: <strong>{activeVehicles}</strong>
           </span>
-          {canViewIssues && (
+          {canViewMaintenanceReports && (
             <button
               type="button"
               className="daily-absent-trigger daily-maintenance-trigger"
@@ -1947,7 +1966,7 @@ const Dailylog = () => {
             <i className="status-dot induction-dot" />
             Under Induction: <strong>{inductionVehicles}</strong>
           </span>
-          {canViewIssues && (
+          {canViewAbsentReports && (
             <button
               type="button"
               className="daily-absent-trigger"

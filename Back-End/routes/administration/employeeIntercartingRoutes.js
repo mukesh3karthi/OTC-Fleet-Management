@@ -5,10 +5,10 @@ const Vehicle = require("../../models/Intercarting");
 const employeeAuth = require("../../controllers/administration/employeeAuthController");
 
 router.get("/vehicles", employeeAuth.auth, async (req, res, next) => {
-  if (!req.employeeAccess.effectivePermissions.includes("intercarting.view"))
+  if (!req.employeeAccess.effectivePermissions.includes("intercarting.dashboard.view"))
     return res.status(403).json({
       success: false,
-      message: "Intercarting View permission required.",
+      message: "Intercarting Dashboard View permission required.",
     });
 
   try {

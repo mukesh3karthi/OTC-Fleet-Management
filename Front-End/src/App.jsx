@@ -169,6 +169,20 @@ function App() {
               <Route index element={<Tracking />} />
             </Route>
 
+            <Route
+              path="/tracking-updates"
+              element={<EmployeeAwareLayout />}
+            >
+              <Route
+                index
+                element={
+                  <Trackingprotected>
+                    <Tripdetails />
+                  </Trackingprotected>
+                }
+              />
+            </Route>
+
             {/* PROJECT MOVEMENT */}
             {/* Main login protection only */}
             <Route
@@ -178,6 +192,20 @@ function App() {
               }
             >
               <Route index element={<ProjectMovement />} />
+            </Route>
+
+            <Route
+              path="/line-movement/:id"
+              element={<EmployeeAwareLayout />}
+            >
+              <Route index element={<VehicleDetails />} />
+            </Route>
+
+            <Route
+              path="/intercarting-movement/:id"
+              element={<EmployeeAwareLayout />}
+            >
+              <Route index element={<VehicleDetails />} />
             </Route>
 
             {/* Read-only Crane tracking list; retain existing Crane operations route. */}
@@ -274,11 +302,7 @@ function App() {
             {/* INBOUND AND OUTBOUND */}
             <Route
               path="/inbound-outbound"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
+              element={<EmployeeAwareLayout />}
             >
               <Route index element={<InAndOutBound />} />
             </Route>
@@ -296,11 +320,7 @@ function App() {
             {/* WAREHOUSE */}
             <Route
               path="/warehouse"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
+              element={<EmployeeAwareLayout />}
             >
               <Route index element={<Warehouse />} />
             </Route>

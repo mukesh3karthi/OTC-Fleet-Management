@@ -162,13 +162,13 @@ async function resolveEmployeeAccess(employee, credential, directConfig, session
   let permissions = [];
   if (config) {
     try {
-      permissions = validatePermissions(config.permissions);
+      permissions = validatePermissions(config.permissions, { legacy: config.permissionVersion !== 2 });
     } catch {
       /* Invalid direct configurations fail closed without role fallback. */
     }
   } else if (role?.status === "Active") {
     try {
-      permissions = validatePermissions(role.permissions);
+      permissions = validatePermissions(role.permissions, { legacy: true });
     } catch {
       /* Invalid legacy records fail closed. */
     }

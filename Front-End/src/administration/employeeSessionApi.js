@@ -1,5 +1,5 @@
 import { hasActiveMainSession } from "../Protectedroute/MainloginProtectedRoute";
-import { canEmployee } from "./administrationAccess";
+import { canEmployee, trackingModuleForPath } from "./administrationAccess";
 // In-flight deduplication only. No persisted identity, permission or order cache.
 const origin = import.meta.env.PROD
   ? ""
@@ -49,7 +49,7 @@ export function getVerifiedEmployee() {
 export async function employeeFetch(url, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   const scope = identityEpoch;
-  const key = `${generation}:${method}:${url}`;
+  const key = `${generation}:${method}:${new Headers(options.headers).get("X-Employee-Module") || ""}:${url}`;
   const share = method === "GET" || url === employeeApiBase + "/activity";
   let promise = share ? pending.get(key) : null;
   if (!promise) {
@@ -102,6 +102,15 @@ export function employeeModuleFetch(module, url, options = {}) {
   const headers = new Headers(options.headers);
   headers.set("X-Employee-Module", module);
   return employeeFetch(url, { ...options, headers });
+}
+export function trackingModuleFetch(pathname, url, options = {}) {
+  return employeeModuleFetch(trackingModuleForPath(pathname), url, options);
+}
+export function trackingDocumentFetch(url, options = {}) {
+  const headers = new Headers(options.headers);
+  const token = localStorage.getItem("token");
+  if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
+  return employeeModuleFetch("tracking.documents", url, { ...options, headers });
 }
 export async function employeeSessionRequest(path, body) {
   const response = await employeeFetch(

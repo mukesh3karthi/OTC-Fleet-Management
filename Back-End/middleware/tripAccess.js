@@ -25,16 +25,17 @@ function employeePermission(req) {
       return null;
     return "Intercarting Orders View permission required.";
   }
-  if (!["trafficManagement", "managementApproval", "tracking"].includes(module))
+  if (!["trafficManagement", "managementApproval", "tracking"].includes(module) &&
+      !module?.startsWith("tracking."))
     return "A valid employee module is required.";
   if (method === "GET") {
     if (
-      module !== "tracking" &&
+      module !== "tracking" && !module?.startsWith("tracking.") &&
       documentFile &&
       !allowed("orderManagement.documents.download")
     )
       return "Order document download permission required.";
-    if (module === "tracking" && documentFile)
+    if ((module === "tracking" || module?.startsWith("tracking.")) && documentFile)
       return requireAction("download");
     return requireAction("view");
   }
@@ -74,7 +75,14 @@ function employeePermission(req) {
     return requireAction(action);
   }
 
-  if (module === "tracking") {
+  if (module === "tracking" || module?.startsWith("tracking.")) {
+    if (module !== "tracking") {
+      const documentOperation = /\/(?:lr|pod|ewayBill|crane-documents)(?:\/|$)/.test(path);
+      if (documentOperation && module !== "tracking.documents") return "Tracking Documents permission required.";
+      if (!documentOperation && !["tracking.updates", "tracking.vehicleAllocation", "tracking.tripDetails", "tracking.projectMovement", "tracking.lineMovement", "tracking.craneMovement", "tracking.intercartingMovement", "tracking.vehicleDetails"].includes(module)) return "This Tracking module cannot modify movements.";
+      if (method === "POST" && /\/allocated-vehicles\/?$/.test(path) && module !== "tracking.vehicleAllocation") return "Vehicle Allocation Add permission required.";
+      if (/\/crane-trips(?:\/|$)/.test(path) && !documentOperation && module !== "tracking.craneMovement") return "Crane Movement permission required.";
+    }
     if (
       method === "POST" &&
       /\/(?:allocated-vehicles|tracking|crane-trips)(?:\/|$)/.test(path) &&
@@ -88,6 +96,11 @@ function employeePermission(req) {
       return requireAction("upload");
     if (
       method === "PUT" &&
+      /\/crane-trips\/[^/]+\/?$/.test(path)
+    )
+      return requireAction("edit");
+    if (
+      method === "PUT" &&
       /\/(?:lr|pod|ewayBill|crane-trips\/[^/]+\/(?:pod|[^/]+))\/?$/.test(path)
     )
       return requireAction("upload");
@@ -98,6 +111,11 @@ function employeePermission(req) {
       )
     )
       return requireAction("edit");
+    if (
+      method === "DELETE" &&
+      /\/crane-documents\/[^/]+\/?$/.test(path)
+    )
+      return requireAction("delete");
     return "This employee operation is not available in Tracking.";
   }
 
@@ -128,11 +146,12 @@ function sanitizeEmployeeTripData(value, module, permissions) {
       (key === "payments" &&
         !permissions.includes("orderManagement.payments.view")) ||
       ((key === "craneDocuments" || key === "craneDocument") &&
-        !permissions.includes("orderManagement.documents.view"))
+        !permissions.includes("orderManagement.documents.view") &&
+        !permissions.includes("tracking.documents.view"))
     )
       continue;
     if (
-      module === "tracking" &&
+      (module === "tracking" || module?.startsWith("tracking.")) &&
       [
         "quotedRate",
         "finalRate",

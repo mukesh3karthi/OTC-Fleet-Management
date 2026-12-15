@@ -251,7 +251,7 @@ exports.get = wrap(async (req) => {
   const state = await findPermissionState(id(req.params.id));
   return {
     employee: state.publicEmployee,
-    directPermissions: state.config?.permissions || [],
+    directPermissions: state.config ? state.access.permissions : [],
     legacyPermissions: state.access.permissionSource === "role"
       ? state.access.permissions
       : [],
@@ -284,9 +284,9 @@ async function saveConfiguration(
       fail(409, "The employee's legacy access changed. Refresh before saving.");
   }
 
-  const previous = current?.permissions || state.access.permissions;
+  const previous = state.access.permissions;
   const unchanged =
-    current &&
+    current && current.permissionVersion === 2 &&
     JSON.stringify([...current.permissions].sort()) ===
       JSON.stringify([...permissions].sort());
   if (unchanged) return { state, config: current, unchanged: true };
@@ -301,6 +301,7 @@ async function saveConfiguration(
   if (!config) fail(409, "Employee permissions changed. Refresh before saving.");
   config.employeeCode = state.employee.employeeCode;
   config.permissions = permissions;
+  config.permissionVersion = 2;
   config.updatedBy = actor;
   await config.save({ session });
 

@@ -5,7 +5,10 @@ import {
   Navigate,
   useLocation,
 } from "react-router-dom";
-import { EmployeeAccessContext } from "../administration/administrationAccess";
+import {
+  EmployeeAccessContext,
+  canEmployeeAccessPath,
+} from "../administration/administrationAccess";
 
 const Trackingprotected = ({
   children,
@@ -16,7 +19,10 @@ const Trackingprotected = ({
   const token =
     localStorage.getItem("token");
 
-  if (employee) return children;
+  if (employee)
+    return canEmployeeAccessPath(employee, location.pathname)
+      ? children
+      : <Navigate to="/employee/welcome" replace />;
 
   const trackingLoggedIn =
     sessionStorage.getItem(

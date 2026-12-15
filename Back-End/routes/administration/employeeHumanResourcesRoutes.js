@@ -10,7 +10,6 @@ router.use(auth.auth);
 const authorize = (action) => (req, res, next) => {
   const permissions = req.employeeAccess.effectivePermissions;
   const required = [
-    "humanResources.view",
     "humanResources.employeeManagement.view",
     "humanResources.employeeManagement." + action,
   ];

@@ -1,0 +1,1 @@
+var e=`/assets/otclogo-Bs9dTp_O.jpg`;export{e as t};

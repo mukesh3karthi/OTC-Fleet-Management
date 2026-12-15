@@ -65,8 +65,10 @@ const vehicleFields = [
   "closedIssues",
 ];
 function sanitizeEmployeeVehicles(payload, permissions) {
-  const dailyLogs = permissions.includes("intercarting.dailyLogs.view");
-  const issues = permissions.includes("intercarting.issues.view");
+  const dailyLogs = permissions.includes("intercarting.dailyLogs.view") ||
+    permissions.includes("intercarting.monthlyLogs.view");
+  const issues = permissions.includes("intercarting.maintenanceReports.view") ||
+    permissions.includes("intercarting.absentReports.view");
   const sanitize = (vehicle) => {
     if (!vehicle || typeof vehicle !== "object") return vehicle;
     const result = {};
@@ -122,7 +124,7 @@ async function dailyLogPermissions(req) {
           : "intercarting.dailyLogs.add",
       );
       if (String(row.vehicleStatus || "").trim().toLowerCase() === "released")
-        required.add("intercarting.release");
+        required.add("intercarting.dailyLogs.release");
     }
   }
   return [...required].every((permission) => permissions.includes(permission));
@@ -141,16 +143,29 @@ router.use((req, res, next) => {
         .then(async () => {
       const permissions = req.employeeAccess.effectivePermissions;
       const has = (permission) => permissions.includes(permission);
+      const module = req.get("X-Employee-Module") || "intercarting.vehicleDetails";
+      const modules = ["intercarting.dashboard", "intercarting.movementEntry", "intercarting.vehicleDetails", "intercarting.dailyLogs", "intercarting.monthlyLogs", "intercarting.inOutReports", "intercarting.maintenanceReports", "intercarting.absentReports"];
+      if (!modules.includes(module)) return res.status(403).json({ success: false, message: "Invalid Intercarting module." });
+      const issueRoute = req.path === "/issues" || req.path.startsWith("/issues/");
+      const reportModule = module === "intercarting.absentReports" ? "absent" : module === "intercarting.maintenanceReports" ? "maintenance" : null;
+      if (issueRoute && !reportModule) return res.status(403).json({ success: false, message: "Separate report permission required." });
+      if (req.method === "GET" && issueRoute) {
+        if (req.query.report && req.query.report !== reportModule) return res.status(403).json({ success: false, message: "Report permission mismatch." });
+        req.employeeReport = reportModule;
+      }
+      if (req.method !== "GET" && !issueRoute && req.path !== "/daily-log/bulk" && !["intercarting.movementEntry", "intercarting.vehicleDetails"].includes(module))
+        return res.status(403).json({ success: false, message: "Vehicle operation requires vehicle permission." });
+      const modulePermission = (action) =>
+        module ? `${module}.${action}` : `intercarting.${action}`;
       const deny = (permission) =>
         res.status(403).json({
           success: false,
           message: `${permission} permission required.`,
         });
       if (req.method === "GET") {
-        const permission =
-          req.path === "/issues"
-            ? "intercarting.issues.view"
-            : "intercarting.view";
+        const permission = req.path === "/issues"
+          ? modulePermission("view")
+          : modulePermission("view");
         if (!has(permission)) return deny(permission);
         const originalJson = res.json.bind(res);
         res.json = (payload) =>
@@ -158,18 +173,18 @@ router.use((req, res, next) => {
         return next();
       }
       if (req.method === "POST") {
-        if (!has("intercarting.add")) return deny("Intercarting Add");
+        if (!has(modulePermission("add"))) return deny("Intercarting Add");
         if (
           String(req.body?.status || req.body?.vehicleStatus || "")
             .trim()
             .toLowerCase() === "released" &&
-          !has("intercarting.release")
+          !has(modulePermission("release"))
         )
           return deny("Intercarting Release");
         return next();
       }
       if (req.method === "DELETE") {
-        if (!has("intercarting.delete")) return deny("Intercarting Delete");
+        if (!has(modulePermission("delete"))) return deny("Intercarting Delete");
         return next();
       }
       if (req.method === "PUT" && req.path === "/daily-log/bulk") {
@@ -181,25 +196,25 @@ router.use((req, res, next) => {
               String(row.vehicleStatus || "").trim().toLowerCase() ===
               "released",
           ) &&
-          !has("intercarting.release")
+          !has("intercarting.dailyLogs.release")
         )
           return deny("Intercarting Release");
         return next();
       }
       if (req.method === "PUT" && req.path.startsWith("/issues/")) {
-        if (!has("intercarting.issues.close"))
-          return deny("Maintenance & Absent Reports Close");
+        if (!has(modulePermission("close")))
+          return deny("Intercarting Report Close");
         return next();
       }
       if (req.method === "PUT") {
-        if (!has("intercarting.edit")) return deny("Intercarting Edit");
+        if (!has(modulePermission("edit"))) return deny("Intercarting Edit");
         const requestedStatus =
           req.body?.status !== undefined
             ? req.body.status
             : req.body?.vehicleStatus;
         if (requestedStatus !== undefined) {
           const current = await Vehicle.findOne({
-            id: Number(req.params.id),
+            id: Number(req.path.split("/")[1]),
           })
             .select("status vehicleStatus")
             .lean();
@@ -220,7 +235,7 @@ router.use((req, res, next) => {
             (normalized(current.status || current.vehicleStatus) ===
               "released" ||
               normalized(requestedStatus) === "released") &&
-            !has("intercarting.release")
+            !has(modulePermission("release"))
           )
             return deny("Intercarting Release");
         }

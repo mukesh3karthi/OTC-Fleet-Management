@@ -178,7 +178,7 @@ export function AdministrationNavigation({ collapsed, setCollapsed }) {
   const { canAccess } = useAdministrationAccess();
   const employee = useContext(EmployeeAccessContext);
   const employeeAccessPages = accessPages.filter(([path]) => !employee || canEmployeeAccessPath(employee, "/access-management/" + path));
-  const hr = employee ? canEmployee(employee, "humanResources.view") : canAccess("humanResources"),
+  const hr = employee ? (canEmployee(employee, "humanResources.view") || hrGroups.some(group => group.pages.some(([path]) => canEmployeeAccessPath(employee, "/human-resources/" + path)))) : canAccess("humanResources"),
     access = employee ? employeeAccessPages.length > 0 : canAccess("accessManagement");
   const closeMobile = () => {
     if (window.innerWidth <= 560) setCollapsed(true);

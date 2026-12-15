@@ -808,6 +808,9 @@ const bulkUpdateDailyLog = async (req, res) => {
           .filter((i) => i.type === type)
           .sort((a, b) => b.date.localeCompare(a.date))[0];
         if (!ending || !issue) continue;
+        if (req.employeeAccess && !req.employeeAccess.effectivePermissions.includes(
+          type === "Absent" ? "intercarting.absentReports.close" : "intercarting.maintenanceReports.close"
+        )) return res.status(403).json({ success: false, message: `${type} Report Close permission required.` });
         const supplied = closures.find((c) => c.key === issue.key);
         if (type === "Maintenance" && issue.lastDate > selectedDate)
           return res.status(400).json({
@@ -1237,10 +1240,18 @@ const releasedIssueClosures = (vehicle, closingDate) => {
 const getIssueReport = async (req, res) => {
   try {
     const vehicles = await Vehicle.find();
+    const report = String(req.employeeReport || req.query.report || "").toLowerCase();
     return res.json({
       success: true,
       issues: vehicles
         .flatMap(issueRows)
+        .filter((issue) =>
+          report === "absent"
+            ? issue.type === "Absent"
+            : report === "maintenance"
+              ? issue.type !== "Absent"
+              : true,
+        )
         .sort((a, b) => b.date.localeCompare(a.date)),
     });
   } catch (error) {
@@ -1274,6 +1285,13 @@ const closeIssue = async (req, res) => {
       return res
         .status(409)
         .json({ message: "Issue no longer open. Refresh the report." });
+    if (req.employeeAccess) {
+      const permission = issue.type === "Absent"
+        ? "intercarting.absentReports.close"
+        : "intercarting.maintenanceReports.close";
+      if (!req.employeeAccess.effectivePermissions.includes(permission))
+        return res.status(403).json({ success: false, message: `${permission} permission required.` });
+    }
     if (closingDate < issue.lastDate)
       return res.status(400).json({
         message: "Closing date cannot precede the last recorded issue date.",

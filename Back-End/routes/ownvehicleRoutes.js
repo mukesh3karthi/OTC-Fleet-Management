@@ -33,6 +33,10 @@ router.use((req, res, next) => {
     employeeAuth.auth(req, res, () => {
       const permissions = req.employeeAccess.effectivePermissions;
       const has = (permission) => permissions.includes(permission);
+      const module = req.get("X-Employee-Module") || "ownVehicle.vehicleRegistration";
+      if (!["ownVehicle.dashboard", "ownVehicle.vehicleRegistration", "ownVehicle.fleetAssets", "ownVehicle.reports", "vehicleDocuments", "vehicleDocuments.reports"].includes(module))
+        return res.status(403).json({ success: false, message: "Invalid Own Vehicle module." });
+      const moduleView = () => `${module}.view`;
       const deny = (permission) =>
         res.status(403).json({
           success: false,
@@ -46,19 +50,19 @@ router.use((req, res, next) => {
         return next();
       }
       if (req.method === "GET" && /^\/\d+\/assets\/?$/.test(req.path)) {
-        if (!has("ownVehicle.view")) return deny("Own Vehicle View");
+        if (!has("ownVehicle.fleetAssets.view")) return deny("Own Vehicle Assets View");
         return next();
       }
       if (req.method === "GET") {
-        if (!has("ownVehicle.view") && !has("vehicleDocuments.view"))
-          return deny("Own Vehicle or Vehicle Documents View");
+        if (!has(moduleView())) return deny("Own Vehicle View");
         const originalJson = res.json.bind(res);
         res.json = (payload) => {
           const sanitize = (vehicle) => {
             if (!vehicle || typeof vehicle !== "object") return vehicle;
             const result = { ...vehicle };
             if (!has("vehicleDocuments.view")) delete result.documents;
-            if (!has("ownVehicle.view")) delete result.assets;
+            if (!has("ownVehicle.vehicleRegistration.view") && !has("ownVehicle.fleetAssets.view"))
+              delete result.assets;
             return result;
           };
           if (Array.isArray(payload?.ownVehicles))
@@ -70,7 +74,7 @@ router.use((req, res, next) => {
         return next();
       }
       if (req.method === "POST") {
-        if (!has("ownVehicle.add")) return deny("Own Vehicle Add");
+        if (!has("ownVehicle.vehicleRegistration.add")) return deny("Vehicle Registration Add");
         if (req.is("multipart/form-data") && !has("vehicleDocuments.upload"))
           return deny("Vehicle Documents Upload");
         return next();
@@ -83,13 +87,13 @@ router.use((req, res, next) => {
         return next();
       }
       if (req.method === "PUT") {
-        if (!has("ownVehicle.edit")) return deny("Own Vehicle Edit");
+        if (!has(/\/assets\/?$/.test(req.path) ? "ownVehicle.fleetAssets.edit" : "ownVehicle.vehicleRegistration.edit")) return deny("Own Vehicle Edit");
         if (req.is("multipart/form-data") && !has("vehicleDocuments.upload"))
           return deny("Vehicle Documents Upload");
         return next();
       }
       if (req.method === "DELETE") {
-        if (!has("ownVehicle.delete")) return deny("Own Vehicle Delete");
+        if (!has("ownVehicle.vehicleRegistration.delete")) return deny("Vehicle Registration Delete");
         return next();
       }
       return deny("Own Vehicle");

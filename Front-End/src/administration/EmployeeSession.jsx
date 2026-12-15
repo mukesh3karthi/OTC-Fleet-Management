@@ -15,6 +15,7 @@ import {
   EmployeeSessionContext,
   canViewEmployeeOrders,
   canEmployeeAccessPath,
+  canEmployeeNavigatePath,
 } from "./administrationAccess";
 import {
   clearEmployeeRequests,
@@ -198,6 +199,7 @@ export function EmployeeProvider({ children }) {
   const logout = useCallback(async () => {
     await employeeSessionRequest("/logout", {});
     clear();
+    ["trackingLoggedIn", "trackingUsername", "trackingAuthToken", "trackingMainToken"].forEach(key => sessionStorage.removeItem(key));
     navigate("/", { replace: true });
   }, [clear, navigate]);
   const employee = active ? data?.employee || null : null;
@@ -239,11 +241,15 @@ export default function EmployeeSession({ children, standalone = false }) {
     pathname.startsWith("/crane-vehicles") ||
     pathname.startsWith("/crane-tracking") ||
     pathname.startsWith("/project-movement") ||
+    pathname.startsWith("/line-movement") ||
+    pathname.startsWith("/intercarting-movement") ||
     pathname.startsWith("/ownvehicledetaildash") ||
     pathname.startsWith("/assets") ||
     pathname.startsWith("/vehicle-documents") ||
     pathname.startsWith("/vehicle-maintenance") ||
     pathname.startsWith("/driver-management") ||
+    pathname.startsWith("/inbound-outbound") ||
+    pathname.startsWith("/warehouse") ||
     pathname.startsWith("/human-resources") ||
     pathname.startsWith("/access-management");
   const ordersPath =
@@ -332,6 +338,8 @@ export default function EmployeeSession({ children, standalone = false }) {
     operational &&
     !(
       (ordersPath && canViewEmployeeOrders(employee)) ||
+      (standalone && pathname === "/intercartingdash/ic-accounts" && canEmployeeNavigatePath(employee, pathname)) ||
+      (standalone && pathname === "/human-resources" && canEmployeeNavigatePath(employee, pathname)) ||
       canEmployeeAccessPath(employee, pathname)
     )
   )

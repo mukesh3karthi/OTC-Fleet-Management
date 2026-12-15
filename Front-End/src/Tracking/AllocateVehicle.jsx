@@ -1,4 +1,5 @@
-import { employeeModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { trackingModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
+import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 
 const isIntercartingOrder = (order) => {
   const movement =
@@ -26,10 +27,11 @@ const trackingApiFetch = (url, options = {}) => {
   }
   const headers = new Headers(options.headers);
   if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
-  return employeeModuleFetch("tracking", url, { ...options, headers });
+  return trackingModuleFetch(window.location.pathname, url, { ...options, headers });
 };
 import React, {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -446,6 +448,9 @@ const AllocateVehicle = () => {
   const navigate = useNavigate();
 
   const location = useLocation();
+  const employee = useContext(EmployeeAccessContext);
+  const canAdd = !employee || canEmployeeAction(employee, "tracking.vehicleAllocation", "add");
+  const canEdit = !employee || canEmployeeAction(employee, "tracking.vehicleAllocation", "edit");
 
   const incomingTrip = location.state?.trip || null;
 
@@ -750,6 +755,7 @@ const AllocateVehicle = () => {
     confirmation,
     quotation,
   ) => {
+    if (!canAdd) return;
     if (!selectedOrder) {
       return;
     }
@@ -940,6 +946,7 @@ const AllocateVehicle = () => {
   };
 
   const handleTrackingReplacement = async () => {
+    if (!canEdit) return;
     if (!selectedOrder || !replacementForm?.allocationId) {
       return;
     }
@@ -1066,6 +1073,7 @@ const AllocateVehicle = () => {
   ======================================================= */
 
   const handleUpdateAllocation = async (allocation) => {
+    if (!canEdit) return;
     if (String(allocation?.vehicleStatus || "").toLowerCase() === "replaced") {
       setError("This vehicle was replaced. Its saved records are read-only.");
       return;
@@ -1228,6 +1236,7 @@ const AllocateVehicle = () => {
   ======================================================= */
 
   const handleAddTracking = async (allocation) => {
+    if (!canEdit) return;
     if (String(allocation?.vehicleStatus || "").toLowerCase() === "replaced") {
       setError("This vehicle was replaced. Its saved records are read-only.");
       return;
@@ -1343,6 +1352,7 @@ const AllocateVehicle = () => {
   };
 
   const handleSaveRoute = async () => {
+    if (!canEdit) return;
     if (!selectedOrder) {
       setError("Select an order first.");
       return;
@@ -1895,6 +1905,7 @@ const AllocateVehicle = () => {
                                                   });
                                                 }}
                                                 onSaveRow={async (row) => {
+                                                  if (!canAdd) return;
                                                   const text = (value) =>
                                                     String(value || "").trim();
                                                   const response =
@@ -2298,7 +2309,7 @@ const AllocateVehicle = () => {
                                                     <button
                                                       type="button"
                                                       className="tracking-form-save"
-                                                      disabled={saving}
+                                                      disabled={saving || !canAdd}
                                                       onClick={() =>
                                                         handleAllocateVehicle(
                                                           requirement,
@@ -3463,7 +3474,7 @@ const AllocateVehicle = () => {
                                         <button
                                           type="button"
                                           className="tracking-form-save"
-                                          disabled={saving}
+                                          disabled={saving || !canEdit}
                                           onClick={() =>
                                             handleUpdateAllocation(allocation)
                                           }
@@ -3719,7 +3730,7 @@ const AllocateVehicle = () => {
                                                   <button
                                                     type="button"
                                                     className="tracking-form-save"
-                                                    disabled={saving}
+                                                    disabled={saving || !canEdit}
                                                     onClick={() =>
                                                       handleAddTracking(
                                                         allocation,

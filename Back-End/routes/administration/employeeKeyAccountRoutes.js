@@ -22,7 +22,7 @@ router.get("/dashboard/orders", async (req, res, next) => {
     return res
       .status(400)
       .json({ success: false, message: "Unknown dashboard scope." });
-  if (!has(req, scope + ".view"))
+  if (!has(req, scope === "orderManagement" ? "orderManagement.dashboard.view" : "dashboard.view"))
     return res
       .status(403)
       .json({
@@ -114,10 +114,7 @@ router.use(
           message:
             "This action requires separate departmental authority or is unavailable to employees.",
         });
-    if (
-      !has(req, "orderManagement.view") ||
-      !has(req, "orderManagement.orders.view")
-    )
+    if (!has(req, "orderManagement.orders.view"))
       return res
         .status(403)
         .json({

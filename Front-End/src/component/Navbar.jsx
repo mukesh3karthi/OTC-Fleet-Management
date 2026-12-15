@@ -19,6 +19,7 @@ import {
 } from "react-router-dom";
 import "../css/navbar.css";
 import axios from "axios";
+import { canEmployeeAccessPath } from "../administration/administrationAccess";
 
 import OTClogo from "../asset/otclogo.jpg";
 /* =========================================================
@@ -36,7 +37,7 @@ const dashboardPages = [
   },
   {
     title: "Intercarting",
-    path: "/dashboard/Intercarting",
+    path: "/intercartingdash",
     keywords: [
       "intercarting",
       "carting",
@@ -44,7 +45,7 @@ const dashboardPages = [
   },
   {
     title: "Own Vehicle",
-    path: "/dashboard/own-vehicle",
+    path: "/ownvehicledetaildash",
     keywords: [
       "own vehicle",
       "vehicle",
@@ -53,7 +54,7 @@ const dashboardPages = [
   },
   {
     title: "Vehicle Documents",
-    path: "/dashboard/vehicle-documents",
+    path: "/vehicle-documents",
     keywords: [
       "vehicle documents",
       "documents",
@@ -63,7 +64,7 @@ const dashboardPages = [
   },
   {
     title: "Assets",
-    path: "/dashboard/assets",
+    path: "/assets",
     keywords: [
       "assets",
       "asset",
@@ -71,7 +72,7 @@ const dashboardPages = [
   },
   {
     title: "Tracking",
-    path: "/dashboard/tracking",
+    path: "/tracking",
     keywords: [
       "tracking",
       "vehicle tracking",
@@ -80,7 +81,7 @@ const dashboardPages = [
   },
   {
     title: "Inbound & Outbound",
-    path: "/dashboard/inbound-outbound",
+    path: "/inbound-outbound",
     keywords: [
       "inbound",
       "outbound",
@@ -89,7 +90,7 @@ const dashboardPages = [
   },
   {
     title: "Warehouse",
-    path: "/dashboard/warehouse",
+    path: "/warehouse",
     keywords: [
       "warehouse",
       "stock",
@@ -98,7 +99,7 @@ const dashboardPages = [
   },
   {
     title: "Vehicle Maintenance",
-    path: "/dashboard/vehicle-maintenance",
+    path: "/vehicle-maintenance",
     keywords: [
       "maintenance",
       "vehicle maintenance",
@@ -107,7 +108,7 @@ const dashboardPages = [
   },
   {
     title: "Driver Management",
-    path: "/dashboard/driver-management",
+    path: "/driver-management",
     keywords: [
       "driver",
       "driver management",
@@ -270,6 +271,7 @@ const Navbar = ({
     searchText.trim()
       ? dashboardPages.filter(
           (page) => {
+            if (employee && !canEmployeeAccessPath(employee, page.path)) return false;
             const text =
               searchText
                 .toLowerCase()
