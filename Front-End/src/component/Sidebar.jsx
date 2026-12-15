@@ -20,8 +20,6 @@ import {
   FaTools,
   FaTruck,
   FaUsers,
-  FaUserCircle,
-  FaCog,
   FaChevronDown,
 } from "react-icons/fa";
 
@@ -998,10 +996,6 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
             </div>
           </div>}
           <AdministrationNavigation collapsed={collapsed} setCollapsed={setCollapsed} />
-          {employee && <div className="sidebar-section">
-            <NavLink to="/employee/welcome" className="sidebar-link" onClick={handleMenuClick} title="Employee Welcome"><span className="sidebar-icon"><FaUserCircle /></span><span className="sidebar-text">Employee Welcome</span></NavLink>
-            <NavLink to="/employee/change-password" className="sidebar-link" onClick={handleMenuClick} title="Change Password"><span className="sidebar-icon"><FaCog /></span><span className="sidebar-text">Change Password</span></NavLink>
-          </div>}
         </nav>
 
         {/* LOGOUT BUTTON */}

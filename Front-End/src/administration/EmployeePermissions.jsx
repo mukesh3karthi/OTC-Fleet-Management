@@ -1,12 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
+  FaBuilding,
+  FaCalendarAlt,
+  FaCar,
+  FaChevronDown,
+  FaChevronRight,
+  FaClipboardList,
   FaCopy,
+  FaDatabase,
+  FaEraser,
+  FaExpandAlt,
+  FaEye,
+  FaFolderOpen,
   FaHistory,
+  FaLock,
+  FaMoneyBillWave,
+  FaSearch,
   FaShieldAlt,
+  FaTachometerAlt,
+  FaTools,
+  FaTruck,
   FaUserCheck,
   FaUserClock,
   FaUsers,
+  FaCompressAlt,
 } from "react-icons/fa";
 import { AdministrationPageHeader } from "./Administration";
 import { EmployeeDialog } from "./EmployeeLogin";
@@ -55,45 +73,292 @@ const statusClass = (status) =>
       ? "pending"
       : "inactive";
 
-function PermissionMatrix({ registry, selected, onToggle, disabled }) {
-  const modules = registry;
+const sectionIcons = {
+  dashboard: FaTachometerAlt,
+  intercarting: FaTruck,
+  icAccounts: FaMoneyBillWave,
+  orderManagement: FaClipboardList,
+  trafficManagement: FaTruck,
+  managementApproval: FaShieldAlt,
+  tracking: FaCar,
+  ownVehicle: FaCar,
+  vehicleDocuments: FaFolderOpen,
+  vehicleMaintenance: FaTools,
+  driverManagement: FaUsers,
+  humanResources: FaBuilding,
+  accessManagement: FaLock,
+  "intercarting.dailyLogs": FaCalendarAlt,
+  "icAccounts.monthlyEntry": FaDatabase,
+};
+const readonlyModule = (module) => module.key === "accessManagement.roles";
+const permissionKey = (module, action) => `${module.key}.${action.key}`;
+const selectedCount = (modules, selected) =>
+  modules.reduce(
+    (count, module) =>
+      count +
+      module.actions.filter((action) =>
+        selected.has(permissionKey(module, action)),
+      ).length,
+    0,
+  );
+const editablePermissions = (modules) =>
+  modules.flatMap((module) =>
+    readonlyModule(module)
+      ? []
+      : module.actions.map((action) => permissionKey(module, action)),
+  );
+
+function TriStateCheckbox({ checked, indeterminate, disabled, onChange, label }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      aria-label={label}
+      onChange={onChange}
+    />
+  );
+}
+
+function PermissionMatrix({
+  registry,
+  selected,
+  disabled,
+  onRowAction,
+  onSectionAction,
+}) {
+  const [search, setSearch] = useState("");
+  const [collapsed, setCollapsed] = useState(new Set());
   return (
     <div className="employee-permission-matrix">
-      {modules
+      <div className="employee-permission-toolbar">
+        <label className="employee-permission-search">
+          <FaSearch aria-hidden="true" />
+          <input
+            type="search"
+            value={search}
+            placeholder="Search modules or permissions"
+            aria-label="Search modules or permissions"
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className="employee-button"
+          onClick={() => setCollapsed(new Set())}
+        >
+          <FaExpandAlt aria-hidden="true" /> Expand All
+        </button>
+        <button
+          type="button"
+          className="employee-button"
+          onClick={() =>
+            setCollapsed(
+              new Set(registry.filter((module) => !module.parent).map((module) => module.key)),
+            )
+          }
+        >
+          <FaCompressAlt aria-hidden="true" /> Collapse All
+        </button>
+      </div>
+      {registry
         .filter((module) => !module.parent)
         .map((parent) => {
-          const children = modules.filter(
+          const children = registry.filter(
             (module) => module.parent === parent.key,
           );
+          const modules = [parent, ...children];
+          const query = search.trim().toLowerCase();
+          const parentNameMatches =
+            query &&
+            `${parent.key} ${parent.name}`.toLowerCase().includes(query);
+          const visibleModules = modules
+            .map((module) => {
+              const nameMatches =
+                query &&
+                `${module.key} ${module.name}`
+                  .toLowerCase()
+                  .includes(query);
+              const matchedActions = query
+                ? module.actions.filter((action) =>
+                    `${action.key} ${action.name}`.toLowerCase().includes(query),
+                  )
+                : module.actions;
+              return {
+                module,
+                actions:
+                  !query || parentNameMatches || nameMatches
+                    ? module.actions
+                    : matchedActions,
+              };
+            })
+            .filter(
+              ({ module, actions }) =>
+                !query ||
+                parentNameMatches ||
+                `${module.key} ${module.name}`.toLowerCase().includes(query) ||
+                actions.length > 0,
+            );
+          if (!visibleModules.length) return null;
+          const keys = editablePermissions(modules);
+          const selectedKeys = selectedCount(
+            modules.filter((module) => !readonlyModule(module)),
+            selected,
+          );
+          const checked = keys.length > 0 && selectedKeys === keys.length;
+          const Icon = sectionIcons[parent.key] || FaFolderOpen;
+          const expanded = !collapsed.has(parent.key);
+          const sectionLabel =
+            parent.key === "intercarting" ? "Intercarting" : parent.name;
           return (
             <section className="employee-permission-group" key={parent.key}>
-              <h3>{parent.name}</h3>
-              <div className="employee-permission-modules">
-                {[parent, ...children].map((module) => (
-                  <fieldset key={module.key}>
-                    <legend>{module.name}</legend>
-                    <div className="employee-permission-actions">
-                      {module.actions.map((action) => {
-                        const permission = `${module.key}.${action.key}`;
-                        return (
-                          <label key={permission}>
-                            <input
-                              type="checkbox"
-                              checked={selected.has(permission)}
-                              disabled={
-                                disabled ||
-                                module.key.startsWith("accessManagement.roles")
-                              }
-                              onChange={() => onToggle(module, action)}
-                            />
-                            <span>{action.name}</span>
-                          </label>
+              <header className="employee-permission-section-header">
+                <button
+                  type="button"
+                  className="employee-permission-section-toggle"
+                  aria-expanded={expanded}
+                  onClick={() =>
+                    setCollapsed((previous) => {
+                      const next = new Set(previous);
+                      if (next.has(parent.key)) next.delete(parent.key);
+                      else next.add(parent.key);
+                      return next;
+                    })
+                  }
+                >
+                  {expanded ? (
+                    <FaChevronDown aria-hidden="true" />
+                  ) : (
+                    <FaChevronRight aria-hidden="true" />
+                  )}
+                  <Icon aria-hidden="true" />
+                  <span>{sectionLabel}</span>
+                  <small>
+                    {selectedKeys} / {keys.length}
+                  </small>
+                </button>
+                <label className="employee-permission-select-all">
+                  <TriStateCheckbox
+                    checked={checked}
+                    indeterminate={selectedKeys > 0 && !checked}
+                    disabled={disabled || keys.length === 0}
+                    label={`Select all permissions for ${sectionLabel}`}
+                    onChange={() =>
+                      onSectionAction(parent, checked ? "clear" : "select")
+                    }
+                  />
+                  Select All
+                </label>
+                <button
+                  type="button"
+                  className="employee-button"
+                  disabled={disabled || keys.length === 0}
+                  onClick={() => onSectionAction(parent, "view")}
+                >
+                  <FaEye aria-hidden="true" /> View Only
+                </button>
+                <button
+                  type="button"
+                  className="employee-button"
+                  disabled={disabled || keys.length === 0}
+                  onClick={() => onSectionAction(parent, "clear")}
+                >
+                  <FaEraser aria-hidden="true" /> Clear All
+                </button>
+              </header>
+              {expanded && (
+                <div className="employee-permission-modules">
+                  {visibleModules.map(({ module, actions }) => {
+                    const locked = readonlyModule(module);
+                    const rowKeys = locked
+                      ? []
+                      : module.actions.map((action) =>
+                          permissionKey(module, action),
                         );
-                      })}
-                    </div>
-                  </fieldset>
-                ))}
-              </div>
+                    const rowSelected = selectedCount(
+                      locked ? [] : [module],
+                      selected,
+                    );
+                    const rowChecked =
+                      rowKeys.length > 0 && rowSelected === rowKeys.length;
+                    const rowLabel =
+                      !module.parent && parent.key === "intercarting"
+                        ? "Vehicle Details / Intercarting"
+                        : module.parent
+                          ? module.name
+                          : children.length
+                            ? `${module.name} Overview`
+                            : `${module.name} Core Access`;
+                    return (
+                      <article
+                        className={`employee-permission-module${locked ? " is-locked" : ""}`}
+                        key={module.key}
+                      >
+                        <div className="employee-permission-module-header">
+                          <div>
+                            <strong>{rowLabel}</strong>
+                            {locked && (
+                              <small>
+                                <FaLock aria-hidden="true" /> Legacy role access
+                                is preserved and cannot be changed here.
+                              </small>
+                            )}
+                          </div>
+                          {!locked && (
+                            <div className="employee-permission-row-tools">
+                              <label>
+                                <TriStateCheckbox
+                                  checked={rowChecked}
+                                  indeterminate={
+                                    rowSelected > 0 && !rowChecked
+                                  }
+                                  disabled={disabled}
+                                  label={`Select all ${module.name} permissions`}
+                                  onChange={() =>
+                                    onRowAction(
+                                      module,
+                                      rowChecked ? "clear" : "select",
+                                    )
+                                  }
+                                />
+                                Select Row
+                              </label>
+                              <button
+                                type="button"
+                                disabled={disabled}
+                                onClick={() => onRowAction(module, "clear")}
+                              >
+                                Clear Row
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="employee-permission-actions">
+                          {actions.map((action) => {
+                            const permission = permissionKey(module, action);
+                            return (
+                              <label key={permission}>
+                                <input
+                                  type="checkbox"
+                                  checked={selected.has(permission)}
+                                  disabled={disabled || locked}
+                                  onChange={() => onRowAction(module, action)}
+                                />
+                                <span>{action.name}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           );
         })}
@@ -105,6 +370,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
   const [record, setRecord] = useState(null);
   const [registry, setRegistry] = useState([]);
   const [selected, setSelected] = useState(new Set());
+  const [initial, setInitial] = useState(new Set());
   const [history, setHistory] = useState(null);
   const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -118,13 +384,13 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
         if (!active) return;
         setRecord(data);
         setRegistry(data.registry || []);
-        setSelected(
-          new Set(
-            data.configured
-              ? data.directPermissions
-              : data.employee.permissions,
-          ),
+        const permissions = new Set(
+          data.configured
+            ? data.directPermissions
+            : data.employee.permissions,
         );
+        setSelected(permissions);
+        setInitial(new Set(permissions));
       })
       .catch((failure) => {
         if (active) setError(errorMessage(failure));
@@ -137,31 +403,96 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
     };
   }, [employee.id]);
 
-  const modules = registry;
+  const dirty =
+    selected.size !== initial.size ||
+    [...selected].some((permission) => !initial.has(permission));
+  const close = () => {
+    if (saving) return;
+    if (dirty && !window.confirm("Discard unsaved permission changes?")) return;
+    onClose();
+  };
+  function normalizePermissions(values) {
+    const next = new Set(values);
+    for (const module of registry) {
+      if (
+        module.actions.some((action) =>
+          next.has(permissionKey(module, action)),
+        )
+      ) {
+        next.add(`${module.key}.view`);
+        if (module.parent) next.add(`${module.parent}.view`);
+      }
+    }
+    return next;
+  }
+  function sectionModules(parent) {
+    return [
+      parent,
+      ...registry.filter((module) => module.parent === parent.key),
+    ];
+  }
   function toggle(module, action) {
-    const permission = `${module.key}.${action.key}`;
+    if (readonlyModule(module)) return;
+    const permission = permissionKey(module, action);
     setSelected((previous) => {
       const next = new Set(previous);
       if (next.has(permission)) {
-        next.delete(permission);
         if (action.key === "view") {
-          for (const candidate of modules) {
-            if (
-              candidate.key === module.key ||
-              candidate.parent === module.key
-            )
-              for (const childAction of candidate.actions)
-                next.delete(`${candidate.key}.${childAction.key}`);
+          const targets = module.parent ? [module] : sectionModules(module);
+          for (const candidate of targets) {
+            if (readonlyModule(candidate)) continue;
+            for (const childAction of candidate.actions)
+              next.delete(permissionKey(candidate, childAction));
           }
-        }
-      } else {
-        next.add(permission);
-        if (action.key !== "view") next.add(`${module.key}.view`);
-        if (module.parent) next.add(`${module.parent}.view`);
-      }
-      return next;
+        } else next.delete(permission);
+      } else next.add(permission);
+      return normalizePermissions(next);
     });
   }
+  function applyRow(module, action) {
+    if (readonlyModule(module)) return;
+    if (typeof action === "object") return toggle(module, action);
+    setSelected((previous) => {
+      const next = new Set(previous);
+      for (const permission of editablePermissions([module])) {
+        if (action === "select") next.add(permission);
+        else next.delete(permission);
+      }
+      return normalizePermissions(next);
+    });
+  }
+  function applySection(parent, action) {
+    const modules = sectionModules(parent);
+    const keys = editablePermissions(modules);
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (action === "select") {
+        keys.forEach((permission) => next.add(permission));
+      } else if (action === "clear") {
+        keys.forEach((permission) => next.delete(permission));
+      } else {
+        for (const module of modules) {
+          if (readonlyModule(module)) continue;
+          for (const permission of editablePermissions([module])) {
+            if (!permission.endsWith(".view")) next.delete(permission);
+            else next.add(permission);
+          }
+        }
+      }
+      return normalizePermissions(next);
+    });
+  }
+  const sectionCount = registry.filter((module) => !module.parent).length;
+  const supportedCount = editablePermissions(registry).length;
+  const sectionsWithAccess = registry
+    .filter((module) => !module.parent)
+    .filter((parent) =>
+      sectionModules(parent).some((module) =>
+        module.actions.some((action) =>
+          selected.has(permissionKey(module, action)),
+        ),
+      ),
+    ).length;
   async function save() {
     if (!record || saving) return;
     setSaving(true);
@@ -202,16 +533,19 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
 
   return (
     <EmployeeDialog
-      title={`Employee Permissions · ${employee.employeeCode}`}
+      title={`Employee Access · ${employee.employeeName}`}
       busy={saving}
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
+          <span className="employee-permission-footer-count">
+            {selected.size} permissions selected
+          </span>
           <button
             type="button"
             className="logout-confirm-cancel"
             disabled={saving}
-            onClick={onClose}
+            onClick={close}
           >
             Close
           </button>
@@ -241,42 +575,75 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
       ) : (
         <>
           <p className="employee-notice">
-            Saving creates or updates this employee's individual permission
-            configuration. Until saved, existing role-derived access remains
-            unchanged. No operational records are modified.
+            Changes apply only after saving. No operational records or
+            employee-role assignments are modified. Existing role permissions
+            remain unchanged until an individual configuration is explicitly
+            saved.
           </p>
-          <p className="employee-help">
-            Existing employee role permissions are preserved in stored
-            configurations; the retired employee-facing role editor is not
-            available here.
-          </p>
-          <div className="employee-permission-summary">
-            <span>
-              <strong>Employee:</strong> {record.employee.employeeName}
-            </span>
-            <span>
-              <strong>Department:</strong>{" "}
-              {record.employee.department || "—"}
-            </span>
-            <span>
-              <strong>Access source:</strong>{" "}
-              {record.configured
-                ? "Individual permissions"
-                : record.employee.accessStatus === "Legacy Role"
-                  ? `Existing role access (${record.employee.roleName})`
-                  : "No active access configuration"}
-            </span>
-            <span>
-              <strong>Configured:</strong>{" "}
-              {record.configured ? "Yes" : "No"}
-            </span>
+          <section className="employee-access-profile">
+            <div className="employee-access-avatar" aria-hidden="true">
+              {record.employee.employeeName
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((part) => part.charAt(0).toUpperCase())
+                .join("")}
+            </div>
+            <div className="employee-access-identity">
+              <h3>{record.employee.employeeName}</h3>
+              <p>{record.employee.designation || "Employee"}</p>
+              <div>
+                <span>{record.employee.employeeCode}</span>
+                <span>{record.employee.department || "No department"}</span>
+              </div>
+            </div>
+            <div className="employee-access-source">
+              <small>Access source</small>
+              <strong>
+                {record.configured
+                  ? "Individual permissions"
+                  : record.employee.accessStatus === "Legacy Role"
+                    ? `Existing role access · ${record.employee.roleName}`
+                    : "No active access configuration"}
+              </strong>
+              <span>
+                Configuration status:{" "}
+                {record.configured
+                  ? "Configured"
+                  : "Not individually configured"}
+              </span>
+            </div>
+          </section>
+          <div className="employee-permission-stats">
+            <div>
+              <span>Selected Permissions</span>
+              <strong>{selected.size}</strong>
+            </div>
+            <div>
+              <span>Supported Permissions</span>
+              <strong>{supportedCount}</strong>
+            </div>
+            <div>
+              <span>Modules With Access</span>
+              <strong>{sectionsWithAccess} / {sectionCount}</strong>
+            </div>
+            <div>
+              <span>Configuration Status</span>
+              <strong>{record.configured ? "Configured" : "Inherited"}</strong>
+            </div>
           </div>
+          <p className="employee-help">
+            Choose a module to manage its permissions. View Only keeps view
+            access and clears other editable actions. Legacy role permissions
+            are shown as locked and remain unchanged.
+          </p>
           {error && <p className="employee-error" role="alert">{error}</p>}
           <PermissionMatrix
             registry={registry}
             selected={selected}
-            onToggle={toggle}
             disabled={saving}
+            onRowAction={applyRow}
+            onSectionAction={applySection}
           />
           {history && (
             <EmployeeDialog

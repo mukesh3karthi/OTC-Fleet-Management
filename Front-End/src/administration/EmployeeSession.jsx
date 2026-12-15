@@ -14,8 +14,6 @@ import {
   EmployeeAccessContext,
   EmployeeSessionContext,
   canViewEmployeeOrders,
-  canViewEmployeeOrderDashboard,
-  canViewEmployeeIntercarting,
   canEmployeeAccessPath,
 } from "./administrationAccess";
 import {
@@ -26,6 +24,7 @@ import {
 } from "./employeeSessionApi";
 import { hasActiveMainSession } from "../Protectedroute/MainloginProtectedRoute";
 import { AdministrationPageHeader } from "./Administration";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import {
   ICButtonBusy,
   WorkspaceLoader,
@@ -227,8 +226,9 @@ export default function EmployeeSession({ children, standalone = false }) {
     clear,
   } = useContext(EmployeeSessionContext);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const changing = pathname === "/employee/change-password";
+  const { pathname, hash } = useLocation();
+  const changing =
+    pathname === "/employee/profile" && hash === "#change-password";
   const operational =
     pathname.startsWith("/trip-dashboard") ||
     pathname === "/dashboard" ||
@@ -252,22 +252,6 @@ export default function EmployeeSession({ children, standalone = false }) {
     );
   const dashboardPath =
     pathname === "/dashboard" || pathname === "/trip-dashboard";
-  const availableOperationalModules = [
-    canViewEmployeeIntercarting(employee) && "Intercarting",
-    canViewEmployeeOrderDashboard(employee) && "Order Management",
-    canEmployeeAccessPath(employee, "/trip-dashboard/traffic-management") &&
-      "Traffic Management",
-    canEmployeeAccessPath(employee, "/trip-dashboard/approval-management") &&
-      "Management Approval",
-    canEmployeeAccessPath(employee, "/tracking") && "Tracking",
-    canEmployeeAccessPath(employee, "/ownvehicledetaildash") && "Own Vehicle",
-    canEmployeeAccessPath(employee, "/vehicle-documents") &&
-      "Vehicle Documents",
-    canEmployeeAccessPath(employee, "/vehicle-maintenance") &&
-      "Vehicle Maintenance",
-    canEmployeeAccessPath(employee, "/driver-management") &&
-      "Driver Management",
-  ].filter(Boolean);
   const [collapsed, setCollapsed] = useState(() => window.innerWidth <= 560);
   useEffect(() => {
     const resize = () => { if (window.innerWidth <= 560) setCollapsed(true); };
@@ -288,6 +272,7 @@ export default function EmployeeSession({ children, standalone = false }) {
     newPassword: "",
     confirmNewPassword: "",
   });
+  const [visiblePasswords, setVisiblePasswords] = useState({});
   const logout = async () => {
     if (submitting.current) return;
     submitting.current = true;
@@ -342,7 +327,7 @@ export default function EmployeeSession({ children, standalone = false }) {
       />
     );
   if (employee.mustChangePassword && !changing)
-    return <Navigate to="/employee/change-password" replace />;
+    return <Navigate to="/employee/profile#change-password" replace />;
   if (
     operational &&
     !(
@@ -388,8 +373,8 @@ export default function EmployeeSession({ children, standalone = false }) {
           ) : (
             <>
               <AdministrationPageHeader
-                title={changing ? "Change Password" : "Employee Welcome"}
-                description="OTC GROUPS · EMPLOYEE PORTAL"
+                title="My Profile"
+                description="EMPLOYEE PROFILE · ACCOUNT SECURITY"
               >
                 <button
                   className="employee-button"
@@ -404,28 +389,65 @@ export default function EmployeeSession({ children, standalone = false }) {
                   {error}
                 </p>
               )}
-              {changing ? (
-                <form
-                  className="employee-session-panel"
-                  onSubmit={changePassword}
-                >
-                  <p className="employee-help">
-                    {employee.mustChangePassword
-                      ? "Change your temporary password to continue."
-                      : "Change your employee password."}{" "}
-                    Use 12–128 characters. After changing your password, sign in
-                    again.
+              <section className="employee-session-panel employee-profile-card">
+                <div className="employee-profile-avatar" aria-hidden="true">
+                  {employee.employeeName
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((part) => part.charAt(0).toUpperCase())
+                    .join("")}
+                </div>
+                <div className="employee-profile-details">
+                  <h2>{employee.employeeName}</h2>
+                  <p>{employee.designation || "Employee"}</p>
+                  <dl>
+                    <div>
+                      <dt>Employee ID</dt>
+                      <dd>{employee.employeeCode}</dd>
+                    </div>
+                    <div>
+                      <dt>Department</dt>
+                      <dd>{employee.department || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt>Access Status</dt>
+                      <dd>{employee.accessStatus || "Pending"}</dd>
+                    </div>
+                    <div>
+                      <dt>Employment Status</dt>
+                      <dd>{employee.employmentStatus || "—"}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </section>
+              <form
+                id="change-password"
+                className="employee-session-panel employee-profile-security"
+                onSubmit={changePassword}
+              >
+                <h2>Change Password</h2>
+                {employee.mustChangePassword && (
+                  <p className="employee-notice" role="status">
+                    Your temporary password must be changed before you can
+                    continue to other pages.
                   </p>
-                  <div className="employee-fields">
-                    {[
-                      ["currentPassword", "Current Password"],
-                      ["newPassword", "New Password"],
-                      ["confirmNewPassword", "Confirm New Password"],
-                    ].map(([key, label]) => (
-                      <label className="employee-field wide" key={key}>
-                        {label}
+                )}
+                <p className="employee-help">
+                  Use 12–128 characters. After changing your password, you will
+                  need to sign in again.
+                </p>
+                <div className="employee-fields">
+                  {[
+                    ["currentPassword", "Current Password"],
+                    ["newPassword", "New Password"],
+                    ["confirmNewPassword", "Confirm New Password"],
+                  ].map(([key, label]) => (
+                    <label className="employee-field wide" key={key}>
+                      {label}
+                      <span className="employee-password-input">
                         <input
-                          type="password"
+                          type={visiblePasswords[key] ? "text" : "password"}
                           required
                           maxLength={128}
                           minLength={key === "currentPassword" ? 1 : 12}
@@ -443,39 +465,37 @@ export default function EmployeeSession({ children, standalone = false }) {
                             }))
                           }
                         />
-                      </label>
-                    ))}
-                  </div>
-                  <button className="employee-button primary" disabled={busy}>
-                    {busy ? (
-                      <ICButtonBusy label="Saving changes..." />
-                    ) : (
-                      "Change Password"
-                    )}
-                  </button>
-                </form>
-              ) : (
-                <section className="employee-session-panel">
-                  <h2>Welcome, {employee.employeeName}</h2>
-                  <p>
-                    {employee.employeeCode} · {employee.designation}
-                  </p>
-                  <p>
-                    Access status: {employee.accessStatus || "Pending"}
-                  </p>
-                  <p className="employee-help">
-                    {availableOperationalModules.length
-                      ? `${availableOperationalModules.join(" and ")} ${availableOperationalModules.length > 1 ? "are" : "is"} available according to your employee access permissions.`
-                      : "No implemented operational module is authorized for your account."}
-                  </p>
-                  <button
-                    className="employee-button"
-                    onClick={() => navigate("/employee/change-password")}
-                  >
-                    Change Password
-                  </button>
-                </section>
-              )}
+                        <button
+                          type="button"
+                          className="employee-password-toggle"
+                          aria-label={`${visiblePasswords[key] ? "Hide" : "Show"} ${label.toLowerCase()}`}
+                          aria-pressed={Boolean(visiblePasswords[key])}
+                          disabled={busy}
+                          onClick={() =>
+                            setVisiblePasswords((previous) => ({
+                              ...previous,
+                              [key]: !previous[key],
+                            }))
+                          }
+                        >
+                          {visiblePasswords[key] ? (
+                            <FaEyeSlash aria-hidden="true" />
+                          ) : (
+                            <FaEye aria-hidden="true" />
+                          )}
+                        </button>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <button className="employee-button primary" disabled={busy}>
+                  {busy ? (
+                    <ICButtonBusy label="Saving changes..." />
+                  ) : (
+                    "Change Password"
+                  )}
+                </button>
+              </form>
             </>
           )}
         </main>

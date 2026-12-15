@@ -26,6 +26,54 @@ test("centralized Accounts and Access Management enforce each action", async () 
     const login = await call("/api/auth/login", "POST", { username: fixture.employee.employeeCode, password: "Fixture-password-123" });
     assert.equal(login.response.status, 200);
     cookie = login.response.headers.get("set-cookie").split(";")[0];
+    fixture.role.permissions = ["intercarting.view", "intercarting.orders.view"];
+    const orders = await call(
+      "/api/triporders",
+      "GET",
+      undefined,
+      { "X-Employee-Module": "intercarting.orders" },
+    );
+    assert.equal(orders.response.status, 200);
+    assert.equal(
+      orders.body.movementFilter,
+      "/^inter[\\s_-]*carting$/i",
+    );
+    assert.deepEqual(orders.body.data[0], {
+      _id: "fixture-order",
+      tripId: "2026-1",
+      movementType: "Intercarting",
+      customer: "Fixture customer",
+      contactPerson: "Fixture contact",
+      siteLocation: "Fixture site",
+      totalVehicles: 2,
+      placementDate: "2026-12-01",
+      stage: "Tracking",
+      status: "Active",
+      assignedKam: "Fixture employee",
+      vehicleRequirements: [{ quantity: 2 }],
+      orderApproval: { status: "Approved" },
+      orderPlaced: { status: "Completed" },
+    });
+    for (const [method, path] of [
+      ["POST", "/api/triporders"],
+      ["GET", "/api/triporders/2026-1"],
+    ])
+      assert.equal(
+        (await call(path, method, method === "GET" ? undefined : {}, {
+          "X-Employee-Module": "intercarting.orders",
+        })).response.status,
+        403,
+      );
+    fixture.role.permissions = ["intercarting.view"];
+    assert.equal(
+      (
+        await call("/api/triporders", "GET", undefined, {
+          "X-Employee-Module": "intercarting.orders",
+        })
+      ).response.status,
+      403,
+    );
+    fixture.role.permissions = [...fixture.permissions];
     const ac = "/api/auth/employee/ic-accounts";
     fixture.role.permissions = ["icAccounts.view"];
     assert.equal((await call(ac + "/months")).response.status, 200);

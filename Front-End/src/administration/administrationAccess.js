@@ -34,6 +34,7 @@ export function employeeModuleForPath(pathname) {
     [/^\/intercartingdash\/ic-accounts\/vendor-ledger\/?$/, ["icAccounts.view", "icAccounts.vendorLedger.view"]],
     [/^\/intercartingdash\/ic-accounts\/history\/?$/, ["icAccounts.view", "icAccounts.history.view"]],
     [/^\/dashboard\/?$/, ["dashboard.view"]],
+    [/^\/intercartingdash\/intercarting\/intercarting-orders\/?$/, ["intercarting.view", "intercarting.orders.view"]],
     [/^\/trip-dashboard\/?$/, ["orderManagement.view"]],
     [/^\/trip-dashboard\/key-account(?:\/|$)/, ["orderManagement.view", "orderManagement.orders.view"]],
     [/^\/trip-dashboard\/traffic-management(?:\/|$)/, ["trafficManagement.view"]],

@@ -750,9 +750,8 @@ const Navbar = ({
               <button
                 type="button"
                 onClick={() => {
-                  setShowProfile(
-                    false
-                  );
+                  setShowProfile(false);
+                  if (employee) navigate("/employee/profile");
                 }}
               >
                 <FaUser />

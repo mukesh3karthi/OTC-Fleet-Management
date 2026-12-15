@@ -88,7 +88,35 @@ app.locals.employeeOriginCheck = (origin, callback) => callback(null, origin ===
 app.use("/api/auth", require("../routes/authRoutes"));
 app.use("/api/intercarting", require("../routes/intercarting"));
 app.use("/api/ownvehicles", require("../routes/ownvehicleRoutes"));
-app.use("/api/triporders", require("../middleware/tripAccess"), (req, res) => res.json({ success: true, filter: req.tripAccessFilter }));
+app.use("/api/triporders", require("../middleware/tripAccess"), (req, res) => {
+  const isIntercartingOrders =
+    req.get("X-Employee-Module") === "intercarting.orders";
+  res.json({
+    success: true,
+    filter: req.tripAccessFilter,
+    ...(isIntercartingOrders && {
+      movementFilter: String(req.tripAccessFilter.movementType),
+      data: [{
+        _id: "fixture-order",
+        tripId: "2026-1",
+        movementType: "Intercarting",
+        customer: "Fixture customer",
+        contactPerson: "Fixture contact",
+        siteLocation: "Fixture site",
+        totalVehicles: 2,
+        vehicleRequirements: [{ quantity: 2, vehicleNumber: "PRIVATE" }],
+        placementDate: "2026-12-01",
+        stage: "Tracking",
+        status: "Active",
+        orderApproval: { status: "Approved", notes: "PRIVATE" },
+        orderPlaced: { status: "Completed", notes: "PRIVATE" },
+        assignedKam: "Fixture employee",
+        finalRate: 999999,
+        passwordHash: "PRIVATE",
+      }],
+    }),
+  });
+});
 app.use("/api/administration/employee-permissions", require("../routes/administration/employeePermissionRoutes"));
 app.use(auth.error);
 module.exports = { app, employee, employeeB, credential, credentialB, role, legacy, sessions, permissions, orders, vehicles, directPermissions };

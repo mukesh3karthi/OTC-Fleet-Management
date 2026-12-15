@@ -16,6 +16,15 @@ function employeePermission(req) {
     allowed(`${module}.${key}`) ? null : `${module} ${key} permission required.`;
   const documentFile = /\/(?:file|download)(?:\/|$)/i.test(path);
 
+  if (module === "intercarting.orders") {
+    if (
+      method === "GET" &&
+      path === "/" &&
+      allowed("intercarting.orders.view")
+    )
+      return null;
+    return "Intercarting Orders View permission required.";
+  }
   if (!["trafficManagement", "managementApproval", "tracking"].includes(module))
     return "A valid employee module is required.";
   if (method === "GET") {
@@ -142,6 +151,41 @@ function sanitizeEmployeeTripData(value, module, permissions) {
   return result;
 }
 
+function sanitizeIntercartingOrders(payload) {
+  const sanitize = (order) => {
+    if (!order || typeof order !== "object") return order;
+    const result = {};
+    for (const key of [
+      "_id",
+      "tripId",
+      "movementType",
+      "customer",
+      "contactPerson",
+      "siteLocation",
+      "totalVehicles",
+      "placementDate",
+      "stage",
+      "status",
+      "assignedKam",
+    ])
+      if (Object.prototype.hasOwnProperty.call(order, key))
+        result[key] = order[key];
+    if (Array.isArray(order.vehicleRequirements))
+      result.vehicleRequirements = order.vehicleRequirements.map((row) => ({
+        quantity: row?.quantity,
+      }));
+    if (order.orderApproval)
+      result.orderApproval = { status: order.orderApproval.status };
+    if (order.orderPlaced)
+      result.orderPlaced = { status: order.orderPlaced.status };
+    return result;
+  };
+  if (Array.isArray(payload?.data))
+    return { ...payload, data: payload.data.map(sanitize) };
+  if (Array.isArray(payload)) return payload.map(sanitize);
+  return payload;
+}
+
 module.exports = async function tripAccess(req, res, next) {
   // The employee Key Account adapter has already authorized ownership and action.
   if (req.employeeIdentity && req.employeeOrderAccessVerified === true)
@@ -157,16 +201,21 @@ module.exports = async function tripAccess(req, res, next) {
         const denial = employeePermission(req);
         if (denial)
           return res.status(403).json({ success: false, message: denial });
-        req.tripAccessFilter = {};
+        req.tripAccessFilter =
+          req.get("X-Employee-Module") === "intercarting.orders"
+            ? { movementType: /^inter[\s_-]*carting$/i }
+            : {};
         req.employeeAuthorizeAction = () => null;
         const originalJson = res.json.bind(res);
         res.json = (payload) =>
           originalJson(
-            sanitizeEmployeeTripData(
-              payload,
-              req.get("X-Employee-Module"),
-              req.employeeAccess.effectivePermissions,
-            ),
+            req.get("X-Employee-Module") === "intercarting.orders"
+              ? sanitizeIntercartingOrders(payload)
+              : sanitizeEmployeeTripData(
+                  payload,
+                  req.get("X-Employee-Module"),
+                  req.employeeAccess.effectivePermissions,
+                ),
           );
         return next();
       }),

@@ -3,7 +3,11 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ArrowRight, Calendar, Car, ClipboardList, Truck, Download, Search } from "lucide-react";
 import "./intercarting.css";
-import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
+import {
+  EmployeeAccessContext,
+  canEmployeeAccessPath,
+  canEmployeeAction,
+} from "../administration/administrationAccess";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 const VEHICLES_URL = `${API_BASE_URL}/api/intercarting`;
@@ -92,6 +96,8 @@ export default function Intercarting() {
             "intercarting.dailyLogs",
             "view",
           );
+        if (page.path.endsWith("/intercarting-orders"))
+          return canEmployeeAccessPath(employee, page.path);
         return false;
       })
     : pages;
@@ -115,7 +121,11 @@ export default function Intercarting() {
           <p>Manage vehicle registrations, daily logs, monthly reports and customer movements.</p>
         </div>
       </header>
-      <section className="fleet-card-grid" aria-label="Intercarting pages">
+      <section
+        className="fleet-card-grid"
+        aria-label="Intercarting pages"
+        style={{ "--fleet-card-count": availablePages.length }}
+      >
         {availablePages.map(({ icon: Icon, ...page }) => (
           <article className="fleet-feature-card" key={page.path}>
             <div className="fleet-icon-box"><Icon size={23} aria-hidden="true" /></div>

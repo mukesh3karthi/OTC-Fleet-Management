@@ -34,6 +34,7 @@ const registry = [
     "view add edit export",
     "intercarting",
   ),
+  entry("intercarting.orders", "Intercarting Orders", "view", "intercarting"),
   entry(
     "intercarting.issues",
     "Maintenance & Absent Reports",

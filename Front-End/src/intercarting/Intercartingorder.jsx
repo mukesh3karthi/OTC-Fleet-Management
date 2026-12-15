@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useContext } from "react";
 import { ArrowLeft, RefreshCw, Search, Truck } from "lucide-react";
 import "./intercartingorder.css";
+import { EmployeeAccessContext } from "../administration/administrationAccess";
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -82,6 +84,8 @@ const statusClass = (value) => {
 // The default uses the main login token, without borrowing another module's identity.
 export default function Intercartingorder({ authToken }) {
   const navigate = useNavigate();
+  const employee = useContext(EmployeeAccessContext);
+  const employeeSession = Boolean(employee);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -98,14 +102,19 @@ export default function Intercartingorder({ authToken }) {
       setError("");
       setOrders([]);
       try {
-        const token =
-          authToken ??
-          sessionStorage.getItem("token") ??
-          localStorage.getItem("token");
-        if (!token?.trim())
+        const token = employeeSession
+          ? ""
+          : authToken ??
+            sessionStorage.getItem("token") ??
+            localStorage.getItem("token");
+        if (!employeeSession && !token?.trim())
           throw new Error("Please sign in to view Intercarting orders.");
+        const headers = employeeSession
+          ? { "X-Employee-Module": "intercarting.orders" }
+          : { Authorization: `Bearer ${token}` };
         const response = await fetch(`${API_BASE_URL}/api/triporders`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers,
+          credentials: employeeSession ? "include" : "same-origin",
           signal: controller.signal,
         });
         const payload = await response.json().catch(() => null);
@@ -139,7 +148,7 @@ export default function Intercartingorder({ authToken }) {
       active = false;
       controller.abort();
     };
-  }, [authToken, refresh]);
+  }, [authToken, employeeSession, refresh]);
 
   const stages = useMemo(
     () =>

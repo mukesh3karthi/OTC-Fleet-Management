@@ -124,10 +124,16 @@ function App() {
           <Routes>
             {/* MAIN LOGIN */}
             <Route path="/" element={<Login />} />
-            <Route path="/employee/welcome" element={<EmployeeSession />} />
+            <Route path="/employee/profile" element={<EmployeeSession />} />
+            <Route
+              path="/employee/welcome"
+              element={<Navigate to="/employee/profile" replace />}
+            />
             <Route
               path="/employee/change-password"
-              element={<EmployeeSession />}
+              element={
+                <Navigate to="/employee/profile#change-password" replace />
+              }
             />
 
             {/* DASHBOARD */}
