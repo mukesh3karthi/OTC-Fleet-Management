@@ -27,7 +27,10 @@ import {
 } from "lucide-react";
 import "./dailylog.css";
 import { getSavedOpeningKm } from "./openingKm";
-import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
+import {
+  EmployeeAccessContext,
+  canEmployeeAction,
+} from "../administration/administrationAccess";
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
@@ -103,9 +106,11 @@ const getClosingKmBefore = (vehicle, cutoff, lower = "") => {
 const billingPeriodKey = (period) =>
   `${period.billingFrom}_${period.billingTo}`;
 const calculateMonthlyKm = (closingKm, openingKm) => {
-  const valid = value =>
-    (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) &&
-    Number.isFinite(Number(value)) && Number(value) >= 0;
+  const valid = (value) =>
+    (typeof value === "number" ||
+      (typeof value === "string" && value.trim() !== "")) &&
+    Number.isFinite(Number(value)) &&
+    Number(value) >= 0;
   if (!valid(closingKm) || !valid(openingKm)) return "";
   const distance = Number(closingKm) - Number(openingKm);
   return distance >= 0 ? distance : "";
@@ -183,9 +188,11 @@ const getVehicleForSelectedDate = (vehicle, dateValue, issues = []) => {
   const selectedDateKey = String(dateValue || "").slice(0, 10);
   const billingPeriod = vehicle.billingPeriod;
   const lastSavedDate = String(vehicle?.dailyLogDate || "").slice(0, 10);
-  const openIssues = issues.filter((issue) =>
-    String(issue.vehicleId) === String(vehicle.id) &&
-    issue.status === "Open" && issue.date <= selectedDateKey,
+  const openIssues = issues.filter(
+    (issue) =>
+      String(issue.vehicleId) === String(vehicle.id) &&
+      issue.status === "Open" &&
+      issue.date <= selectedDateKey,
   );
   const maintenance = openIssues.find((issue) => issue.type === "Maintenance");
   const absence = openIssues.find((issue) => issue.type === "Absent");
@@ -200,19 +207,23 @@ const getVehicleForSelectedDate = (vehicle, dateValue, issues = []) => {
   const selectedTodayKm = hasSelectedDateLog
     ? Number(dailyKmLogs[selectedDateKey] || 0)
     : 0;
+  const previousLoadIdleDate = Object.keys(dailyLoadIdleLogs)
+    .filter(
+      (date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && date < selectedDateKey,
+    )
+    .sort()
+    .pop();
   const selectedLoadIdle = hasSelectedLoadIdle
-    ? String(dailyLoadIdleLogs[selectedDateKey] || "")
-    : "";
+    ? String(dailyLoadIdleLogs[selectedDateKey] ?? "")
+    : previousLoadIdleDate
+      ? String(dailyLoadIdleLogs[previousLoadIdleDate] ?? "")
+      : "";
   const opening = getMonthOpenKmForDate(
     vehicle,
     selectedDateKey,
     billingPeriod,
   );
-  const selectedStartingKm = getStarting(
-    vehicle,
-    selectedDateKey,
-    opening,
-  );
+  const selectedStartingKm = getStarting(vehicle, selectedDateKey, opening);
   const savedClosingKm = kmObject(vehicle.dailyClosingKmLogs)[selectedDateKey];
   const selectedClosingKm = validOpening(savedClosingKm)
     ? Number(savedClosingKm)
@@ -239,23 +250,30 @@ const getVehicleForSelectedDate = (vehicle, dateValue, issues = []) => {
     closingKm: selectedClosingKm,
     todayKm: selectedTodayKm,
     monthlyKm: calculateMonthlyKm(selectedClosingKm, opening),
-    // Load / Idle value belonging only to the selected date.
+    // Saved Load / Idle for the selected date, or latest earlier description.
     loadIdle: selectedLoadIdle,
-    attendance:
-      (vehicle.closedIssues || []).some((i) =>
-        i.type === "Absent" && i.closingDate === selectedDateKey
-      ) ? "Present" :
-      kmObject(vehicle.dailyAttendanceLogs)[selectedDateKey] ||
-      (lastSavedDate === selectedDateKey ? vehicle.attendance : "") ||
-      "Not Recorded",
+    attendance: (vehicle.closedIssues || []).some(
+      (i) => i.type === "Absent" && i.closingDate === selectedDateKey,
+    )
+      ? "Present"
+      : kmObject(vehicle.dailyAttendanceLogs)[selectedDateKey] ||
+        (lastSavedDate === selectedDateKey ? vehicle.attendance : "") ||
+        "Not Recorded",
     absentRemarks:
       kmObject(vehicle.dailyAbsentRemarksLogs)[selectedDateKey] || "",
     dailyKmLogs,
     dailyLoadIdleLogs,
     billingPeriodOpenKmLogs,
     hasMonthOpenKm,
-    ...(maintenance ? { vehicleStatus: "Under Maintenance", maintenanceRemarks: maintenance.observation } : {}),
-    ...(absence ? { attendance: "Absent", absentRemarks: absence.observation } : {}),
+    ...(maintenance
+      ? {
+          vehicleStatus: "Under Maintenance",
+          maintenanceRemarks: maintenance.observation,
+        }
+      : {}),
+    ...(absence
+      ? { attendance: "Absent", absentRemarks: absence.observation }
+      : {}),
   };
 };
 const isVehicleAvailableOnDate = (vehicle, selectedDate) => {
@@ -304,11 +322,7 @@ const emptyToZero = (value) => {
   return Number.isFinite(numberValue) ? numberValue : 0;
 };
 const displayKm = (value) => {
-  if (
-    value === "" ||
-    value === null ||
-    value === undefined
-  ) {
+  if (value === "" || value === null || value === undefined) {
     return "-";
   }
   return value;
@@ -451,7 +465,6 @@ const BulkEditRow = React.memo(function BulkEditRow({
         </span>
       </td>
 
-      
       <td>
         <select
           value={row.vehicleStatus || "Active"}
@@ -607,8 +620,7 @@ const Dailylog = () => {
     !employee ||
     canEmployeeAction(employee, "intercarting.dailyLogs", "export");
   const canViewIssues =
-    !employee ||
-    canEmployeeAction(employee, "intercarting.issues", "view");
+    !employee || canEmployeeAction(employee, "intercarting.issues", "view");
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [issueHistory, setIssueHistory] = useState([]);
@@ -690,7 +702,10 @@ const Dailylog = () => {
       }
     };
     fetchVehicles();
-    return () => { cancelled = true; controller.abort(); };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [selectedDate]);
   useEffect(() => {
     const closeOutside = (event) => {
@@ -872,7 +887,8 @@ const Dailylog = () => {
         "Vendor Name": vehicle.vendorName || "-",
         "Vehicle Type": vehicle.vehicleType || "-",
         "Site Name": vehicle.siteName || "-",
-        "Month Open KM": vehicle.monthOpenKm === 0 ? 0 : displayKm(vehicle.monthOpenKm),
+        "Month Open KM":
+          vehicle.monthOpenKm === 0 ? 0 : displayKm(vehicle.monthOpenKm),
         "Starting KM": displayKm(vehicle.startingKm),
         "Closing KM": displayKm(vehicle.closingKm),
         "Today KM": displayTodayKm(vehicle.todayKm),
@@ -927,7 +943,8 @@ const Dailylog = () => {
         if (attendance === "absent") return "Absent";
         if (["induction", "under induction"].includes(status))
           return "Under Induction";
-        if (attendance === "present" && (!status || status === "active")) return "Active";
+        if (attendance === "present" && (!status || status === "active"))
+          return "Active";
         return "";
       };
       const search = normalizeText(searchTerm);
@@ -1017,17 +1034,30 @@ const Dailylog = () => {
           const v = daily ? raw : getVehicleForSelectedDate(raw, cutoff);
           const statuses = days.map((d) => statusFor(raw, d));
           const kmLogs = normalizeDailyKmLogs(raw);
-          const dayValues = daily ? statuses : days.map((day, index) => {
-            const status = statuses[index];
-            if (day > selectedDate ||
-                (raw.vehicleInDate && day < String(raw.vehicleInDate).slice(0, 10)) ||
-                (raw.vehicleOutDate && day > String(raw.vehicleOutDate).slice(0, 10))) return status;
-            const km = kmLogs[day];
-            const hasKm = Object.prototype.hasOwnProperty.call(kmLogs, day) &&
-              km != null && km !== "" && Number.isFinite(Number(km));
-            return [status, hasKm ? `${Number(km)} KM` : ""].filter(Boolean).join("\n");
-          });
-          const count = (s) => monthDays.filter((d) => statusFor(raw, d) === s).length;
+          const dayValues = daily
+            ? statuses
+            : days.map((day, index) => {
+                const status = statuses[index];
+                if (
+                  day > selectedDate ||
+                  (raw.vehicleInDate &&
+                    day < String(raw.vehicleInDate).slice(0, 10)) ||
+                  (raw.vehicleOutDate &&
+                    day > String(raw.vehicleOutDate).slice(0, 10))
+                )
+                  return status;
+                const km = kmLogs[day];
+                const hasKm =
+                  Object.prototype.hasOwnProperty.call(kmLogs, day) &&
+                  km != null &&
+                  km !== "" &&
+                  Number.isFinite(Number(km));
+                return [status, hasKm ? `${Number(km)} KM` : ""]
+                  .filter(Boolean)
+                  .join("\n");
+              });
+          const count = (s) =>
+            monthDays.filter((d) => statusFor(raw, d) === s).length;
           const monthly =
             v.closingKm !== "" &&
             v.monthOpenKm !== "" &&
@@ -1062,7 +1092,11 @@ const Dailylog = () => {
           ]);
         });
       }
-      console.info("Dailylog: styled Status export v2", reportType, selectedDate);
+      console.info(
+        "Dailylog: styled Status export v2",
+        reportType,
+        selectedDate,
+      );
       const workbook = new ExcelJS.Workbook();
       const ws = workbook.addWorksheet(daily ? "Daily Status" : "Status", {
         views: [
@@ -1121,7 +1155,8 @@ const Dailylog = () => {
       for (let r = 1; r <= rows.length; r++) {
         const separator = separators.has(r - 1);
         const row = ws.getRow(r);
-        row.height = r === 1 ? 34 : r === 2 ? 34 : separator ? 10 : daily ? 12 : 28;
+        row.height =
+          r === 1 ? 34 : r === 2 ? 34 : separator ? 10 : daily ? 12 : 28;
         for (let c = 1; c <= lastCol; c++) {
           const cell = row.getCell(c);
           let bg =
@@ -1170,7 +1205,8 @@ const Dailylog = () => {
           cell.border = { top: edge, bottom: edge, left: edge, right: edge };
           if (r > 2 && !separator) {
             if (
-              c === 9 && !validOpening(rows[r - 1][8]) &&
+              c === 9 &&
+              !validOpening(rows[r - 1][8]) &&
               typeof rows[r - 1][6] === "number" &&
               typeof rows[r - 1][7] === "number"
             )
@@ -1486,7 +1522,8 @@ const Dailylog = () => {
               ] = "";
             }
           }
-          if (field === "vehicleStatus" && value === "Released") updatedRow._closures = {};
+          if (field === "vehicleStatus" && value === "Released")
+            updatedRow._closures = {};
           if (type && ending && issue && value !== "Released") {
             updatedRow._closures = {
               ...row._closures,
@@ -1895,28 +1932,32 @@ const Dailylog = () => {
             <i className="status-dot active-dot" />
             Active: <strong>{activeVehicles}</strong>
           </span>
-          {canViewIssues && <button
-            type="button"
-            className="daily-absent-trigger daily-maintenance-trigger"
-            onClick={() => setShowMaintenance(true)}
-            aria-haspopup="dialog"
-          >
-            <i className="status-dot maintenance-dot" />
-            Under Maintenance: <strong>{maintenanceVehicles}</strong>
-          </button>}
+          {canViewIssues && (
+            <button
+              type="button"
+              className="daily-absent-trigger daily-maintenance-trigger"
+              onClick={() => setShowMaintenance(true)}
+              aria-haspopup="dialog"
+            >
+              <i className="status-dot maintenance-dot" />
+              Under Maintenance: <strong>{maintenanceVehicles}</strong>
+            </button>
+          )}
           <span>
             <i className="status-dot induction-dot" />
             Under Induction: <strong>{inductionVehicles}</strong>
           </span>
-          {canViewIssues && <button
-            type="button"
-            className="daily-absent-trigger"
-            onClick={() => setShowAbsent(true)}
-            aria-haspopup="dialog"
-          >
-            <i className="status-dot inactive-dot" />
-            Absent: <strong>{absentVehicles}</strong>
-          </button>}
+          {canViewIssues && (
+            <button
+              type="button"
+              className="daily-absent-trigger"
+              onClick={() => setShowAbsent(true)}
+              aria-haspopup="dialog"
+            >
+              <i className="status-dot inactive-dot" />
+              Absent: <strong>{absentVehicles}</strong>
+            </button>
+          )}
         </div>
       </div>
       <div className="daily-log-information">
@@ -1945,35 +1986,43 @@ const Dailylog = () => {
           </p>
         </div>
         <div className="daily-toolbar-actions">
-          {canEditLogs && <button
-            type="button"
-            className="edit-table-button"
-            onClick={openBulkEdit}
-            disabled={
-              showBulkEdit || !selectedSite || selectedSiteVehicles.length === 0
-            }
-          >
-            <Pencil size={17} />
-            {showBulkEdit ? "Editing" : "Edit Table"}
-          </button>}
-          {canExportLogs && <button
-            type="button"
-            className="excel-button"
-            onClick={() => setDownloadType("excel")}
-            disabled={showBulkEdit || vehicles.length === 0}
-          >
-            <FileSpreadsheet size={17} />
-            Excel
-          </button>}
-          {canExportLogs && <button
-            type="button"
-            className="pdf-button"
-            onClick={() => setDownloadType("pdf")}
-            disabled={showBulkEdit || filteredVehicles.length === 0}
-          >
-            <FileText size={17} />
-            PDF
-          </button>}
+          {canEditLogs && (
+            <button
+              type="button"
+              className="edit-table-button"
+              onClick={openBulkEdit}
+              disabled={
+                showBulkEdit ||
+                !selectedSite ||
+                selectedSiteVehicles.length === 0
+              }
+            >
+              <Pencil size={17} />
+              {showBulkEdit ? "Editing" : "Edit Table"}
+            </button>
+          )}
+          {canExportLogs && (
+            <button
+              type="button"
+              className="excel-button"
+              onClick={() => setDownloadType("excel")}
+              disabled={showBulkEdit || vehicles.length === 0}
+            >
+              <FileSpreadsheet size={17} />
+              Excel
+            </button>
+          )}
+          {canExportLogs && (
+            <button
+              type="button"
+              className="pdf-button"
+              onClick={() => setDownloadType("pdf")}
+              disabled={showBulkEdit || filteredVehicles.length === 0}
+            >
+              <FileText size={17} />
+              PDF
+            </button>
+          )}
         </div>
       </div>
       {showBulkEdit && (
@@ -1983,7 +2032,14 @@ const Dailylog = () => {
           aria-label="Edit site vehicle table"
         >
           <div className="bulk-edit-table-wrapper" aria-busy={loadingIssues}>
-            <table className="bulk-edit-table" style={{ tableLayout: "fixed", width: "2855px", minWidth: "2855px" }}>
+            <table
+              className="bulk-edit-table"
+              style={{
+                tableLayout: "fixed",
+                width: "2855px",
+                minWidth: "2855px",
+              }}
+            >
               <colgroup>
                 <col style={{ width: "45px" }} />
                 <col style={{ width: "130px" }} />
@@ -2064,23 +2120,35 @@ const Dailylog = () => {
             >
               Cancel
             </button>
-            {canEditLogs && <button
-              type="submit"
-              className="save-all-button"
-              disabled={
-                savingBulk || loadingIssues || !issuesReady || !bulkRows.length
-              }
-            >
-              <Save size={17} />
-              {savingBulk ? "Saving All..." : "Save All Changes"}
-            </button>}
+            {canEditLogs && (
+              <button
+                type="submit"
+                className="save-all-button"
+                disabled={
+                  savingBulk ||
+                  loadingIssues ||
+                  !issuesReady ||
+                  !bulkRows.length
+                }
+              >
+                <Save size={17} />
+                {savingBulk ? "Saving All..." : "Save All Changes"}
+              </button>
+            )}
           </div>
         </form>
       )}
       {!showBulkEdit && (
         <>
           <div className="daily-log-table-wrapper">
-            <table className="daily-log-table" style={{ tableLayout: "fixed", width: "1705px", minWidth: "1705px" }}>
+            <table
+              className="daily-log-table"
+              style={{
+                tableLayout: "fixed",
+                width: "1705px",
+                minWidth: "1705px",
+              }}
+            >
               <colgroup>
                 <col style={{ width: "45px" }} />
                 <col style={{ width: "130px" }} />
@@ -2138,7 +2206,11 @@ const Dailylog = () => {
                     >
                       <td>{(currentPage - 1) * rowsPerPage + index + 1}</td>
                       <td>{vehicle.vehicleNumber || "-"}</td>
-                      <td>{vehicle.monthOpenKm === 0 ? 0 : displayKm(vehicle.monthOpenKm)}</td>
+                      <td>
+                        {vehicle.monthOpenKm === 0
+                          ? 0
+                          : displayKm(vehicle.monthOpenKm)}
+                      </td>
                       <td>{displayKm(vehicle.startingKm)}</td>
                       <td>{displayKm(vehicle.closingKm)}</td>
                       <td>{displayTodayKm(vehicle.todayKm)}</td>
