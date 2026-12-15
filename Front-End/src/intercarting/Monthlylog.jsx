@@ -185,11 +185,21 @@ const normalizeBillingPeriodOpenKmLogs = (vehicle) => {
 };
 const billingPeriodKey = (period) =>
   `${period.billingFrom}_${period.billingTo}`;
-const getClosingKmBefore = (vehicle, cutoff) => {
+const getClosingKmBefore = (vehicle, cutoff, includeLegacyScalar = false) => {
   const logs =
     vehicle?.dailyClosingKmLogs instanceof Map
       ? Object.fromEntries(vehicle.dailyClosingKmLogs)
       : { ...(vehicle?.dailyClosingKmLogs || {}) };
+  const legacyDate = String(vehicle?.dailyLogDate || "").slice(0, 10);
+  if (
+    includeLegacyScalar &&
+    legacyDate &&
+    !Object.prototype.hasOwnProperty.call(logs, legacyDate) &&
+    legacyDate < cutoff &&
+    Number.isFinite(Number(vehicle?.closingKm)) &&
+    Number(vehicle.closingKm) > 0
+  )
+    logs[legacyDate] = Number(vehicle.closingKm);
   const date = Object.keys(logs)
     .filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key) && key < cutoff)
     .sort()
@@ -376,17 +386,27 @@ const Monthlylog = () => {
     const billingPeriodOpenKmLogs =
       normalizeBillingPeriodOpenKmLogs(selectedVehicle);
     const periodKey = billingPeriodKey(billingPeriod);
+    const isSuzlon =
+      String(selectedVehicle.customerName || "").trim().toLowerCase() ===
+      "suzlon";
+    const isSuzlonOperationalCycle =
+      isSuzlon && billingPeriod.billingFrom >= "2026-12-16";
     const savedOpening = getSavedOpeningKm(selectedVehicle, billingPeriod);
     const previousClosingKm = getClosingKmBefore(
       selectedVehicle,
       billingPeriod.billingFrom,
+      isSuzlonOperationalCycle,
     );
 
     setSiteName(selectedVehicle.siteName || "");
 
     setOpenKm(
       (savedOpening !== "" ? savedOpening : billingPeriodOpenKmLogs[periodKey]) ??
-        (previousClosingKm !== "" ? previousClosingKm : selectedVehicle.closingKm) ??
+        (previousClosingKm !== ""
+          ? previousClosingKm
+          : isSuzlonOperationalCycle
+            ? ""
+            : selectedVehicle.closingKm) ??
         "",
     );
 

@@ -3,6 +3,7 @@
 const STARTING_MONTH = "Starting Month";
 const ENDING_MONTH = "Ending Month";
 const BASIS_VALUES = [STARTING_MONTH, ENDING_MONTH];
+const SUZLON_LOG_CYCLE_EFFECTIVE_DATE = "2026-12-16";
 
 const monthParts = (month) => {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || "")) {
@@ -83,6 +84,36 @@ const calculateBillingPeriod = (
   };
 };
 
+const calculateIntercartingLogPeriod = (customerName, date, billingConfig) => {
+  const dateKey = String(date || "").slice(0, 10);
+  const month = dateKey.slice(0, 7);
+  if (String(customerName || "").trim().toLowerCase() !== "suzlon") {
+    return calculateBillingPeriod(month, billingConfig);
+  }
+
+  if (dateKey < SUZLON_LOG_CYCLE_EFFECTIVE_DATE) {
+    return calculateBillingPeriod(month, {
+      startDay: 1,
+      endDay: 0,
+      billingMonthBasis: STARTING_MONTH,
+    });
+  }
+
+  const [year, monthNumber, day] = dateKey.split("-").map(Number);
+  const endingMonth =
+    day >= 16
+      ? `${monthNumber === 12 ? year + 1 : year}-${String(
+          monthNumber === 12 ? 1 : monthNumber + 1,
+        ).padStart(2, "0")}`
+      : `${year}-${String(monthNumber).padStart(2, "0")}`;
+
+  return calculateBillingPeriod(endingMonth, {
+    startDay: 16,
+    endDay: 15,
+    billingMonthBasis: ENDING_MONTH,
+  });
+};
+
 const billingPeriodKey = (period) =>
   `${period.billingFrom}_${period.billingTo}`;
 
@@ -93,7 +124,9 @@ module.exports = {
   STARTING_MONTH,
   ENDING_MONTH,
   BASIS_VALUES,
+  SUZLON_LOG_CYCLE_EFFECTIVE_DATE,
   calculateBillingPeriod,
+  calculateIntercartingLogPeriod,
   defaultBillingMonthBasis,
   billingPeriodKey,
   isDateInBillingPeriod,

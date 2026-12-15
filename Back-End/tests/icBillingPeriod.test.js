@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const {
   calculateBillingPeriod,
+  calculateIntercartingLogPeriod,
   defaultBillingMonthBasis,
   isDateInBillingPeriod,
 } = require("../utils/billingPeriod");
@@ -112,4 +113,77 @@ test("Monthly KM includes only dates inside the configured billing period", () =
   assert.equal(isDateInBillingPeriod("2026-06-16", period), true);
   assert.equal(isDateInBillingPeriod("2026-07-15", period), true);
   assert.equal(isDateInBillingPeriod("2026-07-16", period), false);
+});
+
+test("SUZLON keeps calendar-month periods through December 15, 2026", () => {
+  const config = {
+    startDay: 16,
+    endDay: 15,
+    billingMonthBasis: "Ending Month",
+  };
+  for (const date of ["2026-12-14", "2026-12-15"]) {
+    assert.deepEqual(
+      calculateIntercartingLogPeriod("SUZLON", date, config),
+      {
+        billingMonthBasis: "Starting Month",
+        billingStartDay: 1,
+        billingEndDay: 0,
+        billingFrom: "2026-12-01",
+        billingTo: "2026-12-31",
+      },
+    );
+  }
+});
+
+test("SUZLON's 16-15 log cycle begins on the fixed transition date", () => {
+  const config = {
+    startDay: 16,
+    endDay: 15,
+    billingMonthBasis: "Ending Month",
+  };
+  const expected = [
+    ["2026-12-16", "2026-12-16", "2027-01-15"],
+    ["2026-12-17", "2026-12-16", "2027-01-15"],
+    ["2027-01-15", "2026-12-16", "2027-01-15"],
+    ["2027-01-16", "2027-01-16", "2027-02-15"],
+  ];
+
+  for (const [date, from, to] of expected) {
+    const period = calculateIntercartingLogPeriod("SUZLON", date, config);
+    assert.equal(period.billingFrom, from);
+    assert.equal(period.billingTo, to);
+  }
+
+  const januaryPeriod = calculateIntercartingLogPeriod(
+    "SUZLON",
+    "2026-12-16",
+    config,
+  );
+  const februaryPeriod = calculateIntercartingLogPeriod(
+    "SUZLON",
+    "2027-01-16",
+    config,
+  );
+  assert.equal(isDateInBillingPeriod("2026-12-15", januaryPeriod), false);
+  assert.equal(isDateInBillingPeriod("2026-12-16", januaryPeriod), true);
+  assert.equal(isDateInBillingPeriod("2027-01-15", januaryPeriod), true);
+  assert.equal(isDateInBillingPeriod("2027-01-16", januaryPeriod), false);
+  assert.equal(isDateInBillingPeriod("2027-01-16", februaryPeriod), true);
+  assert.equal(isDateInBillingPeriod("2027-02-15", februaryPeriod), true);
+  assert.equal(isDateInBillingPeriod("2027-02-16", februaryPeriod), false);
+});
+
+test("operational billing periods do not change other customers", () => {
+  const config = {
+    startDay: 16,
+    endDay: 15,
+    billingMonthBasis: "Ending Month",
+  };
+  const period = calculateIntercartingLogPeriod(
+    "Other Customer",
+    "2026-12-16",
+    config,
+  );
+  assert.equal(period.billingFrom, "2026-11-16");
+  assert.equal(period.billingTo, "2026-12-15");
 });

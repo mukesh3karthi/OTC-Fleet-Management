@@ -1,10 +1,11 @@
 const Vehicle = require("../models/Intercarting");
 const CustomerBilling = require("../models/icaccounts/ICCustomerBilling");
 const {
-  calculateBillingPeriod,
   defaultBillingMonthBasis,
   billingPeriodKey,
   isDateInBillingPeriod,
+  calculateIntercartingLogPeriod,
+  SUZLON_LOG_CYCLE_EFFECTIVE_DATE,
 } = require("../utils/billingPeriod");
 const VALID_VEHICLE_STATUSES = [
   "Active",
@@ -176,28 +177,68 @@ const getBillingConfig = (customerName, rulesByCustomer) => {
   };
 };
 const getBillingPeriod = (vehicle, date, rulesByCustomer) =>
-  calculateBillingPeriod(String(date || "").slice(0, 7), {
-    ...getBillingConfig(vehicle.customerName, rulesByCustomer),
-  });
+  calculateIntercartingLogPeriod(
+    vehicle.customerName,
+    date,
+    getBillingConfig(vehicle.customerName, rulesByCustomer),
+  );
 const addBillingPeriod = (vehicle, rulesByCustomer, date) => {
   const billingPeriodConfig = getBillingConfig(
     vehicle.customerName,
     rulesByCustomer,
   );
+  const result = vehicle.toObject();
+  if (isValidDateKey(date)) {
+    const billingPeriod = calculateIntercartingLogPeriod(
+      vehicle.customerName,
+      date,
+      billingPeriodConfig,
+    );
+    if (normalizeCustomerName(vehicle.customerName) === "suzlon") {
+      const dailyKmLogs = mapToObject(vehicle.dailyKmLogs);
+      result.monthlyKm = Object.entries(dailyKmLogs).reduce(
+        (total, [logDate, km]) =>
+          isDateInBillingPeriod(logDate, billingPeriod)
+            ? total + toFiniteNumber(km, 0)
+            : total,
+        0,
+      );
+      const opening = getBillingPeriodOpening(
+        vehicle,
+        billingPeriod,
+        mapToObject(vehicle.billingPeriodOpenKmLogs),
+        date < SUZLON_LOG_CYCLE_EFFECTIVE_DATE,
+      );
+      result.monthOpenKm = opening;
+    }
+    result.billingPeriod = billingPeriod;
+  }
   return {
-    ...vehicle.toObject(),
+    ...result,
     billingPeriodConfig,
-    ...(isValidDateKey(date)
-      ? {
-          billingPeriod: calculateBillingPeriod(date.slice(0, 7), {
-            ...billingPeriodConfig,
-          }),
-        }
-      : {}),
   };
 };
-const getBillingPeriodOpening = (vehicle, period, openings) => {
+const getBillingPeriodOpening = (
+  vehicle,
+  period,
+  openings,
+  useLegacyCalendarOpening = false,
+) => {
   const key = billingPeriodKey(period);
+  if (useLegacyCalendarOpening) {
+    const month = period.billingFrom.slice(0, 7);
+    const monthlyOpenKmLogs = mapToObject(vehicle.monthlyOpenKmLogs);
+    if (validOpening(monthlyOpenKmLogs[month]))
+      return Number(monthlyOpenKmLogs[month]);
+
+    const legacyDate = String(vehicle.dailyLogDate || "").slice(0, 10);
+    if (
+      legacyDate.slice(0, 7) === month &&
+      legacyDate < SUZLON_LOG_CYCLE_EFFECTIVE_DATE &&
+      validOpening(vehicle.monthOpenKm)
+    )
+      return Number(vehicle.monthOpenKm);
+  }
   if (validOpening(openings[key])) return Number(openings[key]);
   return getClosingKmBefore(vehicle, period.billingFrom);
 };
@@ -878,6 +919,8 @@ const bulkUpdateDailyLog = async (req, res) => {
       const legacyMonth = legacyDate.slice(0, 7);
       if (
         legacyMonth &&
+        (normalizeCustomerName(existingVehicle.customerName) !== "suzlon" ||
+          legacyDate < SUZLON_LOG_CYCLE_EFFECTIVE_DATE) &&
         !validOpening(monthlyOpenKmLogs[legacyMonth]) &&
         validReading(existingVehicle.monthOpenKm)
       ) {
@@ -896,6 +939,8 @@ const bulkUpdateDailyLog = async (req, res) => {
         existingVehicle,
         billingPeriod,
         billingPeriodOpenKmLogs,
+        normalizeCustomerName(existingVehicle.customerName) === "suzlon" &&
+          selectedDate < SUZLON_LOG_CYCLE_EFFECTIVE_DATE,
       );
       if (opening !== "")
         billingPeriodOpenKmLogs[billingPeriodKeyValue] = opening;
@@ -906,7 +951,13 @@ const bulkUpdateDailyLog = async (req, res) => {
         opening,
         billingPeriod.billingFrom,
       );
-      if (todayKm < 0 || (automaticStart === "" && todayKm > 0)) {
+      const needsOperationalOpening =
+        normalizeCustomerName(existingVehicle.customerName) === "suzlon" &&
+        selectedDate >= SUZLON_LOG_CYCLE_EFFECTIVE_DATE;
+      if (
+        todayKm < 0 ||
+        (automaticStart === "" && (todayKm > 0 || needsOperationalOpening))
+      ) {
         skippedRows.push({
           id: vehicleId,
           reason: "Enter a valid opening KM and non-negative Today KM.",
