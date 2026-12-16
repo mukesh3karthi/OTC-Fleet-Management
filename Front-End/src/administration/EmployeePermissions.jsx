@@ -35,6 +35,7 @@ import ICAccountsSkeleton, {
   ICState,
 } from "../icaccounts/ICAccountsSkeleton";
 import "./employee.css";
+import { movementModules, movementActionGroups, toggleMovementGroup, applyIntercartingSection } from "./intercartingPermissionPresentation";
 
 const api = axios.create({
   baseURL:
@@ -128,12 +129,13 @@ function TriStateCheckbox({ checked, indeterminate, disabled, onChange, label })
   );
 }
 
-function PermissionMatrix({
+export function PermissionMatrix({
   registry,
   selected,
   disabled,
   onRowAction,
   onSectionAction,
+  onMovementAction,
 }) {
   const [search, setSearch] = useState("");
   const [collapsed, setCollapsed] = useState(new Set());
@@ -276,7 +278,43 @@ function PermissionMatrix({
               </header>
               {expanded && (
                 <div className="employee-permission-modules">
-                  {visibleModules.map(({ module, actions }) => {
+                  {parent.key === "intercarting" ? <>
+                    {visibleModules.some(({ module }) => module.key === "intercarting.dashboard") && (() => {
+                      const dashboard = modules.find(module => module.key === "intercarting.dashboard");
+                      const view = dashboard?.actions.find(action => action.key === "view" && action.assignable !== false);
+                      return view ? <article className="employee-permission-module">
+                        <div className="employee-permission-module-header"><strong>Intercarting Dashboard</strong></div>
+                        <div className="employee-permission-actions"><label>
+                          <input type="checkbox" checked={selected.has(permissionKey(dashboard, view))} disabled={disabled} onChange={() => onRowAction(dashboard, view)} />
+                          <span>View</span>
+                        </label></div>
+                      </article> : null;
+                    })()}
+                    {visibleModules.some(({ module }) => movementModules(registry).some(child => child.key === module.key)) && <article className="employee-permission-module">
+                      <div className="employee-permission-module-header"><strong>Movement Entry</strong></div>
+                      <div className="employee-permission-actions">
+                        {movementActionGroups(registry).map(group => {
+                          const count = group.permissions.filter(key => selected.has(key)).length;
+                          return <label key={group.key}>
+                            <TriStateCheckbox checked={group.permissions.length > 0 && count === group.permissions.length} indeterminate={count > 0 && count < group.permissions.length} disabled={disabled || !group.permissions.length} label={`Movement Entry ${group.name}`} onChange={() => onMovementAction(group)} />
+                            <span>{group.name}</span>
+                          </label>;
+                        })}
+                      </div>
+                      <details>
+                        <summary>Page-specific restrictions</summary>
+                        {visibleModules.filter(({ module }) => movementModules(registry).some(child => child.key === module.key)).map(({ module, actions }) => <div key={module.key}>
+                          <strong>{module.name}</strong>
+                          <div className="employee-permission-actions">
+                            {actions.filter(action => action.assignable !== false).map(action => <label key={action.key}>
+                              <input type="checkbox" checked={selected.has(permissionKey(module, action))} disabled={disabled} onChange={() => onRowAction(module, action)} aria-label={`${module.name} ${action.name}`} />
+                              <span>{module.key === "intercarting.movementEntry" && action.key === "view" ? "Access" : action.name}</span>
+                            </label>)}
+                          </div>
+                        </div>)}
+                      </details>
+                    </article>}
+                  </> : visibleModules.map(({ module, actions }) => {
                     const locked = readonlyModule(module);
                     const rowKeys = locked
                       ? []
@@ -464,6 +502,10 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
     });
   }
   function applySection(parent, action) {
+    if (parent.key === "intercarting") {
+      setSelected(previous => applyIntercartingSection(registry, previous, action));
+      return;
+    }
     const modules = sectionModules(parent);
     const keys = editablePermissions(modules);
     setSelected((previous) => {
@@ -646,6 +688,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
             disabled={saving}
             onRowAction={applyRow}
             onSectionAction={applySection}
+            onMovementAction={group => setSelected(previous => toggleMovementGroup(registry, previous, group))}
           />
           {history && (
             <EmployeeDialog

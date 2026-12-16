@@ -24,7 +24,7 @@ test("shared administrator hierarchy and employee route isolation", async () => 
       "tracking.vehicleAllocation.view", "tracking.vehicleDetails.view", "tracking.tripDetails.view",
       "tracking.projectMovement.view", "tracking.lineMovement.view", "tracking.craneMovement.view",
       "tracking.intercartingMovement.view", "ownVehicle.dashboard.view", "ownVehicle.vehicleRegistration.view",
-      "ownVehicle.fleetAssets.view", "vehicleDocuments.view", "vehicleMaintenance.view", "driverManagement.view",
+      "ownVehicle.fleetAssets.view", "vehicleDocuments.view", "vehicleMaintenance.view", "driverManagement.view", "inboundOutbound.view", "warehouse.view",
       "humanResources.view", "humanResources.dashboard.view", "humanResources.employeeManagement.view",
       "accessManagement.view", "accessManagement.employees.view",
     ] };
@@ -34,17 +34,27 @@ test("shared administrator hierarchy and employee route isolation", async () => 
     const sidebar = (identity, path = "/intercartingdash", collapsed = false) => render(React.createElement(Sidebar, { employee: identity, collapsed, setCollapsed() {} }), identity, path);
     for (const identity of [employee, null]) {
       const html = sidebar(identity);
-      const labels = ["Operations", "Dashboard", "Intercarting", "Movement Entry", "IC Accounts", "Order Management", "Traffic Management", "Management Approval", "Live", "Tracking", "Own Vehicle", "Vehicle Documents", "Vehicle Maintenance", "Driver Management", "Administration", "Human Resources", "Access Management"];
+      const labels = ["Operations", "Dashboard", "Intercarting", "Movement Entry", "IC Accounts", "Order Management", "Traffic Management", "Management Approval", "Live", "Tracking", "Own Vehicle", "Vehicle Documents", "Administration", "Human Resources", "Access Management"];
       let position = -1;
       for (const label of labels) { const next = html.indexOf(">" + label + "<", position + 1); assert.ok(next > position, label); position = next; }
       assert.ok(!html.includes("Daily / Monthly Logs"));
       assert.ok(!html.includes("Maintenance &amp; Absent Reports"));
+      const intercartingMenu = html.slice(html.indexOf(">Intercarting<"), html.indexOf(">Order Management<"));
+      assert.deepEqual([...intercartingMenu.matchAll(/class="sidebar-submenu-text">([^<]+)</g)].map(match => match[1]), ["Movement Entry", "IC Accounts"]);
       if (identity) assert.ok(!html.includes(">Employee Welcome<"));
       const nested = sidebar(identity, "/trip-dashboard/key-account");
       assert.match(nested, /sidebar-submenu-link active/);
       assert.match(nested, /Key-Account/);
       const collapsed = sidebar(identity, "/intercartingdash", true);
       assert.ok(!collapsed.includes(">Movement Entry<"));
+      for (const path of ["/vehicle-maintenance", "/driver-management", "/inbound-outbound", "/warehouse"]) {
+        for (const markup of [html, collapsed, sidebar(identity, path)]) {
+          assert.ok(!markup.includes(`href="${path}"`), `hidden sidebar module: ${path}`);
+          for (const label of ["Vehicle Maintenance", "Driver Management", "Inbound &amp; Outbound", "Warehouse"])
+            assert.ok(!markup.includes(`>${label}<`), label);
+        }
+      }
+      assert.ok(sidebar(identity, "/tracking").includes(">Tracking Updates<"));
     }
     const empty = { ...employee, effectivePermissions: [] };
     const emptyHtml = sidebar(empty);
@@ -54,6 +64,27 @@ test("shared administrator hierarchy and employee route isolation", async () => 
       assert.equal(access.canEmployeeAccessPath(parent, path), false, path);
     const accountsOnly = { ...employee, effectivePermissions: ["icAccounts.view"] };
     assert.match(sidebar(accountsOnly, "/intercartingdash/ic-accounts"), /href="\/intercartingdash\/ic-accounts"/);
+    assert.ok(!sidebar(accountsOnly).includes(">Movement Entry<"));
+    const movementOnly = { ...employee, effectivePermissions: ["intercarting.movementEntry.view"] };
+    assert.ok(sidebar(movementOnly).includes(">Movement Entry<"));
+    assert.ok(!sidebar(movementOnly).includes(">IC Accounts<"));
+    for (const [module, path] of [
+      ["maintenanceReports", "/intercartingdash/reports/issues"],
+      ["absentReports", "/intercartingdash/reports/absent"],
+      ["inOutReports", "/intercartingdash/reports/inout"],
+      ["vehicleDetails", "/intercartingdash/intercarting/vehicle-details"],
+      ["dailyLogs", "/intercartingdash/intercarting/daily-logs"],
+      ["monthlyLogs", "/intercartingdash/intercarting/monthly-logs"],
+      ["orders", "/intercartingdash/intercarting/intercarting-orders"],
+    ]) {
+      const identity = { ...employee, effectivePermissions: [`intercarting.${module}.view`] };
+      const html = sidebar(identity, "/employee/profile");
+      assert.ok(html.includes(`href="${path}"`), `child-only navigation: ${module}`);
+      assert.ok(!html.includes(">Movement Entry<"));
+      assert.ok(!html.includes(">IC Accounts<"));
+      assert.equal(access.canEmployeeAccessPath(identity, path), true);
+      assert.equal(access.canEmployeeAccessPath(identity, "/intercartingdash"), false);
+    }
     assert.equal(access.canEmployeeAccessPath(accountsOnly, "/intercartingdash"), false);
     const route = path => React.createElement(Routes, null, React.createElement(Route, { path, element: React.createElement(Layout) }, React.createElement(Route, { index: true, element: React.createElement("p", null, "AUTHORIZED_PAGE") })));
     for (const path of ["/dashboard", "/intercartingdash", "/trip-dashboard/key-account", "/tracking", "/ownvehicledetaildash", "/vehicle-documents", "/vehicle-maintenance", "/driver-management", "/human-resources/dashboard", "/access-management/employee-login"]) {

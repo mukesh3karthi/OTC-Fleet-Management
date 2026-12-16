@@ -17,9 +17,7 @@ import {
   FaSignOutAlt,
   FaTimes,
   FaTachometerAlt,
-  FaTools,
   FaTruck,
-  FaUsers,
   FaChevronDown,
 } from "react-icons/fa";
 
@@ -327,34 +325,21 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       title: "Intercarting",
       icon: <FaExchangeAlt />,
       path: "/intercartingdash",
+      // Keep child-only navigation separate from the visible sidebar subheadings.
+      childPaths: [
+        "/intercartingdash/reports/issues",
+        "/intercartingdash/reports/absent",
+        "/intercartingdash/reports/inout",
+        "/intercartingdash/intercarting/vehicle-details",
+        "/intercartingdash/intercarting/daily-logs",
+        "/intercartingdash/intercarting/monthly-logs",
+        "/intercartingdash/intercarting/intercarting-orders",
+      ],
       subLinks: [
-        { key: "maintenance-reports", title: "Maintenance Reports", path: "/intercartingdash/reports/issues" },
-        { key: "absent-reports", title: "Absent Reports", path: "/intercartingdash/reports/absent" },
-        { key: "inout-reports", title: "In & Out Reports", path: "/intercartingdash/reports/inout" },
         {
           key: "movement-entry",
           title: "Movement Entry",
           path: "/intercartingdash/intercarting",
-        },
-        {
-          key: "vehicle-details",
-          title: "Vehicle Details",
-          path: "/intercartingdash/intercarting/vehicle-details",
-        },
-        {
-          key: "daily-logs",
-          title: "Daily Logs",
-          path: "/intercartingdash/intercarting/daily-logs",
-        },
-        {
-          key: "monthly-logs",
-          title: "Monthly Logs",
-          path: "/intercartingdash/intercarting/monthly-logs",
-        },
-        {
-          key: "intercarting-orders",
-          title: "Intercarting Orders",
-          path: "/intercartingdash/intercarting/intercarting-orders",
         },
         {
           key: "ic-accounts",
@@ -444,27 +429,6 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       path: "/vehicle-documents",
     },
 
-    {
-      title: "Vehicle Maintenance",
-      icon: <FaTools />,
-      path: "/vehicle-maintenance",
-    },
-
-    {
-      title: "Driver Management",
-      icon: <FaUsers />,
-      path: "/driver-management",
-    },
-    {
-      title: "Inbound & Outbound",
-      icon: <FaExchangeAlt />,
-      path: "/inbound-outbound",
-    },
-    {
-      title: "Warehouse",
-      icon: <FaBoxOpen />,
-      path: "/warehouse",
-    },
   ];
 
   /* ==========================================
@@ -827,6 +791,8 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
   const renderMenuItems = (items) => {
     return items.filter(visibleItem).map((item) => {
       const active = isItemActive(item);
+      const childPath = !allowedPath(item.path) &&
+        item.childPaths?.find(path => allowedPath(path));
       const expanded = active || expandedParent === item.path;
 
       const showDataEntry =
@@ -849,7 +815,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
           {/* MAIN HEADING */}
 
           <NavLink
-            to={allowedPath(item.path) ? item.path : location.pathname}
+            to={allowedPath(item.path) ? item.path : childPath || location.pathname}
             end={item.path === "/dashboard"}
             className={() =>
               `sidebar-link ${
@@ -864,7 +830,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
               collapsed ? item.title : undefined
             }
             onClick={
-              !allowedPath(item.path) ? event => { event.preventDefault(); setExpandedParent(expandedParent === item.path ? null : item.path); } : item.key === "traffic" ||
+              childPath ? handleMenuClick : !allowedPath(item.path) ? event => { event.preventDefault(); setExpandedParent(expandedParent === item.path ? null : item.path); } : item.key === "traffic" ||
               item.key === "approval"
                 ? (event) =>
                     handleTripsSubLinkClick(
