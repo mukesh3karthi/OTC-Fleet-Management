@@ -1,4 +1,5 @@
 import React from "react";
+import EmployeeAccessDenied from "../administration/EmployeeAccessDenied";
 import { useContext } from "react";
 
 import {
@@ -22,7 +23,7 @@ const Trackingprotected = ({
   if (employee)
     return canEmployeeAccessPath(employee, location.pathname)
       ? children
-      : <Navigate to="/employee/welcome" replace />;
+      : <EmployeeAccessDenied />;
 
   const trackingLoggedIn =
     sessionStorage.getItem(

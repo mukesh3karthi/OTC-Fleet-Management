@@ -37,7 +37,7 @@ test("movement controls partition existing identifiers without dashboard or acco
   assert.deepEqual([...access].sort(), ["intercarting.dashboard.view", "intercarting.movementEntry.view"]);
 });
 
-test("Intercarting renders exactly two cards with nested independent page controls", async () => {
+test("Intercarting renders only major access controls and preserves partial detailed grants", async () => {
   const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
   const saved = { window: globalThis.window, localStorage: globalThis.localStorage, sessionStorage: globalThis.sessionStorage };
   try {
@@ -45,21 +45,22 @@ test("Intercarting renders exactly two cards with nested independent page contro
     globalThis.localStorage = globalThis.sessionStorage = { getItem() { return null; }, removeItem() {} };
     const { PermissionMatrix } = await server.ssrLoadModule("/src/administration/EmployeePermissions.jsx");
     const render = selected => renderToString(React.createElement(PermissionMatrix, {
-      registry, selected, disabled: false, onRowAction() {}, onSectionAction() {}, onMovementAction() {},
+      registry, selected, disabled: false, onPermissionAction() {}, onSectionAction() {},
     }));
     const selected = new Set(["intercarting.dailyLogs.view", "intercarting.absentReports.close", "icAccounts.view"]);
     const html = render(selected);
     const section = html.split('<section class="employee-permission-group">').find(value => value.includes('<span>Intercarting</span>'));
-    assert.equal((section.match(/<article /g) || []).length, 2);
+    assert.equal((section.match(/<article /g) || []).length, 3);
     assert.match(section, /<strong>Intercarting Dashboard<\/strong>/);
     assert.match(section, /<strong>Movement Entry<\/strong>/);
-    assert.match(section, /<details>/);
-    assert.match(section, /Daily Logs View/);
+    assert.ok(!section.includes("<details>"));
+    assert.ok(!section.includes("Daily Logs View"));
+    assert.match(section, /Partial existing access/);
     assert.ok(!section.includes("Intercarting Login"));
     assert.ok(!section.includes("Vehicle Details / Intercarting"));
     assert.match(html, /IC Accounts/);
     assert.equal(selected.size, 3);
-    assert.match(section, /2<!-- --> \/ <!-- -->/);
+    assert.match(section, /0<!-- --> \/ <!-- -->3/);
   } finally { Object.assign(globalThis, saved); await server.close(); }
 });
 

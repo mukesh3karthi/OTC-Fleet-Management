@@ -7,6 +7,7 @@ import {
 
 
 import { EmployeeAccessContext, canEmployeeAccessPath } from "../administration/administrationAccess";
+import EmployeeAccessDenied from "../administration/EmployeeAccessDenied";
 
 const AssetsProtectedRoute = ({
   children,
@@ -15,7 +16,7 @@ const AssetsProtectedRoute = ({
   const location =
     useLocation();
   const employee = React.useContext(EmployeeAccessContext);
-  if (employee) return canEmployeeAccessPath(employee, location.pathname) ? children : <Navigate to="/employee/welcome" replace />;
+  if (employee) return canEmployeeAccessPath(employee, location.pathname) ? children : <EmployeeAccessDenied />;
 
 
   const assetsLoggedIn =

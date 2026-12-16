@@ -5,6 +5,7 @@ import ICAccountsToastProvider from "./icaccounts/ICAccountsToast";
 import Dashboard from "./component/Dashboard";
 import EmployeeSession, { EmployeeProvider } from "./administration/EmployeeSession";
 import { WorkspaceLoader } from "./icaccounts/ICAccountsSkeleton";
+import EmployeeAccessDenied from "./administration/EmployeeAccessDenied";
 import { hrGroups, accessPages, EmployeeAccessContext, canEmployeeAccessPath } from "./administration/administrationAccess";
 import {
   AdministrationProvider,
@@ -91,7 +92,7 @@ function HumanResourcesIndex() {
   const employee = useContext(EmployeeAccessContext);
   const firstPage = hrGroups.flatMap(group => group.pages).find(([path]) =>
     !employee || canEmployeeAccessPath(employee, "/human-resources/" + path));
-  return <Navigate to={firstPage ? "/human-resources/" + firstPage[0] : "/employee/welcome"} replace />;
+  return firstPage ? <Navigate to={"/human-resources/" + firstPage[0]} replace /> : <EmployeeAccessDenied />;
 }
 
 function AccountsEntry() {
@@ -109,7 +110,7 @@ function AccessManagementEntry() {
 function AccessManagementIndex() {
   const employee = useContext(EmployeeAccessContext);
   const firstPage = accessPages.find(([path]) => !employee || canEmployeeAccessPath(employee, "/access-management/" + path));
-  return <Navigate to={firstPage ? "/access-management/" + firstPage[0] : "/employee/welcome"} replace />;
+  return firstPage ? <Navigate to={"/access-management/" + firstPage[0]} replace /> : <EmployeeAccessDenied />;
 }
 
 function App() {
@@ -142,6 +143,11 @@ function App() {
               element={<EmployeeAwareLayout />}
             >
               <Route index element={<DashContent />} />
+            </Route>
+
+            {/* EXISTING EMPLOYEE CONNECT CONTENT, INDEPENDENT OF FLEET DATA */}
+            <Route path="/employee-connect" element={<EmployeeAwareLayout />}>
+              <Route index element={<DashContent employeeConnectOnly />} />
             </Route>
 
             {/* ASSETS */}

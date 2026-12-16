@@ -308,8 +308,9 @@ const NEW_JOINERS = [
   { name: "Anjali Mehta", department: "HR", photo: joinerPhoto4 },
 ];
 
-const DashContent = () => {
+const DashContent = ({ employeeConnectOnly = false }) => {
   const employee = useContext(EmployeeAccessContext);
+  const showDashboard = !employeeConnectOnly && (!employee || canEmployeeAction(employee, "dashboard", "view"));
   const employeeId = employee?.id;
   const fetchSerial = useRef(0);
   const [vehicles, setVehicles] = useState([]);
@@ -354,6 +355,11 @@ const DashContent = () => {
     FETCH ALL DATA SOURCES
     ======================================================= */
   const fetchAll = useCallback(async (isRefresh = false) => {
+    if (!showDashboard) {
+      fetchSerial.current++;
+      setLoading(false);
+      return;
+    }
     const request = ++fetchSerial.current;
     const employeeMode = Boolean(employeeId);
     try {
@@ -390,7 +396,7 @@ const DashContent = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [employeeId]);
+  }, [employeeId, showDashboard]);
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
@@ -717,7 +723,7 @@ const DashContent = () => {
   /* =======================================================
     LOADING
     ======================================================= */
-  if (loading) {
+  if (loading && showDashboard) {
     return (
       <WorkspaceLoader message="Loading dashboard..." variant="dashboard" />
     );
@@ -727,6 +733,7 @@ const DashContent = () => {
     ======================================================= */
   return (
     <div className="dashboard-overview">
+      {showDashboard && <>
       {/* TOPBAR */}
       <div className="dashboard-topbar">
         <div>
@@ -813,6 +820,7 @@ const DashContent = () => {
         </div>
       </section>
       
+      </>}
       {/* EMPLOYEE CONNECT — ALL INFORMATION IS INSIDE SLIDES, NO EXTRA CARDS */}
       {(!employee || canEmployeeAction(employee, "dashboard.employeeConnect", "view")) && <section className="dashboard-section otc-employee-section" aria-label="Employee Connect">
         <div className="section-heading otc-employee-section-heading">
@@ -931,6 +939,7 @@ const DashContent = () => {
         </div>
       </section>}
 
+      {showDashboard && <>
       <section className="dashboard-section otc-network-section professional-network-section">
         <div className="professional-network-head">
           <div>
@@ -1164,6 +1173,7 @@ const DashContent = () => {
           </div>
         </div>
       )}
+      </>}
     </div>
   );
 };

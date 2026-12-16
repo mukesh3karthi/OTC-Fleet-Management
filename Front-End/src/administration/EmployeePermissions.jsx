@@ -2,24 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
   FaBuilding,
-  FaCalendarAlt,
   FaCar,
   FaChevronDown,
   FaChevronRight,
   FaClipboardList,
   FaCopy,
-  FaDatabase,
   FaEraser,
   FaExpandAlt,
-  FaEye,
   FaFolderOpen,
   FaHistory,
   FaLock,
-  FaMoneyBillWave,
   FaSearch,
   FaShieldAlt,
   FaTachometerAlt,
-  FaTools,
   FaTruck,
   FaUserCheck,
   FaUserClock,
@@ -35,7 +30,7 @@ import ICAccountsSkeleton, {
   ICState,
 } from "../icaccounts/ICAccountsSkeleton";
 import "./employee.css";
-import { movementModules, movementActionGroups, toggleMovementGroup, applyIntercartingSection } from "./intercartingPermissionPresentation";
+import { simplifiedPermissionSections, majorPermissions, majorPermissionState, planMajorPermissionChange } from "./simplifiedEmployeePermissions";
 
 const api = axios.create({
   baseURL:
@@ -77,51 +72,26 @@ const statusClass = (status) =>
 const sectionIcons = {
   dashboard: FaTachometerAlt,
   intercarting: FaTruck,
-  icAccounts: FaMoneyBillWave,
   orderManagement: FaClipboardList,
   trafficManagement: FaTruck,
   managementApproval: FaShieldAlt,
   tracking: FaCar,
   ownVehicle: FaCar,
   vehicleDocuments: FaFolderOpen,
-  vehicleMaintenance: FaTools,
-  driverManagement: FaUsers,
   humanResources: FaBuilding,
   accessManagement: FaLock,
-  "intercarting.dailyLogs": FaCalendarAlt,
-  "icAccounts.monthlyEntry": FaDatabase,
 };
-const readonlyModule = (module) =>
-  module.key === "accessManagement.roles" ||
-  module.key === "accessManagement.employeePermissions";
-const assignableActions = module => readonlyModule(module) ? [] : module.actions.filter(action => action.assignable !== false);
-const permissionKey = (module, action) => `${module.key}.${action.key}`;
-const selectedCount = (modules, selected) =>
-  modules.reduce(
-    (count, module) =>
-      count +
-      assignableActions(module).filter((action) =>
-        selected.has(permissionKey(module, action)),
-      ).length,
-    0,
-  );
-const editablePermissions = (modules) =>
-  modules.flatMap((module) =>
-    readonlyModule(module)
-      ? []
-      : assignableActions(module).map((action) => permissionKey(module, action)),
-  );
-
 function TriStateCheckbox({ checked, indeterminate, disabled, onChange, label }) {
   const ref = useRef(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = indeterminate;
-  }, [indeterminate]);
+  });
   return (
     <input
       ref={ref}
       type="checkbox"
       checked={checked}
+      aria-checked={indeterminate ? "mixed" : checked}
       disabled={disabled}
       aria-label={label}
       onChange={onChange}
@@ -129,282 +99,64 @@ function TriStateCheckbox({ checked, indeterminate, disabled, onChange, label })
   );
 }
 
-export function PermissionMatrix({
-  registry,
-  selected,
-  disabled,
-  onRowAction,
-  onSectionAction,
-  onMovementAction,
-}) {
+export function PermissionMatrix({ registry, selected, disabled, onPermissionAction, onSectionAction }) {
   const [search, setSearch] = useState("");
   const [collapsed, setCollapsed] = useState(new Set());
-  return (
-    <div className="employee-permission-matrix">
-      <div className="employee-permission-toolbar">
-        <label className="employee-permission-search">
-          <FaSearch aria-hidden="true" />
-          <input
-            type="search"
-            value={search}
-            placeholder="Search modules or permissions"
-            aria-label="Search modules or permissions"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <button
-          type="button"
-          className="employee-button"
-          onClick={() => setCollapsed(new Set())}
-        >
-          <FaExpandAlt aria-hidden="true" /> Expand All
-        </button>
-        <button
-          type="button"
-          className="employee-button"
-          onClick={() =>
-            setCollapsed(
-              new Set(registry.filter((module) => !module.parent).map((module) => module.key)),
-            )
-          }
-        >
-          <FaCompressAlt aria-hidden="true" /> Collapse All
-        </button>
-      </div>
-      {registry
-        .filter((module) => !module.parent)
-        .map((parent) => {
-          const children = registry.filter(
-            (module) => module.parent === parent.key,
-          );
-          const modules = [parent, ...children];
-          const query = search.trim().toLowerCase();
-          const parentNameMatches =
-            query &&
-            `${parent.key} ${parent.name}`.toLowerCase().includes(query);
-          const visibleModules = modules
-            .map((module) => {
-              const nameMatches =
-                query &&
-                `${module.key} ${module.name}`
-                  .toLowerCase()
-                  .includes(query);
-              const matchedActions = query
-                ? module.actions.filter((action) =>
-                    `${action.key} ${action.name}`.toLowerCase().includes(query),
-                  )
-                : module.actions;
-              return {
-                module,
-                actions:
-                  !query || parentNameMatches || nameMatches
-                    ? module.actions
-                    : matchedActions,
-              };
-            })
-            .filter(
-              ({ module, actions }) =>
-                !query ||
-                parentNameMatches ||
-                `${module.key} ${module.name}`.toLowerCase().includes(query) ||
-                actions.length > 0,
-            );
-          if (!visibleModules.length) return null;
-          const keys = editablePermissions(modules);
-          const selectedKeys = selectedCount(
-            modules.filter((module) => !readonlyModule(module)),
-            selected,
-          );
-          const checked = keys.length > 0 && selectedKeys === keys.length;
-          const Icon = sectionIcons[parent.key] || FaFolderOpen;
-          const expanded = !collapsed.has(parent.key);
-          const sectionLabel =
-            parent.key === "intercarting" ? "Intercarting" : parent.name;
-          return (
-            <section className="employee-permission-group" key={parent.key}>
-              <header className="employee-permission-section-header">
-                <button
-                  type="button"
-                  className="employee-permission-section-toggle"
-                  aria-expanded={expanded}
-                  onClick={() =>
-                    setCollapsed((previous) => {
-                      const next = new Set(previous);
-                      if (next.has(parent.key)) next.delete(parent.key);
-                      else next.add(parent.key);
-                      return next;
-                    })
-                  }
-                >
-                  {expanded ? (
-                    <FaChevronDown aria-hidden="true" />
-                  ) : (
-                    <FaChevronRight aria-hidden="true" />
-                  )}
-                  <Icon aria-hidden="true" />
-                  <span>{sectionLabel}</span>
-                  <small>
-                    {selectedKeys} / {keys.length}
-                  </small>
-                </button>
-                <label className="employee-permission-select-all">
-                  <TriStateCheckbox
-                    checked={checked}
-                    indeterminate={selectedKeys > 0 && !checked}
-                    disabled={disabled || keys.length === 0}
-                    label={`Select all permissions for ${sectionLabel}`}
-                    onChange={() =>
-                      onSectionAction(parent, checked ? "clear" : "select")
-                    }
-                  />
-                  Select All
-                </label>
-                <button
-                  type="button"
-                  className="employee-button"
-                  disabled={disabled || keys.length === 0}
-                  onClick={() => onSectionAction(parent, "view")}
-                >
-                  <FaEye aria-hidden="true" /> View Only
-                </button>
-                <button
-                  type="button"
-                  className="employee-button"
-                  disabled={disabled || keys.length === 0}
-                  onClick={() => onSectionAction(parent, "clear")}
-                >
-                  <FaEraser aria-hidden="true" /> Clear All
-                </button>
-              </header>
-              {expanded && (
-                <div className="employee-permission-modules">
-                  {parent.key === "intercarting" ? <>
-                    {visibleModules.some(({ module }) => module.key === "intercarting.dashboard") && (() => {
-                      const dashboard = modules.find(module => module.key === "intercarting.dashboard");
-                      const view = dashboard?.actions.find(action => action.key === "view" && action.assignable !== false);
-                      return view ? <article className="employee-permission-module">
-                        <div className="employee-permission-module-header"><strong>Intercarting Dashboard</strong></div>
-                        <div className="employee-permission-actions"><label>
-                          <input type="checkbox" checked={selected.has(permissionKey(dashboard, view))} disabled={disabled} onChange={() => onRowAction(dashboard, view)} />
-                          <span>View</span>
-                        </label></div>
-                      </article> : null;
-                    })()}
-                    {visibleModules.some(({ module }) => movementModules(registry).some(child => child.key === module.key)) && <article className="employee-permission-module">
-                      <div className="employee-permission-module-header"><strong>Movement Entry</strong></div>
-                      <div className="employee-permission-actions">
-                        {movementActionGroups(registry).map(group => {
-                          const count = group.permissions.filter(key => selected.has(key)).length;
-                          return <label key={group.key}>
-                            <TriStateCheckbox checked={group.permissions.length > 0 && count === group.permissions.length} indeterminate={count > 0 && count < group.permissions.length} disabled={disabled || !group.permissions.length} label={`Movement Entry ${group.name}`} onChange={() => onMovementAction(group)} />
-                            <span>{group.name}</span>
-                          </label>;
-                        })}
-                      </div>
-                      <details>
-                        <summary>Page-specific restrictions</summary>
-                        {visibleModules.filter(({ module }) => movementModules(registry).some(child => child.key === module.key)).map(({ module, actions }) => <div key={module.key}>
-                          <strong>{module.name}</strong>
-                          <div className="employee-permission-actions">
-                            {actions.filter(action => action.assignable !== false).map(action => <label key={action.key}>
-                              <input type="checkbox" checked={selected.has(permissionKey(module, action))} disabled={disabled} onChange={() => onRowAction(module, action)} aria-label={`${module.name} ${action.name}`} />
-                              <span>{module.key === "intercarting.movementEntry" && action.key === "view" ? "Access" : action.name}</span>
-                            </label>)}
-                          </div>
-                        </div>)}
-                      </details>
-                    </article>}
-                  </> : visibleModules.map(({ module, actions }) => {
-                    const locked = readonlyModule(module);
-                    const rowKeys = locked
-                      ? []
-                      : assignableActions(module).map((action) =>
-                          permissionKey(module, action),
-                        );
-                    const rowSelected = selectedCount(
-                      locked ? [] : [module],
-                      selected,
-                    );
-                    const rowChecked =
-                      rowKeys.length > 0 && rowSelected === rowKeys.length;
-                    const rowLabel =
-                      !module.parent && parent.key === "intercarting"
-                        ? "Vehicle Details / Intercarting"
-                        : module.parent
-                          ? module.name
-                          : children.length
-                            ? `${module.name} Overview`
-                            : `${module.name} Core Access`;
-                    return (
-                      <article
-                        className={`employee-permission-module${locked ? " is-locked" : ""}`}
-                        key={module.key}
-                      >
-                        <div className="employee-permission-module-header">
-                          <div>
-                            <strong>{rowLabel}</strong>
-                            {locked && (
-                              <small>
-                                <FaLock aria-hidden="true" /> Administrator-only
-                                access; employee assignment is unavailable.
-                              </small>
-                            )}
-                          </div>
-                          {!locked && (
-                            <div className="employee-permission-row-tools">
-                              <label>
-                                <TriStateCheckbox
-                                  checked={rowChecked}
-                                  indeterminate={
-                                    rowSelected > 0 && !rowChecked
-                                  }
-                                  disabled={disabled}
-                                  label={`Select all ${module.name} permissions`}
-                                  onChange={() =>
-                                    onRowAction(
-                                      module,
-                                      rowChecked ? "clear" : "select",
-                                    )
-                                  }
-                                />
-                                Select Row
-                              </label>
-                              <button
-                                type="button"
-                                disabled={disabled}
-                                onClick={() => onRowAction(module, "clear")}
-                              >
-                                Clear Row
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        <div className="employee-permission-actions">
-                          {actions.filter(action => action.assignable !== false).map((action) => {
-                            const permission = permissionKey(module, action);
-                            return (
-                              <label key={permission}>
-                                <input
-                                  type="checkbox"
-                                  checked={selected.has(permission)}
-                                  disabled={disabled || locked}
-                                  onChange={() => onRowAction(module, action)}
-                                />
-                                <span>{action.name}{action.sensitive ? " (Sensitive)" : ""}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          );
-        })}
+  const query = search.trim().toLowerCase();
+  return <div className="employee-permission-matrix">
+    <div className="employee-permission-toolbar">
+      <label className="employee-permission-search">
+        <FaSearch aria-hidden="true" />
+        <input type="search" value={search} placeholder="Search modules or permissions" aria-label="Search modules or permissions" onChange={event => setSearch(event.target.value)} />
+      </label>
+      <button type="button" className="employee-button" onClick={() => setCollapsed(new Set())}><FaExpandAlt aria-hidden="true" /> Expand All</button>
+      <button type="button" className="employee-button" onClick={() => setCollapsed(new Set(simplifiedPermissionSections.map(section => section.key)))}><FaCompressAlt aria-hidden="true" /> Collapse All</button>
     </div>
-  );
+    {simplifiedPermissionSections.map(section => {
+      const visible = section.permissions.filter(item => !query || (section.name + " " + item.name).toLowerCase().includes(query));
+      if (!visible.length) return null;
+      const assignable = section.permissions.filter(item => majorPermissionState(registry, selected, item).enabled);
+      const states = assignable.map(item => majorPermissionState(registry, selected, item));
+      const count = states.filter(state => state.checked).length;
+      const partialCount = states.filter(state => state.partial).length;
+      const checked = assignable.length > 0 && count === assignable.length;
+      const expanded = !collapsed.has(section.key);
+      const Icon = sectionIcons[section.key] || FaFolderOpen;
+      return <section className="employee-permission-group" key={section.key}>
+        <header className="employee-permission-section-header">
+          <button type="button" className="employee-permission-section-toggle" aria-expanded={expanded} onClick={() => setCollapsed(previous => {
+            const next = new Set(previous);
+            if (next.has(section.key)) next.delete(section.key); else next.add(section.key);
+            return next;
+          })}>
+            {expanded ? <FaChevronDown aria-hidden="true" /> : <FaChevronRight aria-hidden="true" />}
+            <Icon aria-hidden="true" /><span>{section.name}</span>
+            <small>{count} / {assignable.length}{partialCount > 0 ? " (" + partialCount + " partial)" : ""}</small>
+          </button>
+          <label className="employee-permission-select-all">
+            <TriStateCheckbox checked={checked} indeterminate={!checked && (count > 0 || partialCount > 0)} disabled={disabled || !assignable.length} label={"Select all permissions for " + section.name} onChange={() => onSectionAction(section, checked ? "clear" : "select")} />
+            Select All
+          </label>
+          <button type="button" className="employee-button" disabled={disabled || !assignable.length} onClick={() => onSectionAction(section, "clear")}><FaEraser aria-hidden="true" /> Clear All</button>
+        </header>
+        {expanded && <div className="employee-permission-modules">
+          {visible.map(item => {
+            const state = majorPermissionState(registry, selected, item);
+            return <article className={"employee-permission-module" + (item.administratorOnly ? " is-locked" : "")} key={item.key}>
+              <div className="employee-permission-module-header">
+                <label className="employee-permission-major">
+                  <TriStateCheckbox checked={state.checked} indeterminate={state.partial} disabled={disabled || !state.enabled} label={item.name} onChange={() => onPermissionAction(item, state.checked ? "clear" : "select")} />
+                  <strong>{item.name}</strong>
+                </label>
+                {item.administratorOnly && <small><FaLock aria-hidden="true" /> Administrator-only</small>}
+                {state.partial && <small className="employee-permission-partial">Partial existing access</small>}
+              </div>
+            </article>;
+          })}
+        </div>}
+      </section>;
+    })}
+  </div>;
 }
 
 function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
@@ -452,93 +204,24 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
     if (dirty && !window.confirm("Discard unsaved permission changes?")) return;
     onClose();
   };
-  function normalizePermissions(values) {
-    const next = new Set(values);
-    for (const module of registry) {
-      if (
-        module.actions.some((action) =>
-          next.has(permissionKey(module, action)),
-        )
-      ) {
-        next.add(`${module.key}.view`);
-      }
-    }
-    return next;
-  }
-  function sectionModules(parent) {
-    return [
-      parent,
-      ...registry.filter((module) => module.parent === parent.key),
-    ];
-  }
-  function toggle(module, action) {
-    if (readonlyModule(module) || action?.assignable === false) return;
-    const permission = permissionKey(module, action);
-    setSelected((previous) => {
-      const next = new Set(previous);
-      if (next.has(permission)) {
-        if (action.key === "view") {
-          const targets = [module];
-          for (const candidate of targets) {
-            if (readonlyModule(candidate)) continue;
-            for (const childAction of assignableActions(candidate))
-              next.delete(permissionKey(candidate, childAction));
-          }
-        } else next.delete(permission);
-      } else next.add(permission);
-      return normalizePermissions(next);
-    });
-  }
-  function applyRow(module, action) {
-    if (readonlyModule(module)) return;
-    if (typeof action === "object") return toggle(module, action);
-    setSelected((previous) => {
-      const next = new Set(previous);
-      for (const permission of editablePermissions([module])) {
-        if (action === "select") next.add(permission);
-        else next.delete(permission);
-      }
-      return normalizePermissions(next);
-    });
-  }
-  function applySection(parent, action) {
-    if (parent.key === "intercarting") {
-      setSelected(previous => applyIntercartingSection(registry, previous, action));
-      return;
-    }
-    const modules = sectionModules(parent);
-    const keys = editablePermissions(modules);
-    setSelected((previous) => {
-      const next = new Set(previous);
-      if (action === "select") {
-        keys.forEach((permission) => next.add(permission));
-      } else if (action === "clear") {
-        keys.forEach((permission) => next.delete(permission));
-      } else {
-        for (const module of modules) {
-          if (readonlyModule(module)) continue;
-          for (const permission of editablePermissions([module])) {
-            if (!permission.endsWith(".view")) next.delete(permission);
-            else next.add(permission);
-          }
-        }
-      }
-      return normalizePermissions(next);
-    });
-  }
-  const sectionCount = registry.filter((module) => !module.parent).length;
-  const supportedCount = editablePermissions(registry).length;
-  const sectionsWithAccess = registry
-    .filter((module) => !module.parent)
-    .filter((parent) =>
-      sectionModules(parent).some((module) =>
-        module.actions.some((action) =>
-          selected.has(permissionKey(module, action)),
-        ),
-      ),
-    ).length;
+  const [pendingChange, setPendingChange] = useState(null);
+  const applyAccess = (items, action) => {
+    const change = planMajorPermissionChange(registry, selected, items, action);
+    if (!change.added.length && !change.removed.length) return;
+    if (change.conflicts.length) setPendingChange(change);
+    else setSelected(change.next);
+  };
+  const states = majorPermissions.map(item => majorPermissionState(registry, selected, item));
+  const selectedMajors = states.filter(state => state.checked).length;
+  const partialMajors = states.filter(state => state.partial).length;
+  const supportedCount = states.filter(state => state.enabled).length;
+  const sectionCount = simplifiedPermissionSections.length;
+  const sectionsWithAccess = simplifiedPermissionSections.filter(section => section.permissions.some(item => {
+    const state = majorPermissionState(registry, selected, item);
+    return state.checked || state.partial;
+  })).length;
   async function save() {
-    if (!record || saving) return;
+    if (!record || saving || !dirty) return;
     setSaving(true);
     setError("");
     try {
@@ -583,7 +266,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
       footer={
         <>
           <span className="employee-permission-footer-count">
-            {editablePermissions(registry).filter(key => selected.has(key)).length} assignable permissions selected{selected.size > editablePermissions(registry).filter(key => selected.has(key)).length ? " (legacy grants preserved)" : ""}
+            {selectedMajors} major permissions selected{partialMajors > 0 ? " (" + partialMajors + " partial)" : ""}
           </span>
           <button
             type="button"
@@ -604,7 +287,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
           <button
             type="button"
             className="logout-confirm-submit"
-            disabled={busy || saving || !record}
+            disabled={busy || saving || !record || !dirty}
             onClick={save}
           >
             {saving ? <ICButtonBusy label="Saving..." /> : "Save Individual Permissions"}
@@ -661,7 +344,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
           <div className="employee-permission-stats">
             <div>
               <span>Selected Permissions</span>
-              <strong>{selected.size}</strong>
+              <strong>{selectedMajors}{partialMajors > 0 ? " + " + partialMajors + " partial" : ""}</strong>
             </div>
             <div>
               <span>Supported Permissions</span>
@@ -677,19 +360,27 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
             </div>
           </div>
           <p className="employee-help">
-            Choose a module to manage its permissions. View Only keeps view
-            access and clears other editable actions. Legacy role permissions
-            are shown as locked and remain unchanged.
+            Access checkboxes add view access only. Existing action permissions are preserved. Partial access requires confirmation before it changes.
           </p>
           {error && <p className="employee-error" role="alert">{error}</p>}
           <PermissionMatrix
             registry={registry}
             selected={selected}
             disabled={saving}
-            onRowAction={applyRow}
-            onSectionAction={applySection}
-            onMovementAction={group => setSelected(previous => toggleMovementGroup(registry, previous, group))}
+            onPermissionAction={(item, action) => applyAccess([item], action)}
+            onSectionAction={(section, action) => applyAccess(section.permissions, action)}
           />
+          {pendingChange && <EmployeeDialog title="Review existing access changes" onClose={() => setPendingChange(null)} footer={<>
+            <button type="button" className="logout-confirm-cancel" onClick={() => setPendingChange(null)}>Keep Existing Access</button>
+            <button type="button" className="logout-confirm-submit" onClick={() => { setSelected(pendingChange.next); setPendingChange(null); }}>Confirm Access Changes</button>
+          </>}>
+            {pendingChange.conflicts.map(conflict => <p className="employee-notice" key={conflict.name}><strong>{conflict.name}: </strong>{conflict.reason}</p>)}
+            <div className="employee-permission-summary">
+              <div><strong>View access to add ({pendingChange.added.length})</strong>{pendingChange.added.map(key => <div key={key}>{permissionLabel(key, registry)}</div>)}</div>
+              <div><strong>Permissions to remove ({pendingChange.removed.length})</strong>{pendingChange.removed.map(key => <div key={key}>{permissionLabel(key, registry)}</div>)}</div>
+            </div>
+            <p className="employee-help">Confirmation updates this draft only. Changes apply after Save Individual Permissions.</p>
+          </EmployeeDialog>}
           {history && (
             <EmployeeDialog
               title={`Permission History · ${employee.employeeCode}`}

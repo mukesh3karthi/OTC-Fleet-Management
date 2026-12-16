@@ -58,6 +58,7 @@ export function employeeModuleForPath(pathname) {
     [/^\/intercartingdash\/ic-accounts\/vendor-ledger\/?$/, ["icAccounts.vendorLedger.view"]],
     [/^\/intercartingdash\/ic-accounts\/history\/?$/, ["icAccounts.history.view"]],
     [/^\/dashboard\/?$/, ["dashboard.view"]],
+    [/^\/employee-connect\/?$/, ["dashboard.employeeConnect.view"]],
     [/^\/intercartingdash\/intercarting\/intercarting-orders\/?$/, ["intercarting.orders.view"]],
     [/^\/trip-dashboard\/?$/, ["orderManagement.dashboard.view"]],
     [/^\/trip-dashboard\/key-account(?:\/|$)/, ["orderManagement.orders.view"]],
@@ -98,6 +99,8 @@ export const canEmployeeAccessPath = (employee, pathname) => {
 };
 export const canEmployeeNavigatePath = (employee, pathname) => {
   if (!employee) return true;
+  if (pathname === "/dashboard") return canEmployee(employee, "dashboard.view") || canEmployee(employee, "dashboard.employeeConnect.view");
+  if (pathname === "/access-management") return canEmployee(employee, "accessManagement.employees.view");
   if (pathname === "/human-resources") return hrGroups.some(group => group.pages.some(([path]) => canEmployeeAccessPath(employee, "/human-resources/" + path))) || canEmployee(employee, "humanResources.view");
   if (pathname === "/trip-dashboard") return canEmployee(employee, "orderManagement.dashboard.view") || canEmployee(employee, "orderManagement.orders.view");
   if (pathname === "/intercartingdash")

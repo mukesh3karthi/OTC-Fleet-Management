@@ -32,6 +32,7 @@ import {
 } from "../icaccounts/ICAccountsSkeleton";
 import "../css/dashboard.css";
 import "./employee.css";
+import EmployeeAccessDenied from "./EmployeeAccessDenied";
 
 // One provider survives internal navigation; the backend still verifies EVERY API.
 export function EmployeeProvider({ children }) {
@@ -79,6 +80,10 @@ export function EmployeeProvider({ children }) {
   );
   const fail = useCallback(
     (failure) => {
+      if (failure.status === 403 && current.current) {
+        setError(failure.message || "Access restricted.");
+        return;
+      }
       clear();
       if (failure.status === 401) return navigate("/", { replace: true });
       setError(
@@ -234,6 +239,7 @@ export default function EmployeeSession({ children, standalone = false }) {
   const operational =
     pathname.startsWith("/trip-dashboard") ||
     pathname === "/dashboard" ||
+    pathname === "/employee-connect" ||
     pathname.startsWith("/intercartingdash") ||
     pathname.startsWith("/tracking") ||
     pathname.startsWith("/trip-details") ||
@@ -334,17 +340,17 @@ export default function EmployeeSession({ children, standalone = false }) {
     );
   if (employee.mustChangePassword && !changing)
     return <Navigate to="/employee/profile#change-password" replace />;
-  if (
+  const denied = (
     operational &&
     !(
       (ordersPath && canViewEmployeeOrders(employee)) ||
       (standalone && pathname === "/intercartingdash/ic-accounts" && canEmployeeNavigatePath(employee, pathname)) ||
       (standalone && pathname === "/human-resources" && canEmployeeNavigatePath(employee, pathname)) ||
+      (pathname === "/access-management" && canEmployeeNavigatePath(employee, pathname)) ||
       canEmployeeAccessPath(employee, pathname)
     )
-  )
-    return <Navigate to="/employee/welcome" replace />;
-  if (standalone) return children;
+  );
+  if (standalone && !denied) return children;
   return (
     <div className="employee-session dashboard-layout">
       <Navbar
@@ -363,7 +369,7 @@ export default function EmployeeSession({ children, standalone = false }) {
         <main
           className={`dashboard-main-content ${operational ? "" : "administration-page employee-page"} ${collapsed ? "sidebar-collapsed" : ""}`}
         >
-          {operational ? (
+          {denied ? <EmployeeAccessDenied /> : operational ? (
             <Suspense
               fallback={
                 <WorkspaceLoader

@@ -319,6 +319,8 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       title: "Dashboard",
       icon: <FaTachometerAlt />,
       path: "/dashboard",
+      subLinks: employee ? [{ key: "employee-connect", title: "Employee Connect", path: "/employee-connect" }] : [],
+      relatedPaths: employee ? ["/dashboard", "/employee-connect"] : undefined,
     },
 
     {

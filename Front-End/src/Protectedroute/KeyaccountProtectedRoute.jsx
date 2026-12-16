@@ -6,6 +6,7 @@ import {
   canViewEmployeeOrders,
 } from "../administration/administrationAccess";
 import { hasActiveMainSession } from "./MainloginProtectedRoute";
+import EmployeeAccessDenied from "../administration/EmployeeAccessDenied";
 export default function KeyaccountProtectedRoute({ children }) {
   const employee = useContext(EmployeeAccessContext);
   const { pathname } = useLocation();
@@ -17,6 +18,6 @@ export default function KeyaccountProtectedRoute({ children }) {
   return allowed ? (
     (children ?? <Outlet />)
   ) : (
-    <Navigate to={employee ? "/employee/welcome" : "/"} replace />
+    employee ? <EmployeeAccessDenied /> : <Navigate to="/" replace />
   );
 }

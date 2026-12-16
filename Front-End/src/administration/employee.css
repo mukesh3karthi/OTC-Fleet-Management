@@ -151,6 +151,9 @@
 .employee-permission-matrix .employee-permission-actions { flex-direction:row; gap:5px 12px; padding-top:5px; }
 .employee-permission-matrix .employee-permission-actions label { white-space:nowrap; }
 .employee-permission-matrix .employee-permission-module details { margin-top:5px; }
+.employee-permission-matrix .employee-permission-major { display:flex; align-items:center; gap:8px; min-width:0; cursor:pointer; }
+.employee-permission-matrix .employee-permission-major input { margin:0; accent-color:#0a938a; }
+.employee-permission-matrix .employee-permission-partial { color:#648293; }
 .employee-permission-actions label { display:flex; align-items:center; gap:4px; color:#41616d; font-size:10px; }
 .employee-permission-actions input { margin:0; }
 .employee-permission-section-header button:focus-visible,.employee-permission-section-toggle:focus-visible,.employee-permission-row-tools button:focus-visible { outline:2px solid #0aa398; outline-offset:2px; }
