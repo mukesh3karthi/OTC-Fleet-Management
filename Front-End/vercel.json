@@ -13,6 +13,10 @@
       "destination": "https://otc-fleet-management.onrender.com/api/ic-accounts/:path*"
     },
     {
+      "source": "/api/triporders/:path*",
+      "destination": "https://otc-fleet-management.onrender.com/api/triporders/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

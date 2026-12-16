@@ -104,13 +104,33 @@ export function employeeModuleFetch(module, url, options = {}) {
   return employeeFetch(url, { ...options, headers });
 }
 export function trackingModuleFetch(pathname, url, options = {}) {
-  return employeeModuleFetch(trackingModuleForPath(pathname), url, options);
+  let requestUrl = url;
+
+  if (getVerifiedEmployee() && import.meta.env.PROD) {
+    const parsed = new URL(url, window.location.origin);
+
+    if (
+      parsed.pathname === "/api/triporders" ||
+      parsed.pathname.startsWith("/api/triporders/")
+    ) {
+      requestUrl = parsed.pathname + parsed.search;
+    }
+  }
+
+  return employeeModuleFetch(
+    trackingModuleForPath(pathname),
+    requestUrl,
+    options,
+  );
 }
 export function trackingDocumentFetch(url, options = {}) {
   const headers = new Headers(options.headers);
   const token = localStorage.getItem("token");
   if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
-  return employeeModuleFetch("tracking.documents", url, { ...options, headers });
+  return employeeModuleFetch("tracking.documents", url, {
+    ...options,
+    headers,
+  });
 }
 export async function employeeSessionRequest(path, body) {
   const response = await employeeFetch(
