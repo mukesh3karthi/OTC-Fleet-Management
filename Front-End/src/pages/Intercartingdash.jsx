@@ -784,8 +784,7 @@ const Intercartingdash = () => {
                     Reports
                   </option>
                   {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/inout")) && <option value="inout">In &amp; Out</option>}
-                  {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/issues")) && <option value="issues">Maintenance</option>}
-                  {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/absent")) && <option value="absent">Absent</option>}
+                  {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/issues") || canEmployeeAccessPath(employee, "/intercartingdash/reports/absent")) && <option value={!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/issues") ? "issues" : "absent"}>Maintenance &amp; Absent</option>}
                 </select>
                 <ChevronDown size={14} aria-hidden="true" />
               </label>
