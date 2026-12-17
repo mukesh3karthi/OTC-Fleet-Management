@@ -6,13 +6,11 @@ const has = (req, key) => req.employeeAccess.effectivePermissions.includes(key);
 router.use(employeeAuth.auth);
 router.use((req, res, next) => {
   if (req.employeeCredential.mustChangePassword !== false)
-    return res
-      .status(403)
-      .json({
-        success: false,
-        code: "PASSWORD_CHANGE_REQUIRED",
-        message: "Change your temporary password before continuing.",
-      });
+    return res.status(403).json({
+      success: false,
+      code: "PASSWORD_CHANGE_REQUIRED",
+      message: "Change your temporary password before continuing.",
+    });
   next();
 });
 // Main Dashboard and Order Management overview have independent View permissions.
@@ -22,13 +20,18 @@ router.get("/dashboard/orders", async (req, res, next) => {
     return res
       .status(400)
       .json({ success: false, message: "Unknown dashboard scope." });
-  if (!has(req, scope === "orderManagement" ? "orderManagement.dashboard.view" : "dashboard.view"))
-    return res
-      .status(403)
-      .json({
-        success: false,
-        message: "Dashboard View permission required for this overview.",
-      });
+  if (
+    !has(
+      req,
+      scope === "orderManagement"
+        ? "orderManagement.dashboard.view"
+        : "dashboard.view",
+    )
+  )
+    return res.status(403).json({
+      success: false,
+      message: "Dashboard View permission required for this overview.",
+    });
   try {
     const orders = await TripOrder.find({})
       .select(
@@ -107,20 +110,16 @@ router.use(
         ([method, path]) => req.method === method && path.test(req.path),
       )
     )
-      return res
-        .status(403)
-        .json({
-          success: false,
-          message:
-            "This action requires separate departmental authority or is unavailable to employees.",
-        });
+      return res.status(403).json({
+        success: false,
+        message:
+          "This action requires separate departmental authority or is unavailable to employees.",
+      });
     if (!has(req, "orderManagement.orders.view"))
-      return res
-        .status(403)
-        .json({
-          success: false,
-          message: "Order Management View permission required.",
-        });
+      return res.status(403).json({
+        success: false,
+        message: "Order Management View permission required.",
+      });
     const employee = req.employeeIdentity;
     req.user = {
       _id: employee._id,

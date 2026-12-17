@@ -322,7 +322,9 @@ const createTrip = async (req, res) => {
     }
     const trip = await TripOrder.create({
       ...data,
-      createdBy: req.user._id,
+      ...(req.user.role === "admin" && !req.employeeIdentity
+        ? { createdByAdminUsername: req.user.username }
+        : { createdBy: req.user._id }),
       ...(req.employeeIdentity
         ? {
             createdByModel: "Employee",
@@ -457,7 +459,9 @@ const createCraneTrip = async (req, res) => {
     };
     const trip = await TripOrder.create({
       ...data,
-      createdBy: req.user._id,
+      ...(req.user.role === "admin" && !req.employeeIdentity
+        ? { createdByAdminUsername: req.user.username }
+        : { createdBy: req.user._id }),
       ...(req.employeeIdentity
         ? {
             createdByModel: "Employee",

@@ -266,7 +266,7 @@ export function KeyAccountPermission({ permission, children, any = false }) {
   const allowed = (key) =>
     employee
       ? canEmployee(employee, "orderManagement." + key)
-      : hasActiveMainSession() && key !== "orders.add";
+      : hasActiveMainSession();
   return (any ? keys.some(allowed) : keys.every(allowed)) ? children : null;
 }
 import {

@@ -1804,6 +1804,7 @@ const tripOrderSchema = new Schema(
 
     // Additive discriminator for NEW orders; historical ownership is untouched.
     createdByModel: { type: String, enum: ["KeyAccountUser", "Employee"], immutable: true },
+    createdByAdminUsername: { type: String, trim: true, immutable: true },
     createdByEmployeeCode: { type: String, immutable: true },
     createdByEmployeeName: { type: String, immutable: true },
     lifecycleChangeHistory: { type: [lifecycleChangeSchema], default: [] },

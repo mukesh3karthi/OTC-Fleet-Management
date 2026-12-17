@@ -193,7 +193,7 @@ export const keyAccountActor = () =>
 export const canKeyAccount = (permission) =>
   identity
     ? canEmployee(identity, "orderManagement." + permission)
-    : hasActiveMainSession() && permission !== "orders.add";
+    : hasActiveMainSession();
 
 export const canViewLifecycleStep = (key) =>
   canKeyAccount("lifecycle.view") &&

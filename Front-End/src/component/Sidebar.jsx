@@ -319,7 +319,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       title: "Dashboard",
       icon: <FaTachometerAlt />,
       path: "/dashboard",
-      subLinks: employee ? [{ key: "employee-connect", title: "Employee Connect", path: "/employee-connect" }] : [],
+      subLinks: [],
       relatedPaths: employee ? ["/dashboard", "/employee-connect"] : undefined,
     },
 
@@ -706,7 +706,8 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       "trackingLoggedIn",
       "trackingUsername",
       "assetsLoggedIn",
-      "assetsUsername",      "trafficLoggedIn",
+      "assetsUsername",
+      "trafficLoggedIn",
       "trafficUsername",
     ];
 

@@ -360,7 +360,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
             </div>
           </div>
           <p className="employee-help">
-            Access checkboxes add view access only. Existing action permissions are preserved. Partial access requires confirmation before it changes.
+            Access checkboxes add view access. Key Account also grants order creation. Other existing action permissions are preserved when selecting access. Partial access requires confirmation before it changes.
           </p>
           {error && <p className="employee-error" role="alert">{error}</p>}
           <PermissionMatrix
@@ -376,7 +376,7 @@ function ConfigurationDialog({ employee, onClose, onSaved, notify }) {
           </>}>
             {pendingChange.conflicts.map(conflict => <p className="employee-notice" key={conflict.name}><strong>{conflict.name}: </strong>{conflict.reason}</p>)}
             <div className="employee-permission-summary">
-              <div><strong>View access to add ({pendingChange.added.length})</strong>{pendingChange.added.map(key => <div key={key}>{permissionLabel(key, registry)}</div>)}</div>
+              <div><strong>Permissions to add ({pendingChange.added.length})</strong>{pendingChange.added.map(key => <div key={key}>{permissionLabel(key, registry)}</div>)}</div>
               <div><strong>Permissions to remove ({pendingChange.removed.length})</strong>{pendingChange.removed.map(key => <div key={key}>{permissionLabel(key, registry)}</div>)}</div>
             </div>
             <p className="employee-help">Confirmation updates this draft only. Changes apply after Save Individual Permissions.</p>

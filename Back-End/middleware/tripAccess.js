@@ -13,29 +13,33 @@ function employeePermission(req) {
   const permissions = req.employeeAccess.effectivePermissions;
   const allowed = (key) => permissions.includes(key);
   const requireAction = (key) =>
-    allowed(`${module}.${key}`) ? null : `${module} ${key} permission required.`;
+    allowed(`${module}.${key}`)
+      ? null
+      : `${module} ${key} permission required.`;
   const documentFile = /\/(?:file|download)(?:\/|$)/i.test(path);
 
   if (module === "intercarting.orders") {
-    if (
-      method === "GET" &&
-      path === "/" &&
-      allowed("intercarting.orders.view")
-    )
+    if (method === "GET" && path === "/" && allowed("intercarting.orders.view"))
       return null;
     return "Intercarting Orders View permission required.";
   }
-  if (!["trafficManagement", "managementApproval", "tracking"].includes(module) &&
-      !module?.startsWith("tracking."))
+  if (
+    !["trafficManagement", "managementApproval", "tracking"].includes(module) &&
+    !module?.startsWith("tracking.")
+  )
     return "A valid employee module is required.";
   if (method === "GET") {
     if (
-      module !== "tracking" && !module?.startsWith("tracking.") &&
+      module !== "tracking" &&
+      !module?.startsWith("tracking.") &&
       documentFile &&
       !allowed("orderManagement.documents.download")
     )
       return "Order document download permission required.";
-    if ((module === "tracking" || module?.startsWith("tracking.")) && documentFile)
+    if (
+      (module === "tracking" || module?.startsWith("tracking.")) &&
+      documentFile
+    )
       return requireAction("download");
     return requireAction("view");
   }
@@ -77,11 +81,36 @@ function employeePermission(req) {
 
   if (module === "tracking" || module?.startsWith("tracking.")) {
     if (module !== "tracking") {
-      const documentOperation = /\/(?:lr|pod|ewayBill|crane-documents)(?:\/|$)/.test(path);
-      if (documentOperation && module !== "tracking.documents") return "Tracking Documents permission required.";
-      if (!documentOperation && !["tracking.updates", "tracking.vehicleAllocation", "tracking.tripDetails", "tracking.projectMovement", "tracking.lineMovement", "tracking.craneMovement", "tracking.intercartingMovement", "tracking.vehicleDetails"].includes(module)) return "This Tracking module cannot modify movements.";
-      if (method === "POST" && /\/allocated-vehicles\/?$/.test(path) && module !== "tracking.vehicleAllocation") return "Vehicle Allocation Add permission required.";
-      if (/\/crane-trips(?:\/|$)/.test(path) && !documentOperation && module !== "tracking.craneMovement") return "Crane Movement permission required.";
+      const documentOperation =
+        /\/(?:lr|pod|ewayBill|crane-documents)(?:\/|$)/.test(path);
+      if (documentOperation && module !== "tracking.documents")
+        return "Tracking Documents permission required.";
+      if (
+        !documentOperation &&
+        ![
+          "tracking.updates",
+          "tracking.vehicleAllocation",
+          "tracking.tripDetails",
+          "tracking.projectMovement",
+          "tracking.lineMovement",
+          "tracking.craneMovement",
+          "tracking.intercartingMovement",
+          "tracking.vehicleDetails",
+        ].includes(module)
+      )
+        return "This Tracking module cannot modify movements.";
+      if (
+        method === "POST" &&
+        /\/allocated-vehicles\/?$/.test(path) &&
+        module !== "tracking.vehicleAllocation"
+      )
+        return "Vehicle Allocation Add permission required.";
+      if (
+        /\/crane-trips(?:\/|$)/.test(path) &&
+        !documentOperation &&
+        module !== "tracking.craneMovement"
+      )
+        return "Crane Movement permission required.";
     }
     if (
       method === "POST" &&
@@ -89,15 +118,9 @@ function employeePermission(req) {
       !/\/crane-documents(?:\/|$)/.test(path)
     )
       return requireAction("add");
-    if (
-      method === "POST" &&
-      /\/crane-documents\/?$/.test(path)
-    )
+    if (method === "POST" && /\/crane-documents\/?$/.test(path))
       return requireAction("upload");
-    if (
-      method === "PUT" &&
-      /\/crane-trips\/[^/]+\/?$/.test(path)
-    )
+    if (method === "PUT" && /\/crane-trips\/[^/]+\/?$/.test(path))
       return requireAction("edit");
     if (
       method === "PUT" &&
@@ -111,10 +134,7 @@ function employeePermission(req) {
       )
     )
       return requireAction("edit");
-    if (
-      method === "DELETE" &&
-      /\/crane-documents\/[^/]+\/?$/.test(path)
-    )
+    if (method === "DELETE" && /\/crane-documents\/[^/]+\/?$/.test(path))
       return requireAction("delete");
     return "This employee operation is not available in Tracking.";
   }
@@ -310,18 +330,6 @@ module.exports = async function tripAccess(req, res, next) {
 
       // Administrator can view all orders
       req.tripAccessFilter = {};
-
-      // Preserve existing business rule:
-      // Orders must be created by an individual KAM.
-      const isCreatingOrder =
-        req.method === "POST" && (req.path === "/" || req.path === "/crane");
-
-      if (isCreatingOrder) {
-        return res.status(403).json({
-          success: false,
-          message: "Login as an individual Key Account to create orders.",
-        });
-      }
 
       return next();
     }

@@ -1,5 +1,5 @@
 import { KeyAccountPermission } from "../administration/administrationAccess";
-import { getVerifiedEmployee, keyAccountFetch, canKeyAccount } from "../administration/employeeSessionApi";
+import { getVerifiedEmployee, keyAccountFetch, canKeyAccount, keyAccountActor } from "../administration/employeeSessionApi";
 import React, { useEffect, useRef, useState } from "react";
 import "./tripcreatemodal.css";
 import { ICButtonBusy } from "../icaccounts/ICAccountsSkeleton";
@@ -802,13 +802,18 @@ const Tripcreatemodal = ({
   const selectedTripFiles = Array.isArray(tripUpload) ? tripUpload : [];
   const employeeCode = getLoggedInEmployeeCode();
   const employeeName = getVerifiedEmployee()?.employeeName || "";
+  const creatorName = employeeCode
+    ? employeeName
+    : !getVerifiedEmployee() && canKeyAccount("orders.add")
+      ? keyAccountActor()
+      : "";
   const totalVehicles = getTotalVehicles(
     tripForm.vehicleRequirements,
     tripForm.movementType,
   );
   const assignedKamValue = isEditing
     ? formatAssignedName(tripForm.assignedKam)
-    : employeeName;
+    : creatorName;
 
   // Keep the parent's form in sync so its existing save handler receives the KAM.
   // Hooks must run before the conditional return when the modal is closed.
@@ -816,18 +821,17 @@ const Tripcreatemodal = ({
     if (
       showTripModal &&
       !isEditing &&
-      employeeCode &&
-      tripForm.assignedKam !== employeeName
+      creatorName &&
+      tripForm.assignedKam !== creatorName
     ) {
       handleTripFieldChange("assignedKam")({
-        target: { name: "assignedKam", value: employeeName },
+        target: { name: "assignedKam", value: creatorName },
       });
     }
   }, [
     showTripModal,
     isEditing,
-    employeeCode,
-    employeeName,
+    creatorName,
     tripForm.assignedKam,
     handleTripFieldChange,
   ]);
@@ -882,7 +886,7 @@ const Tripcreatemodal = ({
 
   const assignedKamReady =
     isEditing ||
-    Boolean(employeeCode && tripForm.assignedKam === employeeName);
+    Boolean(creatorName && tripForm.assignedKam === creatorName);
 
   if (!showTripModal) {
     return null;
@@ -1080,7 +1084,7 @@ const Tripcreatemodal = ({
                     label="Assigned KAM"
                     required
                     value={assignedKamValue}
-                    placeholder="Authenticated employee"
+                    placeholder="Authenticated user"
                     readOnly
                   />
 
@@ -1306,7 +1310,7 @@ const Tripcreatemodal = ({
                     label="Assigned KAM"
                     required
                     value={assignedKamValue}
-                    placeholder="Authenticated employee"
+                    placeholder="Authenticated user"
                     readOnly
                   />
 
@@ -1528,7 +1532,7 @@ const Tripcreatemodal = ({
                     label="Assigned KAM"
                     required
                     value={assignedKamValue}
-                    placeholder="Authenticated employee"
+                    placeholder="Authenticated user"
                     readOnly
                   />
 
