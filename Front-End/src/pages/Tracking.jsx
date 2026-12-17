@@ -948,7 +948,7 @@ const Tracking = () => {
                               <ArrowUpRight size={12} />
                             </Link>
                           ) : (
-                            <strong>Missing trip ID</strong>
+                            <strong>{text(trip.tripId) || id || "Missing trip ID"}</strong>
                           )}
                           <small>
                             {allocated.length}{" "}

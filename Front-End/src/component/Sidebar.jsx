@@ -396,7 +396,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       icon: <FaMapMarkerAlt />,
       path: "/tracking",
       dataEntry: true,
-      subLinks: employee ? [{ key: "tracking-allocation", title: "Vehicle Allocation", path: "/tracking-input" }, { key: "tracking-trips", title: "Trip Details", path: "/trip-details" }] : [],
+      subLinks: [],
 
       relatedPaths: [
         "/tracking",

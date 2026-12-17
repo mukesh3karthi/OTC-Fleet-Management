@@ -2183,14 +2183,13 @@ const Approvalmanagement = () => {
                             <p>Request information from the trip creation form. Vehicle allocation is managed by Tracking.</p>
                           </div>
                         </header>
-                        <div className="ae-crane-request-grid">
+                        <div className="ae-crane-request-grid" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
                           {[
                             ["MATERIAL / CRANE TYPE", order.materialType],
                             ["WEIGHT", craneWeight != null ? `${craneWeight} TON` : "—"],
                             ["ORIGIN", order.origin],
                             ["DESTINATION", order.destination],
                             ["DISTANCE", order.distance != null ? `${order.distance} KM` : "—"],
-                            ["PLACEMENT DATE", formatDate(order.placementDate)],
                           ].map(([label, value]) => (
                             <label key={label} className="ae-field">
                               <span>{label}</span>
@@ -2917,9 +2916,14 @@ const Approvalmanagement = () => {
                                   <strong>{order.customer || "—"}</strong>
                                 </div>
                                 <div className="approval-quotation-head-item">
-                                  <span>VEHICLES</span>
+                                  <span>{isCraneOrder(order) ? "WEIGHT" : "VEHICLES"}</span>
                                   <strong>
-                                    {getTotalRequiredVehicles(order)} NOS
+                                    {isCraneOrder(order)
+                                      ? (() => {
+                                          const weight = order.weight ?? requirements.find((item) => Number(item.weight) > 0)?.weight;
+                                          return weight != null && weight !== "" ? `${weight} TON` : "—";
+                                        })()
+                                      : `${getTotalRequiredVehicles(order)} NOS`}
                                   </strong>
                                 </div>
                               </div>
@@ -3043,7 +3047,7 @@ const Approvalmanagement = () => {
                                           {String(index + 1).padStart(2, "0")}
                                         </div>
                                         <div className="approval-qv-content">
-                                          <div className={`approval-qv-data-row${isCraneOrder(order) ? " is-crane" : ""}`}>
+                                          <div className={`approval-qv-data-row${isCraneOrder(order) ? " is-crane" : ""}`} style={isCraneOrder(order) ? { gridTemplateColumns: "1fr 1.5fr .8fr 2fr" } : undefined}>
                                             <div className="approval-qv-metric">
                                               <span>VEHICLE TYPE</span>
                                               <strong>{requirement.vehicleType || "Vehicle"}</strong>
@@ -3066,10 +3070,12 @@ const Approvalmanagement = () => {
                                               <span>ROUTE</span>
                                               <strong>{vehicleRoute}</strong>
                                             </div>
-                                            <div className="approval-qv-metric">
-                                              <span>PLACEMENT</span>
-                                              <strong>{placementValue ? formatDate(placementValue) : "—"}</strong>
-                                            </div>
+                                            {!isCraneOrder(order) && (
+                                              <div className="approval-qv-metric">
+                                                <span>PLACEMENT</span>
+                                                <strong>{placementValue ? formatDate(placementValue) : "—"}</strong>
+                                              </div>
+                                            )}
                                           </div>
                                         </div>
                                         <span
@@ -3365,7 +3371,7 @@ const Approvalmanagement = () => {
               {toast.type === "success"
                 ? "Approved"
                 : toast.type === "error"
-                  ? "Updated"
+                  ? "Failed"
                   : "Required"}
             </strong>
             <span>{toast.message}</span>

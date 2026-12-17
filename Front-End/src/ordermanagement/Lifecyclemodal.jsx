@@ -1,6 +1,14 @@
-import { EmployeeAccessContext, KeyAccountPermission } from "../administration/administrationAccess";
+import {
+  EmployeeAccessContext,
+  KeyAccountPermission,
+} from "../administration/administrationAccess";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { keyAccountFetch, canKeyAccount, keyAccountActor, canViewLifecycleStep } from "../administration/employeeSessionApi";
+import {
+  keyAccountFetch,
+  canKeyAccount,
+  keyAccountActor,
+  canViewLifecycleStep,
+} from "../administration/employeeSessionApi";
 import { ICButtonBusy } from "../icaccounts/ICAccountsSkeleton";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -30,9 +38,9 @@ const CraneDocumentActions = ({ order }) => {
   const documents = [
     ...multipleDocuments.map((file) => ({ ...file, legacy: false })),
     ...(legacyDocument?.fileName &&
-      !multipleDocuments.some(
-        (file) => file?.fileName === legacyDocument.fileName,
-      )
+    !multipleDocuments.some(
+      (file) => file?.fileName === legacyDocument.fileName,
+    )
       ? [{ ...legacyDocument, legacy: true }]
       : []),
   ].filter((file) => file?.fileName);
@@ -66,7 +74,7 @@ const CraneDocumentActions = ({ order }) => {
         const payload = await response.json().catch(() => ({}));
         throw new Error(
           payload.message ||
-          `Unable to ${download ? "download" : "view"} ${file.fileName}.`,
+            `Unable to ${download ? "download" : "view"} ${file.fileName}.`,
         );
       }
 
@@ -117,20 +125,24 @@ const CraneDocumentActions = ({ order }) => {
             </div>
 
             <div className="kam-crane-document-buttons">
-              <KeyAccountPermission permission="documents.download"><button
-                type="button"
-                disabled={Boolean(busy)}
-                onClick={() => openDocument(file, false)}
-              >
-                {busy === fileKey ? "Loading..." : "View"}
-              </button></KeyAccountPermission>
-              <KeyAccountPermission permission="documents.download"><button
-                type="button"
-                disabled={Boolean(busy)}
-                onClick={() => openDocument(file, true)}
-              >
-                Download
-              </button></KeyAccountPermission>
+              <KeyAccountPermission permission="documents.download">
+                <button
+                  type="button"
+                  disabled={Boolean(busy)}
+                  onClick={() => openDocument(file, false)}
+                >
+                  {busy === fileKey ? "Loading..." : "View"}
+                </button>
+              </KeyAccountPermission>
+              <KeyAccountPermission permission="documents.download">
+                <button
+                  type="button"
+                  disabled={Boolean(busy)}
+                  onClick={() => openDocument(file, true)}
+                >
+                  Download
+                </button>
+              </KeyAccountPermission>
             </div>
           </div>
         );
@@ -468,9 +480,9 @@ const invoiceIsFullyPaid = (order) => {
   const payments = safeArray(invoice.payments);
   const received = payments.length
     ? payments.reduce(
-      (sum, payment) => sum + Math.round(Number(payment.amount || 0) * 100),
-      0,
-    )
+        (sum, payment) => sum + Math.round(Number(payment.amount || 0) * 100),
+        0,
+      )
     : Math.round(Number(invoice.receivedAmount || 0) * 100);
   return Boolean(
     String(invoice.invoiceNumber || "").trim() &&
@@ -543,245 +555,531 @@ const getLifecycleProjectConfirmed = (order) =>
 // Set membership is explicit; never infer it from vehicle order or quantity.
 const projectSetLabel = (item) => {
   const n = Number(item?.setNumber);
-  if (Number.isSafeInteger(n) && n > 0) return `Set ${String(n).padStart(2, "0")}`;
+  if (Number.isSafeInteger(n) && n > 0)
+    return `Set ${String(n).padStart(2, "0")}`;
   return item?.setId ? `Set ${item.setId}` : "Individual / set not assigned";
 };
-const projectSetGroups = (items, source = item => item.request) => {
+const projectSetGroups = (items, source = (item) => item.request) => {
   const groups = new Map();
-  items.forEach(item => {
+  items.forEach((item) => {
     const label = projectSetLabel(source(item));
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label).push(item);
   });
   return [...groups];
 };
-const ProjectSetRow = ({ label, count, columns }) => <tr className="kam-project-set-row"><td colSpan={columns}><div><strong>{label}</strong><span>{count} Vehicles</span></div></td></tr>;
+const ProjectSetRow = ({ label, count, columns }) => (
+  <tr className="kam-project-set-row">
+    <td colSpan={columns}>
+      <div>
+        <strong>{label}</strong>
+        <span>{count} Vehicles</span>
+      </div>
+    </td>
+  </tr>
+);
 
 const ProjectPlacedTransport = ({ order }) => {
   const batches = new Map();
   getLifecycleProjectRows(order, true).forEach((row) => {
     const id = row.request.batchId || row.request.requestBatchId;
     const key = id ? `batch:${id}` : "legacy";
-    if (!batches.has(key)) batches.set(key, { key, id, date: row.request.requestedAt, rows: [] });
+    if (!batches.has(key))
+      batches.set(key, { key, id, date: row.request.requestedAt, rows: [] });
     batches.get(key).rows.push(row);
   });
   let number = 0;
   const groups = [...batches.values()]
     .sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0))
-    .map((batch) => ({ ...batch, label: batch.id ? `Batch ${String(++number).padStart(2, "0")}` : "Unassigned / legacy requests" }));
+    .map((batch) => ({
+      ...batch,
+      label: batch.id
+        ? `Batch ${String(++number).padStart(2, "0")}`
+        : "Unassigned / legacy requests",
+    }));
   if (!groups.some((batch) => batch.rows.some((row) => row.approved))) {
-    return <div className="kam-lifecycle-empty">No approved transporter details are available.</div>;
+    return (
+      <div className="kam-lifecycle-empty">
+        No approved transporter details are available.
+      </div>
+    );
   }
-  return <div className="kam-placed-batches">
-    {groups.map((batch) => {
-      const approved = batch.rows.filter((row) => row.approved);
-      if (!approved.length) return null;
-      return <section className="kam-placed-batch" key={batch.key}>
-        <div className="kam-placed-batch-head">
-          <div><strong>{batch.label}</strong><small>Requested on: {formatDate(batch.date)}</small></div>
-          <div className="kam-placed-batch-counts">
-            <span>{batch.rows.length} Requested</span>
-            <span className="is-approved">{approved.length} Approved</span>
-            <span className={batch.rows.length > approved.length ? "is-pending" : ""}>{batch.rows.length - approved.length} Pending</span>
-          </div>
-        </div>
-        <div className="kam-place-order-table-wrap kam-placed-batch-scroll" tabIndex={0} role="region" aria-label={`${batch.label} approved transporters`}>
-          <table className="kam-place-order-table">
-            <thead><tr>{["#", "Vehicle Type", "Configuration", "Qty", "Transporter", "Confirmed Amount", "Confirmed By"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
-            <tbody>{projectSetGroups(approved).map(([label, items]) => <React.Fragment key={label}><ProjectSetRow label={label} count={items.length} columns={7} />{items.map((row, index) => <tr key={row.key}>
-              <td><span className="kam-client-row-no">{index + 1}</span></td>
-              <td><strong>{row.requirement.vehicleType || row.request.vehicleType || "—"}</strong></td>
-              <td>{row.requirement.configuration || row.request.configuration || "—"}</td>
-              <td><strong>{formatNumber(row.quotation?.quantity ?? row.quotation?.vehicleQuantity ?? 1)}</strong></td>
-              <td><strong>{row.quotation?.transporter || row.vendor?.vendorName || row.request.vendorName || "—"}</strong></td>
-              <td>{formatAmount(row.quotation?.amount ?? row.vendor?.vendorAmount ?? row.request.vendorAmount)}</td>
-              <td>{row.confirmation?.confirmedBy || row.vendor?.managementConfirmedBy || "—"}</td>
-            </tr>)}</React.Fragment>)}</tbody>
-          </table>
-        </div>
-      </section>;
-    })}
-  </div>;
+  return (
+    <div className="kam-placed-batches">
+      {groups.map((batch) => {
+        const approved = batch.rows.filter((row) => row.approved);
+        if (!approved.length) return null;
+        return (
+          <section className="kam-placed-batch" key={batch.key}>
+            <div className="kam-placed-batch-head">
+              <div>
+                <strong>{batch.label}</strong>
+                <small>Requested on: {formatDate(batch.date)}</small>
+              </div>
+              <div className="kam-placed-batch-counts">
+                <span>{batch.rows.length} Requested</span>
+                <span className="is-approved">{approved.length} Approved</span>
+                <span
+                  className={
+                    batch.rows.length > approved.length ? "is-pending" : ""
+                  }
+                >
+                  {batch.rows.length - approved.length} Pending
+                </span>
+              </div>
+            </div>
+            <div
+              className="kam-place-order-table-wrap kam-placed-batch-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label={`${batch.label} approved transporters`}
+            >
+              <table className="kam-place-order-table">
+                <thead>
+                  <tr>
+                    {[
+                      "#",
+                      "Vehicle Type",
+                      "Configuration",
+                      "Qty",
+                      "Transporter",
+                      "Confirmed Amount",
+                      "Confirmed By",
+                    ].map((label) => (
+                      <th key={label} scope="col">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {projectSetGroups(approved).map(([label, items]) => (
+                    <React.Fragment key={label}>
+                      <ProjectSetRow
+                        label={label}
+                        count={items.length}
+                        columns={7}
+                      />
+                      {items.map((row, index) => (
+                        <tr key={row.key}>
+                          <td>
+                            <span className="kam-client-row-no">
+                              {index + 1}
+                            </span>
+                          </td>
+                          <td>
+                            <strong>
+                              {row.requirement.vehicleType ||
+                                row.request.vehicleType ||
+                                "—"}
+                            </strong>
+                          </td>
+                          <td>
+                            {row.requirement.configuration ||
+                              row.request.configuration ||
+                              "—"}
+                          </td>
+                          <td>
+                            <strong>
+                              {formatNumber(
+                                row.quotation?.quantity ??
+                                  row.quotation?.vehicleQuantity ??
+                                  1,
+                              )}
+                            </strong>
+                          </td>
+                          <td>
+                            <strong>
+                              {row.quotation?.transporter ||
+                                row.vendor?.vendorName ||
+                                row.request.vendorName ||
+                                "—"}
+                            </strong>
+                          </td>
+                          <td>
+                            {formatAmount(
+                              row.quotation?.amount ??
+                                row.vendor?.vendorAmount ??
+                                row.request.vendorAmount,
+                            )}
+                          </td>
+                          <td>
+                            {row.confirmation?.confirmedBy ||
+                              row.vendor?.managementConfirmedBy ||
+                              "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
 };
 
 const ProjectTrackingBatches = ({ order, approvedRows, allocations }) => {
   const groups = new Map();
   const requests = getLifecycleProjectRows(order, true);
-  const keyFor = (row) => { const id = row.request.batchId || row.request.requestBatchId; return id ? `batch:${id}` : "legacy"; };
-  const ensure = (key, date) => { if (!groups.has(key)) groups.set(key, { key, date, approved: [], allocations: [] }); return groups.get(key); };
-  requests.forEach(row => ensure(keyFor(row), row.request.requestedAt));
-  const str = value => String(value ?? "").trim();
-  const links = (item, row) => (str(item.confirmation?.confirmationId || item.confirmationId) && str(item.confirmation?.confirmationId || item.confirmationId) === str(row.request.confirmationId || row.confirmation?.confirmationId)) || (str(item.quotation?.quotationId || item.quotationId) && str(item.quotation?.quotationId || item.quotationId) === str(row.quotation?.quotationId || row.request.selectedVendorQuotationId));
-  const approved = requests.filter(row => row.approved);
-  const allocationSet = item => {
+  const keyFor = (row) => {
+    const id = row.request.batchId || row.request.requestBatchId;
+    return id ? `batch:${id}` : "legacy";
+  };
+  const ensure = (key, date) => {
+    if (!groups.has(key))
+      groups.set(key, { key, date, approved: [], allocations: [] });
+    return groups.get(key);
+  };
+  requests.forEach((row) => ensure(keyFor(row), row.request.requestedAt));
+  const str = (value) => String(value ?? "").trim();
+  const links = (item, row) =>
+    (str(item.confirmation?.confirmationId || item.confirmationId) &&
+      str(item.confirmation?.confirmationId || item.confirmationId) ===
+        str(row.request.confirmationId || row.confirmation?.confirmationId)) ||
+    (str(item.quotation?.quotationId || item.quotationId) &&
+      str(item.quotation?.quotationId || item.quotationId) ===
+        str(
+          row.quotation?.quotationId || row.request.selectedVendorQuotationId,
+        ));
+  const approved = requests.filter((row) => row.approved);
+  const allocationSet = (item) => {
     if (item.setNumber || item.setId) return item;
-    const matches = approved.filter(row => links(item, row));
+    const matches = approved.filter((row) => links(item, row));
     return matches.length === 1 ? matches[0].request : {};
   };
-  const resolve = item => { const matches = approved.filter(row => links(item, row)); const keys = [...new Set(matches.map(keyFor))]; if (keys.length === 1) return keys[0]; if (keys.length > 1) return "legacy"; const req = str(item.requirementId || item.vehicleRequirementId); const candidates = approved.filter(row => req && str(row.request.requirementId) === req); const fallback = [...new Set(candidates.map(keyFor))]; return fallback.length === 1 ? fallback[0] : "legacy"; };
-  approvedRows.forEach(item => ensure(resolve(item)).approved.push(item));
-  allocations.forEach(item => ensure(resolve(item)).allocations.push(item));
+  const resolve = (item) => {
+    const matches = approved.filter((row) => links(item, row));
+    const keys = [...new Set(matches.map(keyFor))];
+    if (keys.length === 1) return keys[0];
+    if (keys.length > 1) return "legacy";
+    const req = str(item.requirementId || item.vehicleRequirementId);
+    const candidates = approved.filter(
+      (row) => req && str(row.request.requirementId) === req,
+    );
+    const fallback = [...new Set(candidates.map(keyFor))];
+    return fallback.length === 1 ? fallback[0] : "legacy";
+  };
+  approvedRows.forEach((item) => ensure(resolve(item)).approved.push(item));
+  allocations.forEach((item) => ensure(resolve(item)).allocations.push(item));
   let number = 0;
-  const batches = [...groups.values()].sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0)).map(batch => ({ ...batch, label: batch.key === "legacy" ? "Unassigned / legacy vehicles" : `Batch ${String(++number).padStart(2, "0")}` }));
-  return <section className="kam-client-vehicle-section"><SectionHeading title="Batch-wise Tracking" description="Allocated vehicles and pending requirements by batch." count={allocations.length} /><div className="kam-placed-batches kam-tracking-batches">{batches.filter(batch => batch.approved.length || batch.allocations.length).map(batch => {
-    const required = batch.approved.reduce((sum, item) => sum + item.approvedQuantity, 0);
-    const pending = Math.max(0, required - batch.allocations.length);
-    const requirements = new Map();
-    batch.approved.forEach(item => { const id = str(item.requirementId); requirements.set(id, (requirements.get(id) || 0) + item.approvedQuantity); });
-    return <section className="kam-placed-batch" key={batch.key}><div className="kam-placed-batch-head"><div><strong>{batch.label}</strong><small>Requested on: {formatDate(batch.date)}</small></div><div className="kam-placed-batch-counts"><span>{required} Approved</span><span className="is-approved">{batch.allocations.length} Allocated</span><span className={pending ? "is-pending" : ""}>{pending} Pending</span></div></div>
-      <div className="kam-tracking-batch-label">Allocated Vehicles</div>{batch.allocations.length ? <div className="kam-client-vehicle-table-wrap kam-placed-batch-scroll" tabIndex={0} role="region" aria-label={`${batch.label} allocated vehicles`}><table className="kam-client-vehicle-table"><thead>
-        <tr>
-          <th>#</th>
-          <th>Vehicle Number</th>
-          <th>Requirement</th>
-          <th>Transporter</th>
-          <th>Driver</th>
-          <th>Current Location</th>
-          <th>Day</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-        <tbody>{projectSetGroups(batch.allocations, allocationSet).map(([label, items]) => <React.Fragment key={label}><ProjectSetRow label={label} count={items.length} columns={8} />{items.map((allocation, index) => {
-          const requirement = getRequirement(
-            order,
-            allocation.requirementId,
-          );
-          const confirmation =
-            safeArray(order.vehicleConfirmations).find(
-              (item) =>
-                item.confirmationId ===
-                allocation.confirmationId,
-            ) ||
-            getApprovedConfirmation(
-              order,
-              allocation.requirementId,
+  const batches = [...groups.values()]
+    .sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0))
+    .map((batch) => ({
+      ...batch,
+      label:
+        batch.key === "legacy"
+          ? "Unassigned / legacy vehicles"
+          : `Batch ${String(++number).padStart(2, "0")}`,
+    }));
+  return (
+    <section className="kam-client-vehicle-section">
+      <SectionHeading
+        title="Batch-wise Tracking"
+        description="Allocated vehicles and pending requirements by batch."
+        count={allocations.length}
+      />
+      <div className="kam-placed-batches kam-tracking-batches">
+        {batches
+          .filter((batch) => batch.approved.length || batch.allocations.length)
+          .map((batch) => {
+            const required = batch.approved.reduce(
+              (sum, item) => sum + item.approvedQuantity,
+              0,
             );
-          const quotation = getQuotation(
-            order,
-            allocation.quotationId ||
-            confirmation?.quotationId,
-          );
-          const latest = getLatestTracking(allocation);
-          const unloadingCompleted =
-            String(allocation?.unloading?.status || "")
-              .trim()
-              .toLowerCase() === "completed";
-          const vehicleStatus = unloadingCompleted
-            ? "Reached"
-            : latest?.status ||
-            allocation?.latestTracking?.status ||
-            allocation?.status ||
-            "Idle";
-          return (
-            <tr key={allocation.allocationId || index}>
-              <td>
-                <span className="kam-client-row-no">
-                  {index + 1}
-                </span>
-              </td>
-              <td>
-                <div className="kam-simple-vehicle-number">
-                  <strong>
-                    {allocation.vehicleNumber || "—"}
-                  </strong>
-                  {safeArray(allocation.replacementHistory)
-                    .length > 0 &&
-                    (() => {
-                      const history = safeArray(
-                        allocation.replacementHistory,
-                      );
-                      const vehicleChain = [
-                        history[0]?.oldVehicleNumber,
-                        ...history.map(
-                          (item) => item?.newVehicleNumber,
-                        ),
-                      ].filter(Boolean);
-                      const uniqueVehicleChain =
-                        vehicleChain.filter(
-                          (vehicleNumber, index, array) =>
-                            index === 0 ||
-                            vehicleNumber !==
-                            array[index - 1],
-                        );
-                      return (
-                        <div
-                          className="kam-simple-replacement-chain"
-                          title={uniqueVehicleChain.join(
-                            " → ",
-                          )}
-                        >
-                          {uniqueVehicleChain.map(
-                            (vehicleNumber, index) => (
-                              <React.Fragment
-                                key={`${allocation.allocationId || allocation._id}-replacement-${vehicleNumber}-${index}`}
-                              >
-                                <span
-                                  className={
-                                    index ===
-                                      uniqueVehicleChain.length -
-                                      1
-                                      ? "current"
-                                      : "previous"
-                                  }
-                                >
-                                  {vehicleNumber}
-                                </span>
-                                {index <
-                                  uniqueVehicleChain.length -
-                                  1 && <b>→</b>}
-                              </React.Fragment>
-                            ),
-                          )}
-                        </div>
-                      );
-                    })()}
+            const pending = Math.max(0, required - batch.allocations.length);
+            const requirements = new Map();
+            batch.approved.forEach((item) => {
+              const id = str(item.requirementId);
+              requirements.set(
+                id,
+                (requirements.get(id) || 0) + item.approvedQuantity,
+              );
+            });
+            return (
+              <section className="kam-placed-batch" key={batch.key}>
+                <div className="kam-placed-batch-head">
+                  <div>
+                    <strong>{batch.label}</strong>
+                    <small>Requested on: {formatDate(batch.date)}</small>
+                  </div>
+                  <div className="kam-placed-batch-counts">
+                    <span>{required} Approved</span>
+                    <span className="is-approved">
+                      {batch.allocations.length} Allocated
+                    </span>
+                    <span className={pending ? "is-pending" : ""}>
+                      {pending} Pending
+                    </span>
+                  </div>
                 </div>
-              </td>
-              <td>
-                {requirement?.vehicleType ||
-                  allocation.requirementId ||
-                  "—"}
-              </td>
-              <td>
-                {quotation?.transporter ||
-                  confirmation?.selectedTransport ||
-                  confirmation?.transporter ||
-                  "—"}
-              </td>
-              <td>
-                <strong>
-                  {allocation?.driver?.name ||
-                    allocation?.driverName ||
-                    "—"}
-                </strong>
-                {(allocation?.driver?.contactNumber ||
-                  allocation?.driverNumber) && (
-                    <small style={{ display: "block" }}>
-                      {allocation?.driver?.contactNumber ||
-                        allocation?.driverNumber}
-                    </small>
-                  )}
-              </td>
-              <td>
-                {latest?.currentLocation ||
-                  allocation?.todayLocation ||
-                  "—"}
-              </td>
-              <td>{latest?.day || "—"}</td>
-              <td>
-                <span
-                  className={`approval-status ${getStatusClass(
-                    vehicleStatus,
-                  )}`}
-                >
-                  {vehicleStatus}
-                </span>
-              </td>
-            </tr>
-          );
-        })}</React.Fragment>)}</tbody></table></div> : <div className="kam-lifecycle-empty">No allocated vehicles yet.</div>}
-      <div className="kam-tracking-batch-label">Allocation Pending Vehicles</div>{pending ? <div className="kam-client-vehicle-table-wrap kam-placed-batch-scroll" tabIndex={0} role="region" aria-label={`${batch.label} pending vehicles`}><table className="kam-client-vehicle-table"><thead><tr>{["#", "Requirement ID", "Vehicle Requirement", "Required", "Allocated", "Pending", "Status"].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{[...requirements].map(([id, qty]) => { const allocated = Math.min(qty, batch.allocations.filter(item => str(item.requirementId || item.vehicleRequirementId) === id).length); return { id, qty, allocated }; }).filter(item => item.qty > item.allocated).map((item, index) => { const requirement = getRequirement(order, item.id); return <tr key={item.id}><td>{index + 1}</td><td>{item.id || "—"}</td><td>{requirement?.vehicleType || "—"}<small style={{ display: "block" }}>{requirement?.configuration}</small></td><td>{item.qty}</td><td>{item.allocated}</td><td>{item.qty - item.allocated}</td><td>Allocation Pending</td></tr>; })}</tbody></table></div> : <div className="kam-lifecycle-empty">No allocation pending.</div>}</section>;
-  })}{!approvedRows.length && !allocations.length && <div className="kam-lifecycle-empty">No approved vehicles available for tracking.</div>}</div></section>;
+                <div className="kam-tracking-batch-label">
+                  Allocated Vehicles
+                </div>
+                {batch.allocations.length ? (
+                  <div
+                    className="kam-client-vehicle-table-wrap kam-placed-batch-scroll"
+                    tabIndex={0}
+                    role="region"
+                    aria-label={`${batch.label} allocated vehicles`}
+                  >
+                    <table className="kam-client-vehicle-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Vehicle Number</th>
+                          <th>Requirement</th>
+                          <th>Transporter</th>
+                          <th>Driver</th>
+                          <th>Current Location</th>
+                          <th>Day</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {projectSetGroups(batch.allocations, allocationSet).map(
+                          ([label, items]) => (
+                            <React.Fragment key={label}>
+                              <ProjectSetRow
+                                label={label}
+                                count={items.length}
+                                columns={8}
+                              />
+                              {items.map((allocation, index) => {
+                                const requirement = getRequirement(
+                                  order,
+                                  allocation.requirementId,
+                                );
+                                const confirmation =
+                                  safeArray(order.vehicleConfirmations).find(
+                                    (item) =>
+                                      item.confirmationId ===
+                                      allocation.confirmationId,
+                                  ) ||
+                                  getApprovedConfirmation(
+                                    order,
+                                    allocation.requirementId,
+                                  );
+                                const quotation = getQuotation(
+                                  order,
+                                  allocation.quotationId ||
+                                    confirmation?.quotationId,
+                                );
+                                const latest = getLatestTracking(allocation);
+                                const unloadingCompleted =
+                                  String(allocation?.unloading?.status || "")
+                                    .trim()
+                                    .toLowerCase() === "completed";
+                                const vehicleStatus = unloadingCompleted
+                                  ? "Reached"
+                                  : latest?.status ||
+                                    allocation?.latestTracking?.status ||
+                                    allocation?.status ||
+                                    "Idle";
+                                return (
+                                  <tr key={allocation.allocationId || index}>
+                                    <td>
+                                      <span className="kam-client-row-no">
+                                        {index + 1}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <div className="kam-simple-vehicle-number">
+                                        <strong>
+                                          {allocation.vehicleNumber || "—"}
+                                        </strong>
+                                        {safeArray(
+                                          allocation.replacementHistory,
+                                        ).length > 0 &&
+                                          (() => {
+                                            const history = safeArray(
+                                              allocation.replacementHistory,
+                                            );
+                                            const vehicleChain = [
+                                              history[0]?.oldVehicleNumber,
+                                              ...history.map(
+                                                (item) =>
+                                                  item?.newVehicleNumber,
+                                              ),
+                                            ].filter(Boolean);
+                                            const uniqueVehicleChain =
+                                              vehicleChain.filter(
+                                                (vehicleNumber, index, array) =>
+                                                  index === 0 ||
+                                                  vehicleNumber !==
+                                                    array[index - 1],
+                                              );
+                                            return (
+                                              <div
+                                                className="kam-simple-replacement-chain"
+                                                title={uniqueVehicleChain.join(
+                                                  " → ",
+                                                )}
+                                              >
+                                                {uniqueVehicleChain.map(
+                                                  (vehicleNumber, index) => (
+                                                    <React.Fragment
+                                                      key={`${allocation.allocationId || allocation._id}-replacement-${vehicleNumber}-${index}`}
+                                                    >
+                                                      <span
+                                                        className={
+                                                          index ===
+                                                          uniqueVehicleChain.length -
+                                                            1
+                                                            ? "current"
+                                                            : "previous"
+                                                        }
+                                                      >
+                                                        {vehicleNumber}
+                                                      </span>
+                                                      {index <
+                                                        uniqueVehicleChain.length -
+                                                          1 && <b>→</b>}
+                                                    </React.Fragment>
+                                                  ),
+                                                )}
+                                              </div>
+                                            );
+                                          })()}
+                                      </div>
+                                    </td>
+                                    <td>
+                                      {requirement?.vehicleType ||
+                                        allocation.requirementId ||
+                                        "—"}
+                                    </td>
+                                    <td>
+                                      {quotation?.transporter ||
+                                        confirmation?.selectedTransport ||
+                                        confirmation?.transporter ||
+                                        "—"}
+                                    </td>
+                                    <td>
+                                      <strong>
+                                        {allocation?.driver?.name ||
+                                          allocation?.driverName ||
+                                          "—"}
+                                      </strong>
+                                      {(allocation?.driver?.contactNumber ||
+                                        allocation?.driverNumber) && (
+                                        <small style={{ display: "block" }}>
+                                          {allocation?.driver?.contactNumber ||
+                                            allocation?.driverNumber}
+                                        </small>
+                                      )}
+                                    </td>
+                                    <td>
+                                      {latest?.currentLocation ||
+                                        allocation?.todayLocation ||
+                                        "—"}
+                                    </td>
+                                    <td>{latest?.day || "—"}</td>
+                                    <td>
+                                      <span
+                                        className={`approval-status ${getStatusClass(
+                                          vehicleStatus,
+                                        )}`}
+                                      >
+                                        {vehicleStatus}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </React.Fragment>
+                          ),
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="kam-lifecycle-empty">
+                    No allocated vehicles yet.
+                  </div>
+                )}
+                <div className="kam-tracking-batch-label">
+                  Allocation Pending Vehicles
+                </div>
+                {pending ? (
+                  <div
+                    className="kam-client-vehicle-table-wrap kam-placed-batch-scroll"
+                    tabIndex={0}
+                    role="region"
+                    aria-label={`${batch.label} pending vehicles`}
+                  >
+                    <table className="kam-client-vehicle-table">
+                      <thead>
+                        <tr>
+                          {[
+                            "#",
+                            "Requirement ID",
+                            "Vehicle Requirement",
+                            "Required",
+                            "Allocated",
+                            "Pending",
+                            "Status",
+                          ].map((label) => (
+                            <th key={label}>{label}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...requirements]
+                          .map(([id, qty]) => {
+                            const allocated = Math.min(
+                              qty,
+                              batch.allocations.filter(
+                                (item) =>
+                                  str(
+                                    item.requirementId ||
+                                      item.vehicleRequirementId,
+                                  ) === id,
+                              ).length,
+                            );
+                            return { id, qty, allocated };
+                          })
+                          .filter((item) => item.qty > item.allocated)
+                          .map((item, index) => {
+                            const requirement = getRequirement(order, item.id);
+                            return (
+                              <tr key={item.id}>
+                                <td>{index + 1}</td>
+                                <td>{item.id || "—"}</td>
+                                <td>
+                                  {requirement?.vehicleType || "—"}
+                                  <small style={{ display: "block" }}>
+                                    {requirement?.configuration}
+                                  </small>
+                                </td>
+                                <td>{item.qty}</td>
+                                <td>{item.allocated}</td>
+                                <td>{item.qty - item.allocated}</td>
+                                <td>Allocation Pending</td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="kam-lifecycle-empty">
+                    No allocation pending.
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        {!approvedRows.length && !allocations.length && (
+          <div className="kam-lifecycle-empty">
+            No approved vehicles available for tracking.
+          </div>
+        )}
+      </div>
+    </section>
+  );
 };
 
 const ProjectConfirmedTransporters = ({ order }) => {
@@ -885,16 +1183,16 @@ const ProjectConfirmedTransporters = ({ order }) => {
                             <td>
                               {formatDate(
                                 row.request.placementDate ||
-                                row.request.customerRequiredDate,
+                                  row.request.customerRequiredDate,
                               )}
                             </td>
                             <td>
                               <strong>
                                 {row.approved
                                   ? row.quotation?.transporter ||
-                                  row.vendor?.vendorName ||
-                                  row.request.vendorName ||
-                                  "—"
+                                    row.vendor?.vendorName ||
+                                    row.request.vendorName ||
+                                    "—"
                                   : "—"}
                               </strong>
                             </td>
@@ -903,8 +1201,8 @@ const ProjectConfirmedTransporters = ({ order }) => {
                                 {formatAmount(
                                   row.approved
                                     ? (row.quotation?.amount ??
-                                      row.vendor?.vendorAmount ??
-                                      row.request.vendorAmount)
+                                        row.vendor?.vendorAmount ??
+                                        row.request.vendorAmount)
                                     : null,
                                 )}
                               </strong>
@@ -917,14 +1215,14 @@ const ProjectConfirmedTransporters = ({ order }) => {
                                   ? row.request.status === "Pending Traffic"
                                     ? "Quotation Pending"
                                     : row.request.status ===
-                                      "Pending Management"
+                                        "Pending Management"
                                       ? "Approval Pending"
                                       : row.request.status === "Rejected"
                                         ? "Rejected"
                                         : "Pending"
                                   : row.history.some(
-                                    (item) => item.status === "Pending",
-                                  )
+                                        (item) => item.status === "Pending",
+                                      )
                                     ? "Replacement Pending"
                                     : "Approved"}
                               </span>
@@ -937,25 +1235,25 @@ const ProjectConfirmedTransporters = ({ order }) => {
                             <td>
                               {formatDateTime(
                                 row.confirmation?.confirmedAt ||
-                                row.vendor?.managementConfirmedAt,
+                                  row.vendor?.managementConfirmedAt,
                               )}
                             </td>
                             <td>
                               {row.history.length
                                 ? row.history.map((item, index) => (
-                                  <div key={item.requestId || index}>
-                                    {item.currentTransporter || "—"} →{" "}
-                                    {item.proposedTransporter || "—"}
-                                    <small className="kam-vendor-config">
-                                      {formatAmount(item.currentAmount)} →{" "}
-                                      {formatAmount(item.proposedAmount)} ·{" "}
-                                      {item.status} ·{" "}
-                                      {formatDateTime(
-                                        item.reviewedAt || item.requestedAt,
-                                      )}
-                                    </small>
-                                  </div>
-                                ))
+                                    <div key={item.requestId || index}>
+                                      {item.currentTransporter || "—"} →{" "}
+                                      {item.proposedTransporter || "—"}
+                                      <small className="kam-vendor-config">
+                                        {formatAmount(item.currentAmount)} →{" "}
+                                        {formatAmount(item.proposedAmount)} ·{" "}
+                                        {item.status} ·{" "}
+                                        {formatDateTime(
+                                          item.reviewedAt || item.requestedAt,
+                                        )}
+                                      </small>
+                                    </div>
+                                  ))
                                 : "—"}
                             </td>
                           </tr>
@@ -1218,52 +1516,65 @@ const ProjectRequestStatus = ({ order }) => {
                             </tr>
                           </thead>
                           <tbody>
-                            {projectSetGroups(matching).map(([label, items]) => <React.Fragment key={label}><ProjectSetRow label={label} count={items.length} columns={9} />{items.map((row) => (
-                              <tr key={row.key}>
-                                <td>Vehicle {row.number}</td>
-                                <td>
-                                  {row.requirement.materialType ||
-                                    row.request.materialType ||
-                                    "—"}
-                                </td>
-                                <td>{quantity(row)}</td>
-                                <td>{row.request.origin || "—"}</td>
-                                <td>{row.request.destination || "—"}</td>
-                                <td>
-                                  {formatDate(
-                                    row.request.placementDate ||
-                                    row.request.customerRequiredDate,
-                                  )}
-                                </td>
-                                <td>
-                                  {row.quotation?.transporter ||
-                                    row.vendor?.vendorName ||
-                                    row.request.vendorName ||
-                                    "Awaiting Traffic"}
-                                </td>
-                                <td>
-                                  {formatAmount(
-                                    row.quotation?.amount ??
-                                    row.vendor?.vendorAmount ??
-                                    row.request.vendorAmount,
-                                  )}
-                                </td>
-                                <td>
-                                  <span
-                                    className={`kam-project-request-status ${String(
-                                      row.request.status || "Pending",
-                                    )
-                                      .toLowerCase()
-                                      .replace(/\s+/g, "-")}`}
-                                  >
-                                    {row.request.status || "Pending"}
-                                  </span>
-                                  {row.request.rejectionReason && (
-                                    <small>{row.request.rejectionReason}</small>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}</React.Fragment>)}
+                            {projectSetGroups(matching).map(
+                              ([label, items]) => (
+                                <React.Fragment key={label}>
+                                  <ProjectSetRow
+                                    label={label}
+                                    count={items.length}
+                                    columns={9}
+                                  />
+                                  {items.map((row) => (
+                                    <tr key={row.key}>
+                                      <td>Vehicle {row.number}</td>
+                                      <td>
+                                        {row.requirement.materialType ||
+                                          row.request.materialType ||
+                                          "—"}
+                                      </td>
+                                      <td>{quantity(row)}</td>
+                                      <td>{row.request.origin || "—"}</td>
+                                      <td>{row.request.destination || "—"}</td>
+                                      <td>
+                                        {formatDate(
+                                          row.request.placementDate ||
+                                            row.request.customerRequiredDate,
+                                        )}
+                                      </td>
+                                      <td>
+                                        {row.quotation?.transporter ||
+                                          row.vendor?.vendorName ||
+                                          row.request.vendorName ||
+                                          "Awaiting Traffic"}
+                                      </td>
+                                      <td>
+                                        {formatAmount(
+                                          row.quotation?.amount ??
+                                            row.vendor?.vendorAmount ??
+                                            row.request.vendorAmount,
+                                        )}
+                                      </td>
+                                      <td>
+                                        <span
+                                          className={`kam-project-request-status ${String(
+                                            row.request.status || "Pending",
+                                          )
+                                            .toLowerCase()
+                                            .replace(/\s+/g, "-")}`}
+                                        >
+                                          {row.request.status || "Pending"}
+                                        </span>
+                                        {row.request.rejectionReason && (
+                                          <small>
+                                            {row.request.rejectionReason}
+                                          </small>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </React.Fragment>
+                              ),
+                            )}
                           </tbody>
                         </table>
                       </div>
@@ -1342,11 +1653,11 @@ const buildLifecycle = (order) => {
     (total, requirement) => {
       const quantity = Number(
         requirement?.quantity ??
-        requirement?.vehicleQuantity ??
-        requirement?.requiredQuantity ??
-        requirement?.noOfVehicles ??
-        requirement?.numberOfVehicles ??
-        0,
+          requirement?.vehicleQuantity ??
+          requirement?.requiredQuantity ??
+          requirement?.noOfVehicles ??
+          requirement?.numberOfVehicles ??
+          0,
       );
       return total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
     },
@@ -1370,10 +1681,10 @@ const buildLifecycle = (order) => {
       if (!quotation) return total;
       const quantity = Number(
         quotation?.quantity ??
-        quotation?.vehicleQuantity ??
-        quotation?.approvedQuantity ??
-        quotation?.allocatedQuantity ??
-        1,
+          quotation?.vehicleQuantity ??
+          quotation?.approvedQuantity ??
+          quotation?.allocatedQuantity ??
+          1,
       );
       return total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 1);
     },
@@ -1384,14 +1695,14 @@ const buildLifecycle = (order) => {
     ? transportReplacementPending
       ? "Replacement Pending"
       : getLifecycleProjectRequired(order) > 0 &&
-        getLifecycleProjectConfirmed(order) >=
-        getLifecycleProjectRequired(order)
+          getLifecycleProjectConfirmed(order) >=
+            getLifecycleProjectRequired(order)
         ? "Completed"
         : "Pending"
     : transportReplacementPending
       ? "Replacement Pending"
       : requiredVendorVehicleCount > 0 &&
-        approvedVendorVehicleCount >= requiredVendorVehicleCount
+          approvedVendorVehicleCount >= requiredVendorVehicleCount
         ? "Completed"
         : "Pending";
   const orderPlacedStatus =
@@ -1418,7 +1729,8 @@ const buildLifecycle = (order) => {
         String(allocation?.unloading?.status || "")
           .trim()
           .toLowerCase() === "completed" &&
-        (!isProjectMovement(order) || Boolean(allocation?.unloading?.pointOutDate)),
+        (!isProjectMovement(order) ||
+          Boolean(allocation?.unloading?.pointOutDate)),
     );
   const hasTracking = allocations.some(
     (allocation) =>
@@ -1464,12 +1776,12 @@ const buildLifecycle = (order) => {
     { key: "po-document", title: "PO Document", status: poDocumentStatus },
     ...(isProjectMovement(order)
       ? [
-        {
-          key: "vehicle-allocation-request",
-          title: "Vehicle Allocation Request",
-          status: projectAllocationStatus,
-        },
-      ]
+          {
+            key: "vehicle-allocation-request",
+            title: "Vehicle Allocation Request",
+            status: projectAllocationStatus,
+          },
+        ]
       : []),
     {
       key: "vendor-finalization",
@@ -1495,28 +1807,69 @@ const buildLifecycle = (order) => {
 ========================================================= */
 // Project Movement: operational stage is independent of optional PO and later batches.
 const getProjectOperationalStage = (order) => {
-  const norm = (value) => String(value || "").trim().toLowerCase();
-  if (norm(order?.movementType || order?.movement).replace(/[\s_-]+/g, "") !== "projectmovement") return null;
+  const norm = (value) =>
+    String(value || "")
+      .trim()
+      .toLowerCase();
+  if (
+    norm(order?.movementType || order?.movement).replace(/[\s_-]+/g, "") !==
+    "projectmovement"
+  )
+    return null;
   const approval = norm(order?.orderApproval?.status);
   if (approval !== "approved") return null;
-  const requests = Array.isArray(order.projectVehicleAllocationRequests) ? order.projectVehicleAllocationRequests : [];
+  const requests = Array.isArray(order.projectVehicleAllocationRequests)
+    ? order.projectVehicleAllocationRequests
+    : [];
   const approved = requests.filter((item) => norm(item.status) === "approved");
   const placed = norm(order?.orderPlaced?.status) === "completed";
   if (placed) {
-    const vehicles = (order.allocatedVehicles || []).filter((item) => norm(item.vehicleStatus) !== "replaced");
-    const required = Math.max(0, Math.floor(Number(order.totalVehicles) || 0)) || (order.vehicleRequirements || []).reduce((sum, item) => sum + Math.max(0, Math.floor(Number(item.quantity) || 0)), 0);
-    const unloaded = required > 0 && vehicles.length >= required && vehicles.every((item) => norm(item.unloading?.status) === "completed" && Boolean(item.unloading?.pointOutDate));
+    const vehicles = (order.allocatedVehicles || []).filter(
+      (item) => norm(item.vehicleStatus) !== "replaced",
+    );
+    const required =
+      Math.max(0, Math.floor(Number(order.totalVehicles) || 0)) ||
+      (order.vehicleRequirements || []).reduce(
+        (sum, item) =>
+          sum + Math.max(0, Math.floor(Number(item.quantity) || 0)),
+        0,
+      );
+    const unloaded =
+      required > 0 &&
+      vehicles.length >= required &&
+      vehicles.every(
+        (item) =>
+          norm(item.unloading?.status) === "completed" &&
+          Boolean(item.unloading?.pointOutDate),
+      );
     if (!unloaded) return "Tracking";
     const invoice = order.invoicePayment || {};
     const total = Number(invoice.totalAmount);
     const payments = Array.isArray(invoice.payments) ? invoice.payments : [];
-    const received = payments.length ? payments.reduce((sum, item) => sum + Math.round(Number(item.amount || 0) * 100), 0) : Math.round(Number(invoice.receivedAmount || 0) * 100);
-    const paid = Boolean(String(invoice.invoiceNumber || "").trim() && invoice.invoiceDate && Number.isFinite(total) && total > 0 && received >= Math.round(total * 100));
-    const vendorComplete = requests.length > 0 && approved.length === requests.length && !(order.transportReplacementRequests || []).some((item) => norm(item.status) === "pending");
+    const received = payments.length
+      ? payments.reduce(
+          (sum, item) => sum + Math.round(Number(item.amount || 0) * 100),
+          0,
+        )
+      : Math.round(Number(invoice.receivedAmount || 0) * 100);
+    const paid = Boolean(
+      String(invoice.invoiceNumber || "").trim() &&
+      invoice.invoiceDate &&
+      Number.isFinite(total) &&
+      total > 0 &&
+      received >= Math.round(total * 100),
+    );
+    const vendorComplete =
+      requests.length > 0 &&
+      approved.length === requests.length &&
+      !(order.transportReplacementRequests || []).some(
+        (item) => norm(item.status) === "pending",
+      );
     return paid && vendorComplete ? "Trip Complete" : "Invoice & Payment";
   }
   if (approved.length) return "Order Placed";
-  if (requests.some((item) => norm(item.status) === "pending management")) return "Vendor Finalization";
+  if (requests.some((item) => norm(item.status) === "pending management"))
+    return "Vendor Finalization";
   return "Vehicle Allocation Request";
 };
 
@@ -1582,7 +1935,9 @@ const ReadOnlyField = ({
 }) => {
   const hasValue = value !== "" && value !== null && value !== undefined;
   return (
-    <div className={`kam-client-trip-field${["customer", "contactPerson", "contactNumber", "email"].includes(fieldKey) ? " kam-customer-size-field" : ""}`}>
+    <div
+      className={`kam-client-trip-field${["customer", "contactPerson", "contactNumber", "email"].includes(fieldKey) ? " kam-customer-size-field" : ""}`}
+    >
       <span>{label}</span>
       {editing && fieldKey ? (
         <input
@@ -1639,15 +1994,15 @@ const ProjectOverviewDetails = ({
     ["Email", "email", order.email],
     ...(enquiry
       ? [
-        [
-          "Total Vehicles",
-          "totalVehicles",
-          editing && !editRequirementsLocked
-            ? editForm.totalVehicles
-            : order.totalVehicles,
-        ],
-        ["Enquiry Date", "enquiryDate", formatDate(order.enquiryDate)],
-      ]
+          [
+            "Total Vehicles",
+            "totalVehicles",
+            editing && !editRequirementsLocked
+              ? editForm.totalVehicles
+              : order.totalVehicles,
+          ],
+          ["Enquiry Date", "enquiryDate", formatDate(order.enquiryDate)],
+        ]
       : []),
   ];
   return (
@@ -1665,8 +2020,8 @@ const ProjectOverviewDetails = ({
           onEdit={onEdit}
           suffix={
             key === "totalVehicles" &&
-              order.totalVehicles !== "" &&
-              order.totalVehicles != null
+            order.totalVehicles !== "" &&
+            order.totalVehicles != null
               ? " NOS"
               : ""
           }
@@ -1708,7 +2063,11 @@ const CommonStepDetails = ({
           <div className="kam-line-common-cell" key={key}>
             <span>{label}</span>
             {editing ? (
-              <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
+              <input
+                disabled={
+                  !canKeyAccount("lifecycle.edit") ||
+                  !canKeyAccount("orders.edit")
+                }
                 type={
                   key === "enquiryDate"
                     ? "date"
@@ -1730,15 +2089,32 @@ const CommonStepDetails = ({
   const isIntercarting = String(order?.movementType || "")
     .toLowerCase()
     .includes("intercart");
-  const isCrane =
+  const isCrane = ["crane", "cranemovement"].includes(
     String(order?.movementType || "")
       .trim()
-      .toLowerCase() === "crane";
+      .toLowerCase()
+      .replace(/[\s_-]+/g, ""),
+  );
+  const craneWeight =
+    order?.weight ??
+    safeArray(order?.vehicleRequirements).find(
+      (requirement) => Number(requirement?.weight) > 0,
+    )?.weight;
   const storedTotalVehicles = Number(order?.totalVehicles) || 0;
   const displayTotalVehicles =
     storedTotalVehicles > 0 ? storedTotalVehicles : totalRequiredVehicles;
   return (
-    <div className="kam-common-step-details">
+    <div
+      className={`kam-common-step-details${isIntercarting ? " kam-intercarting-common-strip" : ""}`}
+      style={
+        isIntercarting || isCrane
+          ? {
+              display: "grid",
+              gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+            }
+          : undefined
+      }
+    >
       <div className="kam-common-step-item">
         <span>Customer</span>
         <strong title={order?.customer || ""}>{order?.customer || "—"}</strong>
@@ -1752,9 +2128,15 @@ const CommonStepDetails = ({
         </div>
       )}
       <div className="kam-common-step-item">
-        <span>Total Vehicles</span>
+        <span>{isCrane ? "Weight in Tons" : "Total Vehicles"}</span>
         <strong>
-          {displayTotalVehicles > 0 ? `${displayTotalVehicles} NOS` : "—"}
+          {isCrane
+            ? craneWeight != null && craneWeight !== ""
+              ? `${craneWeight} TON`
+              : "—"
+            : displayTotalVehicles > 0
+              ? `${displayTotalVehicles} NOS`
+              : "—"}
         </strong>
       </div>
       {!isIntercarting && !isProject && (
@@ -1771,11 +2153,43 @@ const CommonStepDetails = ({
           </strong>
         </div>
       )}
-      {!isProject && (
+      {!isProject && !isCrane && (
         <div className="kam-common-step-item">
           <span>Placement Date</span>
           <strong>{formatDate(order?.placementDate)}</strong>
         </div>
+      )}
+      {isIntercarting && (
+        <>
+          <div className="kam-common-step-item" style={{ minWidth: 0 }}>
+            <span>Contact Person</span>
+            <strong
+              title={order?.contactPerson || ""}
+              style={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                minWidth: 0,
+              }}
+            >
+              {order?.contactPerson || "—"}
+            </strong>
+          </div>
+          <div className="kam-common-step-item" style={{ minWidth: 0 }}>
+            <span>Contact Number</span>
+            <strong
+              title={order?.contactNumber || ""}
+              style={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                minWidth: 0,
+              }}
+            >
+              {order?.contactNumber || "—"}
+            </strong>
+          </div>
+        </>
       )}
     </div>
   );
@@ -1935,9 +2349,9 @@ const Lifecyclemodal = ({
     ...(!isProjectOrder ? [["placementDate", "Placement Date"]] : []),
     ...(!isIntercartingEdit && !isProjectOrder
       ? [
-        ["origin", "Origin"],
-        ["destination", "Destination"],
-      ]
+          ["origin", "Origin"],
+          ["destination", "Destination"],
+        ]
       : []),
     ...(!isIntercartingEdit && !isProjectOrder
       ? [["distance", "Distance (km)"]]
@@ -1963,7 +2377,11 @@ const Lifecyclemodal = ({
             {inlineTripFields.map(([key, label]) => (
               <label key={key}>
                 <span>{label}</span>
-                <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
+                <input
+                  disabled={
+                    !canKeyAccount("lifecycle.edit") ||
+                    !canKeyAccount("orders.edit")
+                  }
                   type={
                     ["enquiryDate", "placementDate"].includes(key)
                       ? "date"
@@ -2039,7 +2457,11 @@ const Lifecyclemodal = ({
           ))}
           <label className="kam-inline-edit-remarks">
             <span>Remarks</span>
-            <textarea disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
+            <textarea
+              disabled={
+                !canKeyAccount("lifecycle.edit") ||
+                !canKeyAccount("orders.edit")
+              }
               value={editForm.remark ?? ""}
               onChange={(e) =>
                 setEditForm((prev) => ({ ...prev, remark: e.target.value }))
@@ -2147,8 +2569,8 @@ const Lifecyclemodal = ({
         [section]: rows,
         ...(section === "vehicleRequirements"
           ? {
-            totalVehicles: rows.length,
-          }
+              totalVehicles: rows.length,
+            }
           : {}),
       };
     });
@@ -2205,11 +2627,11 @@ const Lifecyclemodal = ({
             weight: isCraneOrder ? editForm.weight : undefined,
             ...(isIntercartingEdit
               ? {
-                materialType: undefined,
-                origin: undefined,
-                destination: undefined,
-                distance: undefined,
-              }
+                  materialType: undefined,
+                  origin: undefined,
+                  destination: undefined,
+                  distance: undefined,
+                }
               : {}),
             siteLocation: undefined,
             period: undefined,
@@ -2220,10 +2642,10 @@ const Lifecyclemodal = ({
             vehicleRequirements: editRequirementsLocked
               ? undefined
               : editForm.vehicleRequirements.map((r) =>
-                isIntercartingEdit
-                  ? { ...r, quantity: 1, dimensions: undefined }
-                  : { ...r, quantity: 1 },
-              ),
+                  isIntercartingEdit
+                    ? { ...r, quantity: 1, dimensions: undefined }
+                    : { ...r, quantity: 1 },
+                ),
           }),
         },
       );
@@ -2285,11 +2707,11 @@ const Lifecyclemodal = ({
           updatedBy,
           ...(isIntercartingEdit
             ? {
-              materialType: undefined,
-              origin: undefined,
-              destination: undefined,
-              distance: undefined,
-            }
+                materialType: undefined,
+                origin: undefined,
+                destination: undefined,
+                distance: undefined,
+              }
             : {}),
           siteLocation: undefined,
           period: undefined,
@@ -2300,10 +2722,10 @@ const Lifecyclemodal = ({
           vehicleRequirements: editRequirementsLocked
             ? undefined
             : editForm.vehicleRequirements.map((r) =>
-              isIntercartingEdit
-                ? { ...r, quantity: 1, dimensions: undefined }
-                : { ...r, quantity: 1 },
-            ),
+                isIntercartingEdit
+                  ? { ...r, quantity: 1, dimensions: undefined }
+                  : { ...r, quantity: 1 },
+              ),
         };
         const response = await lifecycleApiFetch(
           `${TRIP_API_URL}/${trip._id}/lifecycle-corrections`,
@@ -2349,14 +2771,11 @@ const Lifecyclemodal = ({
         formData.append(
           "documentName",
           poFile?.name ||
-          trip?.poDocument?.documentName ||
-          trip?.poDocument?.fileName ||
-          "PO Document",
+            trip?.poDocument?.documentName ||
+            trip?.poDocument?.fileName ||
+            "PO Document",
         );
-        formData.append(
-          "uploadedBy",
-          keyAccountActor(),
-        );
+        formData.append("uploadedBy", keyAccountActor());
         if (poFile) formData.append("document", poFile);
         const response = await lifecycleApiFetch(
           `${TRIP_API_URL}/${trip._id}/po-document`,
@@ -2457,7 +2876,18 @@ const Lifecyclemodal = ({
     [workingOrder, lifecycle],
   );
   const [activeStepIndex, setRawStepIndex] = useState(0);
-  const setActiveStepIndex = index => { const candidate = typeof index === "function" ? index(activeStepIndex) : index; setRawStepIndex(canViewLifecycleStep(lifecycle[candidate]?.key) ? candidate : Math.max(0, lifecycle.findIndex(step => canViewLifecycleStep(step.key)))); };
+  const setActiveStepIndex = (index) => {
+    const candidate =
+      typeof index === "function" ? index(activeStepIndex) : index;
+    setRawStepIndex(
+      canViewLifecycleStep(lifecycle[candidate]?.key)
+        ? candidate
+        : Math.max(
+            0,
+            lifecycle.findIndex((step) => canViewLifecycleStep(step.key)),
+          ),
+    );
+  };
   const [invoicePaymentForm, setInvoicePaymentForm] = useState({
     invoiceNumber: "",
     invoiceDate: "",
@@ -2491,33 +2921,33 @@ const Lifecyclemodal = ({
     ? storedIntercartingInvoices
     : String(invoiceData.invoiceNumber || "").trim()
       ? [
-        {
-          _id: "legacy",
-          invoiceNumber: invoiceData.invoiceNumber,
-          invoiceDate: invoiceData.invoiceDate,
-          invoiceAmount:
-            invoiceData.invoiceAmount ??
-            invoiceData.amount ??
-            invoiceData.baseAmount,
-          gstPercentage: invoiceData.gstPercentage ?? 0,
-          gstAmount: invoiceData.gstAmount ?? 0,
-          totalAmount: invoiceData.totalAmount,
-          invoiceDocument: invoiceData.invoiceDocument,
-          payments: safeArray(invoiceData.payments).length
-            ? invoiceData.payments
-            : Number(invoiceData.receivedAmount) > 0 &&
-              invoiceData.paymentDate
-              ? [
-                {
-                  amount: invoiceData.receivedAmount,
-                  paymentDate: invoiceData.paymentDate,
-                  remarks: invoiceData.paymentRemarks,
-                  receivedBy: invoiceData.updatedBy,
-                },
-              ]
-              : [],
-        },
-      ]
+          {
+            _id: "legacy",
+            invoiceNumber: invoiceData.invoiceNumber,
+            invoiceDate: invoiceData.invoiceDate,
+            invoiceAmount:
+              invoiceData.invoiceAmount ??
+              invoiceData.amount ??
+              invoiceData.baseAmount,
+            gstPercentage: invoiceData.gstPercentage ?? 0,
+            gstAmount: invoiceData.gstAmount ?? 0,
+            totalAmount: invoiceData.totalAmount,
+            invoiceDocument: invoiceData.invoiceDocument,
+            payments: safeArray(invoiceData.payments).length
+              ? invoiceData.payments
+              : Number(invoiceData.receivedAmount) > 0 &&
+                  invoiceData.paymentDate
+                ? [
+                    {
+                      amount: invoiceData.receivedAmount,
+                      paymentDate: invoiceData.paymentDate,
+                      remarks: invoiceData.paymentRemarks,
+                      receivedBy: invoiceData.updatedBy,
+                    },
+                  ]
+                : [],
+          },
+        ]
       : [];
   const selectedIntercartingInvoice = intercartingInvoices.find(
     (item) => String(item._id) === String(selectedIntercartingInvoiceId),
@@ -2538,18 +2968,18 @@ const Lifecyclemodal = ({
   );
   const intercartingInvoiceReceived = selectedIntercartingInvoice
     ? safeArray(selectedIntercartingInvoice.payments).reduce(
-      (sum, item) => sum + Math.round(Number(item.amount || 0) * 100),
-      0,
-    ) / 100
+        (sum, item) => sum + Math.round(Number(item.amount || 0) * 100),
+        0,
+      ) / 100
     : 0;
   const intercartingInvoiceDue = selectedIntercartingInvoice
     ? Math.max(
-      0,
-      Math.round(
-        Number(selectedIntercartingInvoice.totalAmount || 0) * 100 -
-        intercartingInvoiceReceived * 100,
-      ) / 100,
-    )
+        0,
+        Math.round(
+          Number(selectedIntercartingInvoice.totalAmount || 0) * 100 -
+            intercartingInvoiceReceived * 100,
+        ) / 100,
+      )
     : 0;
   const finalRateString = String(
     workingOrder?.orderFinalization?.finalRate ?? workingOrder?.finalRate ?? "",
@@ -2572,17 +3002,17 @@ const Lifecyclemodal = ({
   const hasFinalRate = validAmount && validGst;
   const savedAmount = Number(
     invoiceData.invoiceAmount ??
-    invoiceData.amount ??
-    invoiceData.baseAmount ??
-    finalRateString,
+      invoiceData.amount ??
+      invoiceData.baseAmount ??
+      finalRateString,
   );
   const savedGst = Number(invoiceData.gstPercentage ?? 0);
   // Prefer the server-calculated total to avoid rounding/readback differences.
   const storedTotal = Number(invoiceData.totalAmount);
   const savedTotal =
     invoiceData.totalAmount !== null &&
-      invoiceData.totalAmount !== undefined &&
-      Number.isFinite(storedTotal)
+    invoiceData.totalAmount !== undefined &&
+    Number.isFinite(storedTotal)
       ? storedTotal
       : Math.round(savedAmount * (100 + savedGst)) / 100;
   const hasUnsavedInvoiceAmount = Math.abs(totalPayable - savedTotal) > 0.005;
@@ -2591,14 +3021,14 @@ const Lifecyclemodal = ({
       ? invoiceData.payments
       : Number(invoiceData.receivedAmount) > 0 && invoiceData.paymentDate
         ? [
-          {
-            _id: "previous-payment",
-            amount: Number(invoiceData.receivedAmount),
-            paymentDate: invoiceData.paymentDate,
-            remarks: invoiceData.paymentRemarks || "",
-            receivedBy: invoiceData.updatedBy || "",
-          },
-        ]
+            {
+              _id: "previous-payment",
+              amount: Number(invoiceData.receivedAmount),
+              paymentDate: invoiceData.paymentDate,
+              remarks: invoiceData.paymentRemarks || "",
+              receivedBy: invoiceData.updatedBy || "",
+            },
+          ]
         : [];
   const receivedTotal =
     payments.reduce(
@@ -2632,9 +3062,9 @@ const Lifecyclemodal = ({
         : "",
       amount: String(
         invoiceData.invoiceAmount ??
-        invoiceData.amount ??
-        invoiceData.baseAmount ??
-        finalRateString,
+          invoiceData.amount ??
+          invoiceData.baseAmount ??
+          finalRateString,
       ),
       gstPercentage: String(invoiceData.gstPercentage ?? 0),
     }));
@@ -2661,11 +3091,11 @@ const Lifecyclemodal = ({
     amount: isIntercartingOrder
       ? ""
       : String(
-        invoiceData.invoiceAmount ??
-        invoiceData.amount ??
-        invoiceData.baseAmount ??
-        finalRateString,
-      ),
+          invoiceData.invoiceAmount ??
+            invoiceData.amount ??
+            invoiceData.baseAmount ??
+            finalRateString,
+        ),
     gstPercentage: String(invoiceData.gstPercentage ?? 0),
   };
   const invoiceFormDirty =
@@ -2689,7 +3119,10 @@ const Lifecyclemodal = ({
     (row) => Number(row?.requestedQuantity) > 0 || Number(row?.setQty) > 0,
   );
   const hasUnsavedChanges =
-    invoiceFormDirty || unfinishedPayment || unsavedInlineEdits || unsavedProjectRequests;
+    invoiceFormDirty ||
+    unfinishedPayment ||
+    unsavedInlineEdits ||
+    unsavedProjectRequests;
 
   const requestLifecycleClose = () => {
     if (invoiceSaving || paymentSaving || editSaving || poSaving) return;
@@ -2898,7 +3331,7 @@ const Lifecyclemodal = ({
 
   const [approvalRequested, setApprovalRequested] = useState(
     order?.orderApproval?.status === "Pending" &&
-    Boolean(order?.orderApproval?.requestedAt),
+      Boolean(order?.orderApproval?.requestedAt),
   );
   const [finalizationSaving, setFinalizationSaving] = useState(false);
   const [finalizationMessage, setFinalizationMessage] = useState("");
@@ -3263,14 +3696,11 @@ const Lifecyclemodal = ({
       formData.append(
         "documentName",
         poFile?.name ||
-        savedPo.documentName ||
-        savedPo.fileName ||
-        "PO Document",
+          savedPo.documentName ||
+          savedPo.fileName ||
+          "PO Document",
       );
-      formData.append(
-        "uploadedBy",
-        keyAccountActor(),
-      );
+      formData.append("uploadedBy", keyAccountActor());
       if (poFile) {
         formData.append("document", poFile);
       }
@@ -3317,11 +3747,11 @@ const Lifecyclemodal = ({
         (total, requirement) => {
           const quantity = Number(
             requirement?.quantity ??
-            requirement?.vehicleQuantity ??
-            requirement?.requiredQuantity ??
-            requirement?.noOfVehicles ??
-            requirement?.numberOfVehicles ??
-            0,
+              requirement?.vehicleQuantity ??
+              requirement?.requiredQuantity ??
+              requirement?.noOfVehicles ??
+              requirement?.numberOfVehicles ??
+              0,
           );
           return (
             total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0)
@@ -3349,10 +3779,10 @@ const Lifecyclemodal = ({
           }
           const quantity = Number(
             quotation?.quantity ??
-            quotation?.vehicleQuantity ??
-            quotation?.approvedQuantity ??
-            quotation?.allocatedQuantity ??
-            1,
+              quotation?.vehicleQuantity ??
+              quotation?.approvedQuantity ??
+              quotation?.allocatedQuantity ??
+              1,
           );
           return (
             total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 1)
@@ -3447,7 +3877,9 @@ const Lifecyclemodal = ({
       (row) => !Number.isSafeInteger(row.setQty) || row.setQty < 0,
     );
     if (invalidSetRow) {
-      setProjectAllocationError(`${invalidSetRow.vehicleLabel}: Set Qty must be a non-negative whole number.`);
+      setProjectAllocationError(
+        `${invalidSetRow.vehicleLabel}: Set Qty must be a non-negative whole number.`,
+      );
       return;
     }
     const invalidRow = pendingBatch.find(
@@ -3458,7 +3890,13 @@ const Lifecyclemodal = ({
         row.requestedQuantity > row.remaining ||
         row.vehicles.some(
           (v) =>
-            !v.origin?.trim() || !v.destination?.trim() || !v.placementDate || (row.setQty > 0 && (!Number.isInteger(v.setNumber) || v.setNumber < 1 || v.setNumber > row.setQty)),
+            !v.origin?.trim() ||
+            !v.destination?.trim() ||
+            !v.placementDate ||
+            (row.setQty > 0 &&
+              (!Number.isInteger(v.setNumber) ||
+                v.setNumber < 1 ||
+                v.setNumber > row.setQty)),
         ),
     );
     if (invalidRow) {
@@ -3520,10 +3958,12 @@ const Lifecyclemodal = ({
               requirementId: row.requirementId,
               requestedQuantity: row.requestedQuantity,
               setQty: row.setQty,
-              vehicles: row.vehicles.map(vehicle => ({ ...vehicle, setNumber: row.setQty ? vehicle.setNumber : null })),
+              vehicles: row.vehicles.map((vehicle) => ({
+                ...vehicle,
+                setNumber: row.setQty ? vehicle.setNumber : null,
+              })),
               customerRequiredDate: row.vehicles[0].placementDate,
-              requestedBy:
-                keyAccountActor(),
+              requestedBy: keyAccountActor(),
             }),
           },
         );
@@ -3714,8 +4154,8 @@ const Lifecyclemodal = ({
     if (requestApproval) {
       const quotedRate = String(
         getManagementQuotedRate(workingOrder) ??
-        finalizationForm.quotedRate ??
-        "",
+          finalizationForm.quotedRate ??
+          "",
       ).trim();
       const finalRate = String(effectiveFinalRate ?? "").trim();
       const commercialTerms = String(
@@ -3757,17 +4197,17 @@ const Lifecyclemodal = ({
             deliveryCommitments: finalizationForm.deliveryCommitments,
             clientConfirmationNotes: finalizationForm.clientConfirmationNotes,
             ...(isPerVehicleAmountOrder &&
-              getManagementQuotedRate(workingOrder) !== null
+            getManagementQuotedRate(workingOrder) !== null
               ? {
-                vehicleFinalAmounts: requirements.map((vehicle, index) => ({
-                  requirementId: vehicle.requirementId,
-                  amount: Number(
-                    lineFinalVehicleAmounts[
-                    vehicle.requirementId || String(index)
-                    ],
-                  ),
-                })),
-              }
+                  vehicleFinalAmounts: requirements.map((vehicle, index) => ({
+                    requirementId: vehicle.requirementId,
+                    amount: Number(
+                      lineFinalVehicleAmounts[
+                        vehicle.requirementId || String(index)
+                      ],
+                    ),
+                  })),
+                }
               : {}),
             updatedBy: keyAccountActor(),
             requestApproval,
@@ -3879,11 +4319,11 @@ const Lifecyclemodal = ({
   const getReplacementRequirementKey = (item) =>
     normalizeText(
       item?.requirementId ||
-      item?.vehicleRequirementId ||
-      item?.requirement?.requirementId ||
-      item?.requirement?.id ||
-      item?.requirement?._id ||
-      "",
+        item?.vehicleRequirementId ||
+        item?.requirement?.requirementId ||
+        item?.requirement?.id ||
+        item?.requirement?._id ||
+        "",
     );
   const getReplacementRequestsForRequirement = (requirementId) =>
     replacementRequests
@@ -3929,9 +4369,9 @@ const Lifecyclemodal = ({
       (quotation) =>
         normalizeText(
           quotation?.quotationId ||
-          quotation?.trafficQuotationId ||
-          quotation?._id ||
-          quotation?.id,
+            quotation?.trafficQuotationId ||
+            quotation?._id ||
+            quotation?.id,
         ) === confirmationQuotationId,
     );
     if (directMatch) {
@@ -3950,26 +4390,26 @@ const Lifecyclemodal = ({
   const getReplacementOldTransporter = (item, fallback = "—") =>
     normalizeText(
       item?.previousTransporter ||
-      item?.previousTransportName ||
-      item?.oldTransporter ||
-      item?.oldTransportName ||
-      item?.currentTransporter ||
-      item?.currentTransportName ||
-      item?.fromTransporter ||
-      item?.fromTransportName,
+        item?.previousTransportName ||
+        item?.oldTransporter ||
+        item?.oldTransportName ||
+        item?.currentTransporter ||
+        item?.currentTransportName ||
+        item?.fromTransporter ||
+        item?.fromTransportName,
     ) || fallback;
   const getReplacementNewTransporter = (item) =>
     normalizeText(
       item?.proposedTransporter ||
-      item?.proposedTransportName ||
-      item?.replacementTransporter ||
-      item?.replacementTransportName ||
-      item?.newTransporter ||
-      item?.newTransportName ||
-      item?.selectedTransporter ||
-      item?.selectedTransport ||
-      item?.toTransporter ||
-      item?.toTransportName,
+        item?.proposedTransportName ||
+        item?.replacementTransporter ||
+        item?.replacementTransportName ||
+        item?.newTransporter ||
+        item?.newTransportName ||
+        item?.selectedTransporter ||
+        item?.selectedTransport ||
+        item?.toTransporter ||
+        item?.toTransportName,
     ) || "—";
   const getReplacementOldAmount = (item, fallback) => {
     const value =
@@ -4030,11 +4470,11 @@ const Lifecyclemodal = ({
       Math.max(
         Number(
           requirement?.quantity ??
-          requirement?.vehicleQuantity ??
-          requirement?.requiredQuantity ??
-          requirement?.noOfVehicles ??
-          requirement?.numberOfVehicles ??
-          0,
+            requirement?.vehicleQuantity ??
+            requirement?.requiredQuantity ??
+            requirement?.noOfVehicles ??
+            requirement?.numberOfVehicles ??
+            0,
         ) || 0,
         0,
       ),
@@ -4059,20 +4499,20 @@ const Lifecyclemodal = ({
   const getRequirementKey = (item) =>
     String(
       item?.requirementId ||
-      item?.vehicleRequirementId ||
-      item?.requirement?.id ||
-      item?.requirement?._id ||
-      item?.id ||
-      item?._id ||
-      "",
+        item?.vehicleRequirementId ||
+        item?.requirement?.id ||
+        item?.requirement?._id ||
+        item?.id ||
+        item?._id ||
+        "",
     ).trim();
   const getQuotationKey = (item) =>
     String(
       item?.quotationId ||
-      item?.trafficQuotationId ||
-      item?._id ||
-      item?.id ||
-      "",
+        item?.trafficQuotationId ||
+        item?._id ||
+        item?.id ||
+        "",
     ).trim();
   const getApprovedQuotationQuantity = (confirmation) => {
     const status = String(confirmation?.status || "")
@@ -4097,11 +4537,11 @@ const Lifecyclemodal = ({
         String(quote?.transporter || "")
           .trim()
           .toLowerCase() ===
-        String(
-          confirmation?.transporter || confirmation?.transportProvider || "",
-        )
-          .trim()
-          .toLowerCase()
+          String(
+            confirmation?.transporter || confirmation?.transportProvider || "",
+          )
+            .trim()
+            .toLowerCase()
       );
     });
     if (!quotation) {
@@ -4109,20 +4549,20 @@ const Lifecyclemodal = ({
     }
     const quantity = Number(
       quotation?.quantity ??
-      quotation?.vehicleQuantity ??
-      quotation?.approvedQuantity ??
-      quotation?.allocatedQuantity ??
-      1,
+        quotation?.vehicleQuantity ??
+        quotation?.approvedQuantity ??
+        quotation?.allocatedQuantity ??
+        1,
     );
     return Number.isFinite(quantity) && quantity > 0 ? quantity : 1;
   };
   const approvedQuotationVehicleCount = isProjectMovement(order)
     ? getLifecycleProjectConfirmed(order)
     : approvedConfirmations.reduce(
-      (total, confirmation) =>
-        total + getApprovedQuotationQuantity(confirmation),
-      0,
-    );
+        (total, confirmation) =>
+          total + getApprovedQuotationQuantity(confirmation),
+        0,
+      );
   const quotationPendingVehicleCount = Math.max(
     (isProjectMovement(order)
       ? getLifecycleProjectRequired(order)
@@ -4147,10 +4587,10 @@ const Lifecyclemodal = ({
       }
       const approvedQuantity = Number(
         quotation?.quantity ??
-        quotation?.vehicleQuantity ??
-        quotation?.approvedQuantity ??
-        quotation?.allocatedQuantity ??
-        0,
+          quotation?.vehicleQuantity ??
+          quotation?.approvedQuantity ??
+          quotation?.allocatedQuantity ??
+          0,
       );
       if (!Number.isFinite(approvedQuantity) || approvedQuantity <= 0) {
         return null;
@@ -4200,14 +4640,15 @@ const Lifecyclemodal = ({
   ========================================================= */
   const vehicleApprovalCompleted = isProjectMovement(order)
     ? getLifecycleProjectRequired(order) > 0 &&
-    getLifecycleProjectConfirmed(order) >=
-    getLifecycleProjectRequired(order) &&
-    !hasPendingTransportReplacement(order)
+      getLifecycleProjectConfirmed(order) >=
+        getLifecycleProjectRequired(order) &&
+      !hasPendingTransportReplacement(order)
     : totalRequiredVehicles > 0 &&
-    approvedQuotationVehicleCount >= totalRequiredVehicles;
+      approvedQuotationVehicleCount >= totalRequiredVehicles;
   const displayCurrentStage = (() => {
     const shift = isProjectMovement(order) ? 1 : 0;
-    if (isProjectMovement(order)) return lifecycle?.[currentLifecycleIndex]?.title || "Enquiry Details";
+    if (isProjectMovement(order))
+      return lifecycle?.[currentLifecycleIndex]?.title || "Enquiry Details";
     if (currentLifecycleIndex >= 7 + shift) return "Trip Complete";
     if (currentLifecycleIndex >= 6 + shift) return "Invoice & Payment";
     if (currentLifecycleIndex >= 5 + shift) return "Tracking";
@@ -4301,15 +4742,16 @@ const Lifecyclemodal = ({
                 <React.Fragment key={step.key}>
                   {index > 0 && (
                     <span
-                      className={`kam-top-step-line ${lifecycle.slice(0, index).every(
-                        (previousStep) =>
-                          String(previousStep?.status || "")
-                            .trim()
-                            .toLowerCase() === "completed",
-                      )
+                      className={`kam-top-step-line ${
+                        lifecycle.slice(0, index).every(
+                          (previousStep) =>
+                            String(previousStep?.status || "")
+                              .trim()
+                              .toLowerCase() === "completed",
+                        )
                           ? "completed"
                           : ""
-                        }`}
+                      }`}
                       aria-hidden="true"
                     />
                   )}
@@ -4342,7 +4784,7 @@ const Lifecyclemodal = ({
                           .trim()
                           .toLowerCase() === "tracking" ||
                         currentLifecycleIndex >=
-                        (isProjectMovement(order) ? 6 : 5);
+                          (isProjectMovement(order) ? 6 : 5);
                       const canOpenOptionalOrOrderPlaced =
                         orderApproved &&
                         (index === 2 ||
@@ -4401,7 +4843,10 @@ const Lifecyclemodal = ({
         {/* =================================================
             CONTENT
         ================================================= */}
-        <div className="kam-workflow-content" hidden={!canViewLifecycleStep(lifecycle[activeStepIndex]?.key)}>
+        <div
+          className="kam-workflow-content"
+          hidden={!canViewLifecycleStep(lifecycle[activeStepIndex]?.key)}
+        >
           {editOpen && editError && (
             <p className="kam-inline-edit-error" role="alert">
               {editError}
@@ -4458,7 +4903,17 @@ const Lifecyclemodal = ({
                     }
                   />
                 ) : (
-                  <div className="kam-client-trip-grid">
+                  <div
+                    className="kam-client-trip-grid"
+                    style={
+                      isCraneOrder
+                        ? {
+                            display: "grid",
+                            gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
+                          }
+                        : undefined
+                    }
+                  >
                     <ReadOnlyField
                       label="Customer"
                       editing={editOpen}
@@ -4527,8 +4982,8 @@ const Lifecyclemodal = ({
                         }
                         suffix={
                           order.totalVehicles !== "" &&
-                            order.totalVehicles !== null &&
-                            order.totalVehicles !== undefined
+                          order.totalVehicles !== null &&
+                          order.totalVehicles !== undefined
                             ? " NOS"
                             : ""
                         }
@@ -4595,8 +5050,8 @@ const Lifecyclemodal = ({
                         value={order.distance}
                         suffix={
                           order.distance !== "" &&
-                            order.distance !== null &&
-                            order.distance !== undefined
+                          order.distance !== null &&
+                          order.distance !== undefined
                             ? " KM"
                             : ""
                         }
@@ -4612,7 +5067,7 @@ const Lifecyclemodal = ({
                       }
                       value={formatDate(order.enquiryDate)}
                     />
-                    {!isProjectOrder && (
+                    {!isProjectOrder && !isCraneOrder && (
                       <ReadOnlyField
                         label="Placement Date"
                         editing={editOpen}
@@ -4670,7 +5125,11 @@ const Lifecyclemodal = ({
                       <strong>Remarks</strong>
                       <p>
                         {editOpen ? (
-                          <textarea disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
+                          <textarea
+                            disabled={
+                              !canKeyAccount("lifecycle.edit") ||
+                              !canKeyAccount("orders.edit")
+                            }
                             className="kam-original-edit-textarea"
                             value={editForm.remark ?? ""}
                             onChange={(e) =>
@@ -4769,23 +5228,25 @@ const Lifecyclemodal = ({
                   count={requirements.length}
                   action={
                     editOpen && !editRequirementsLocked ? (
-                      <KeyAccountPermission permission="orders.edit"><button
-                        type="button"
-                        onClick={addEnquiryVehicle}
-                        style={{
-                          border: "1px solid #b9dedb",
-                          borderRadius: 7,
-                          background: "#eefaf8",
-                          color: "#087e77",
-                          padding: "7px 11px",
-                          fontSize: 11,
-                          fontWeight: 750,
-                          whiteSpace: "nowrap",
-                          cursor: "pointer",
-                        }}
-                      >
-                        + Add Vehicle
-                      </button></KeyAccountPermission>
+                      <KeyAccountPermission permission="orders.edit">
+                        <button
+                          type="button"
+                          onClick={addEnquiryVehicle}
+                          style={{
+                            border: "1px solid #b9dedb",
+                            borderRadius: 7,
+                            background: "#eefaf8",
+                            color: "#087e77",
+                            padding: "7px 11px",
+                            fontSize: 11,
+                            fontWeight: 750,
+                            whiteSpace: "nowrap",
+                            cursor: "pointer",
+                          }}
+                        >
+                          + Add Vehicle
+                        </button>
+                      </KeyAccountPermission>
                     ) : null
                   }
                 />
@@ -4824,10 +5285,14 @@ const Lifecyclemodal = ({
                                 ].map(([key, placeholder]) => (
                                   <td key={key}>
                                     <div className="kam-line-create-input-wrap">
-                                      <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
+                                      <input
+                                        disabled={
+                                          !canKeyAccount("lifecycle.edit") ||
+                                          !canKeyAccount("orders.edit")
+                                        }
                                         value={
                                           editForm.vehicleRequirements?.[
-                                          index
+                                            index
                                           ]?.[key] ?? ""
                                         }
                                         placeholder={placeholder}
@@ -4854,7 +5319,11 @@ const Lifecyclemodal = ({
                                   </td>
                                 ))}
                                 <td>
-                                  <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
+                                  <input
+                                    disabled={
+                                      !canKeyAccount("lifecycle.edit") ||
+                                      !canKeyAccount("orders.edit")
+                                    }
                                     className="kam-line-create-date"
                                     type="date"
                                     value={
@@ -4878,7 +5347,12 @@ const Lifecyclemodal = ({
                                       (key, i) => (
                                         <React.Fragment key={key}>
                                           {i > 0 && <span>×</span>}
-                                          <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
+                                          <input
+                                            disabled={
+                                              !canKeyAccount(
+                                                "lifecycle.edit",
+                                              ) || !canKeyAccount("orders.edit")
+                                            }
                                             type="number"
                                             min="0"
                                             placeholder={key[0].toUpperCase()}
@@ -4906,14 +5380,18 @@ const Lifecyclemodal = ({
                                   </div>
                                 </td>
                                 <td className="kam-line-create-remove">
-                                  <KeyAccountPermission permission="orders.edit"><button
-                                    type="button"
-                                    aria-label={`Remove vehicle ${index + 1}`}
-                                    disabled={requirements.length <= 1}
-                                    onClick={() => removeEnquiryVehicle(index)}
-                                  >
-                                    ×
-                                  </button></KeyAccountPermission>
+                                  <KeyAccountPermission permission="orders.edit">
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove vehicle ${index + 1}`}
+                                      disabled={requirements.length <= 1}
+                                      onClick={() =>
+                                        removeEnquiryVehicle(index)
+                                      }
+                                    >
+                                      ×
+                                    </button>
+                                  </KeyAccountPermission>
                                 </td>
                               </tr>
                             ))}
@@ -4959,25 +5437,27 @@ const Lifecyclemodal = ({
                                   {editOpen &&
                                     !editRequirementsLocked &&
                                     requirements.length > 1 && (
-                                      <KeyAccountPermission permission="orders.edit"><button
-                                        type="button"
-                                        onClick={() =>
-                                          removeEnquiryVehicle(index)
-                                        }
-                                        style={{
-                                          display: "block",
-                                          marginTop: 6,
-                                          padding: 0,
-                                          border: 0,
-                                          background: "transparent",
-                                          color: "#b42332",
-                                          fontSize: 10,
-                                          fontWeight: 700,
-                                          cursor: "pointer",
-                                        }}
-                                      >
-                                        Remove
-                                      </button></KeyAccountPermission>
+                                      <KeyAccountPermission permission="orders.edit">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            removeEnquiryVehicle(index)
+                                          }
+                                          style={{
+                                            display: "block",
+                                            marginTop: 6,
+                                            padding: 0,
+                                            border: 0,
+                                            background: "transparent",
+                                            color: "#b42332",
+                                            fontSize: 10,
+                                            fontWeight: 700,
+                                            cursor: "pointer",
+                                          }}
+                                        >
+                                          Remove
+                                        </button>
+                                      </KeyAccountPermission>
                                     )}
                                 </td>
                                 <td>
@@ -4999,8 +5479,8 @@ const Lifecyclemodal = ({
                                     index,
                                     "materialType",
                                     requirement.materialType ||
-                                    order.materialType ||
-                                    "—",
+                                      order.materialType ||
+                                      "—",
                                   )}
                                 </td>
                                 <td>
@@ -5022,13 +5502,17 @@ const Lifecyclemodal = ({
                                     index,
                                     "destination",
                                     requirement.destination ||
-                                    order.destination ||
-                                    "—",
+                                      order.destination ||
+                                      "—",
                                   )}
                                 </td>
                                 <td>
                                   {editOpen && !editRequirementsLocked ? (
-                                    <input disabled={(!canKeyAccount("lifecycle.edit")) || !canKeyAccount("orders.edit")}
+                                    <input
+                                      disabled={
+                                        !canKeyAccount("lifecycle.edit") ||
+                                        !canKeyAccount("orders.edit")
+                                      }
                                       type="date"
                                       className="kam-original-edit-input kam-original-vehicle-input"
                                       style={{
@@ -5054,7 +5538,7 @@ const Lifecyclemodal = ({
                                   ) : (
                                     formatDate(
                                       requirement.placementDate ||
-                                      order.placementDate,
+                                        order.placementDate,
                                     )
                                   )}
                                 </td>
@@ -5119,8 +5603,8 @@ const Lifecyclemodal = ({
                               >
                                 {order.enquiryApproval?.status === "Sent"
                                   ? formatAmount(
-                                    order.enquiryApproval.totalAmount,
-                                  )
+                                      order.enquiryApproval.totalAmount,
+                                    )
                                   : "Pending Amount"}
                               </td>
                             </tr>
@@ -5162,25 +5646,27 @@ const Lifecyclemodal = ({
                                 {editOpen &&
                                   !editRequirementsLocked &&
                                   requirements.length > 1 && (
-                                    <KeyAccountPermission permission="orders.edit"><button
-                                      type="button"
-                                      onClick={() =>
-                                        removeEnquiryVehicle(index)
-                                      }
-                                      style={{
-                                        display: "block",
-                                        marginTop: 6,
-                                        padding: 0,
-                                        border: 0,
-                                        background: "transparent",
-                                        color: "#b42332",
-                                        fontSize: 10,
-                                        fontWeight: 700,
-                                        cursor: "pointer",
-                                      }}
-                                    >
-                                      Remove
-                                    </button></KeyAccountPermission>
+                                    <KeyAccountPermission permission="orders.edit">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          removeEnquiryVehicle(index)
+                                        }
+                                        style={{
+                                          display: "block",
+                                          marginTop: 6,
+                                          padding: 0,
+                                          border: 0,
+                                          background: "transparent",
+                                          color: "#b42332",
+                                          fontSize: 10,
+                                          fontWeight: 700,
+                                          cursor: "pointer",
+                                        }}
+                                      >
+                                        Remove
+                                      </button>
+                                    </KeyAccountPermission>
                                   )}
                               </td>
                               <td>
@@ -5224,8 +5710,8 @@ const Lifecyclemodal = ({
                                   <td>
                                     {Number(
                                       requirement.quantity ??
-                                      requirement.nos ??
-                                      1,
+                                        requirement.nos ??
+                                        1,
                                     )}{" "}
                                     NOS
                                   </td>
@@ -5296,16 +5782,16 @@ const Lifecyclemodal = ({
                               <strong>
                                 {isProjectOrder
                                   ? requirements.reduce(
-                                    (sum, item) =>
-                                      sum +
-                                      Math.max(
-                                        0,
-                                        Number(
-                                          item.quantity ?? item.nos ?? 1,
-                                        ) || 0,
-                                      ),
-                                    0,
-                                  )
+                                      (sum, item) =>
+                                        sum +
+                                        Math.max(
+                                          0,
+                                          Number(
+                                            item.quantity ?? item.nos ?? 1,
+                                          ) || 0,
+                                        ),
+                                      0,
+                                    )
                                   : requirements.length}{" "}
                                 NOS
                               </strong>
@@ -5315,8 +5801,8 @@ const Lifecyclemodal = ({
                               <td>
                                 {order.enquiryApproval?.status === "Sent"
                                   ? formatAmount(
-                                    order.enquiryApproval.totalAmount,
-                                  )
+                                      order.enquiryApproval.totalAmount,
+                                    )
                                   : "Pending Amount"}
                               </td>
                             )}
@@ -5386,23 +5872,23 @@ const Lifecyclemodal = ({
                       onChange={
                         editOpen
                           ? (event) =>
-                            changeEditNested(
-                              "orderFinalization",
-                              event.target.name,
-                              event.target.value,
-                            )
+                              changeEditNested(
+                                "orderFinalization",
+                                event.target.name,
+                                event.target.value,
+                              )
                           : handleFinalizationChange
                       }
                       placeholder={
                         !lineAmountsReady
                           ? "Pending Management vehicle amounts"
                           : isCraneOrder &&
-                            getCraneApprovalQuotedRate(workingOrder) === null
+                              getCraneApprovalQuotedRate(workingOrder) === null
                             ? "Pending Approval Management quoted amount"
                             : isIntercartingOrder &&
-                              getIntercartingApprovalQuotedRate(
-                                workingOrder,
-                              ) === null
+                                getIntercartingApprovalQuotedRate(
+                                  workingOrder,
+                                ) === null
                               ? "Pending Approval Management vehicle amounts"
                               : "Enter quoted rate"
                       }
@@ -5412,15 +5898,17 @@ const Lifecyclemodal = ({
                           ? "Automatically fetched from Approval Management enquiry amounts"
                           : ""
                       }
-                      disabled={((
+                      disabled={
                         !lineAmountsReady ||
                         (isCraneOrder &&
                           getCraneApprovalQuotedRate(workingOrder) === null) ||
                         (isIntercartingOrder &&
                           getIntercartingApprovalQuotedRate(workingOrder) ===
-                          null) ||
-                        (!editOpen && finalizationLocked)
-                      ) || !canKeyAccount("orders.confirmRate")) || !canKeyAccount("orders.confirmRate")}
+                            null) ||
+                        (!editOpen && finalizationLocked) ||
+                        !canKeyAccount("orders.confirmRate") ||
+                        !canKeyAccount("orders.confirmRate")
+                      }
                     />
                   </div>
                   {/* FINAL RATE */}
@@ -5441,11 +5929,11 @@ const Lifecyclemodal = ({
                       onChange={
                         editOpen
                           ? (event) =>
-                            changeEditNested(
-                              "orderFinalization",
-                              event.target.name,
-                              event.target.value,
-                            )
+                              changeEditNested(
+                                "orderFinalization",
+                                event.target.name,
+                                event.target.value,
+                              )
                           : handleFinalizationChange
                       }
                       placeholder={
@@ -5454,9 +5942,12 @@ const Lifecyclemodal = ({
                           : "Enter final rate"
                       }
                       readOnly={isPerVehicleAmountOrder}
-                      disabled={((
-                        !lineAmountsReady || (!editOpen && finalizationLocked)
-                      ) || !canKeyAccount("orders.confirmRate")) || !canKeyAccount("orders.confirmRate")}
+                      disabled={
+                        !lineAmountsReady ||
+                        (!editOpen && finalizationLocked) ||
+                        !canKeyAccount("orders.confirmRate") ||
+                        !canKeyAccount("orders.confirmRate")
+                      }
                     />
                   </div>
                   {isPerVehicleAmountOrder && (
@@ -5477,38 +5968,38 @@ const Lifecyclemodal = ({
                             <tr>
                               {(isProjectOrder
                                 ? [
-                                  "#",
-                                  "Vehicle Type",
-                                  "Configuration Model",
-                                  "Classification",
-                                  "Material Type",
-                                  "NOS",
-                                  "Weight",
-                                  "Dimensions (L × H × W)",
-                                  "Customer Final Amount (₹)",
-                                ]
-                                : isIntercartingOrder
-                                  ? [
                                     "#",
                                     "Vehicle Type",
-                                    "Configuration",
+                                    "Configuration Model",
                                     "Classification",
+                                    "Material Type",
+                                    "NOS",
                                     "Weight",
                                     "Dimensions (L × H × W)",
                                     "Customer Final Amount (₹)",
                                   ]
+                                : isIntercartingOrder
+                                  ? [
+                                      "#",
+                                      "Vehicle Type",
+                                      "Configuration",
+                                      "Classification",
+                                      "Weight",
+                                      "Dimensions (L × H × W)",
+                                      "Customer Final Amount (₹)",
+                                    ]
                                   : [
-                                    "#",
-                                    "Vehicle Type",
-                                    "Configuration",
-                                    "Material",
-                                    "Weight",
-                                    "Origin",
-                                    "Destination",
-                                    "Placement",
-                                    "L × H × W",
-                                    "Customer Final Amount (₹)",
-                                  ]
+                                      "#",
+                                      "Vehicle Type",
+                                      "Configuration",
+                                      "Material",
+                                      "Weight",
+                                      "Origin",
+                                      "Destination",
+                                      "Placement",
+                                      "L × H × W",
+                                      "Customer Final Amount (₹)",
+                                    ]
                               ).map((heading) => (
                                 <th key={heading}>{heading}</th>
                               ))}
@@ -5630,16 +6121,19 @@ const Lifecyclemodal = ({
                       onChange={
                         editOpen
                           ? (event) =>
-                            changeEditNested(
-                              "orderFinalization",
-                              event.target.name,
-                              event.target.value,
-                            )
+                              changeEditNested(
+                                "orderFinalization",
+                                event.target.name,
+                                event.target.value,
+                              )
                           : handleFinalizationChange
                       }
                       placeholder="Enter commercial terms and payment SLAs"
                       rows={3}
-                      disabled={(editOpen ? false : finalizationLocked) || !canKeyAccount("orders.edit")}
+                      disabled={
+                        (editOpen ? false : finalizationLocked) ||
+                        !canKeyAccount("orders.edit")
+                      }
                     />
                   </div>
                   {/* DELIVERY COMMITMENTS */}
@@ -5657,16 +6151,19 @@ const Lifecyclemodal = ({
                       onChange={
                         editOpen
                           ? (event) =>
-                            changeEditNested(
-                              "orderFinalization",
-                              event.target.name,
-                              event.target.value,
-                            )
+                              changeEditNested(
+                                "orderFinalization",
+                                event.target.name,
+                                event.target.value,
+                              )
                           : handleFinalizationChange
                       }
                       placeholder="Enter delivery commitments and transit SLAs"
                       rows={3}
-                      disabled={(editOpen ? false : finalizationLocked) || !canKeyAccount("orders.edit")}
+                      disabled={
+                        (editOpen ? false : finalizationLocked) ||
+                        !canKeyAccount("orders.edit")
+                      }
                     />
                   </div>
                   {/* CLIENT CONFIRMATION */}
@@ -5689,16 +6186,20 @@ const Lifecyclemodal = ({
                       onChange={
                         editOpen
                           ? (event) =>
-                            changeEditNested(
-                              "orderFinalization",
-                              event.target.name,
-                              event.target.value,
-                            )
+                              changeEditNested(
+                                "orderFinalization",
+                                event.target.name,
+                                event.target.value,
+                              )
                           : handleFinalizationChange
                       }
                       placeholder="Enter client confirmation notes"
                       rows={3}
-                      disabled={((editOpen ? false : finalizationLocked) || !canKeyAccount("orders.discussion")) || !canKeyAccount("orders.discussion")}
+                      disabled={
+                        (editOpen ? false : finalizationLocked) ||
+                        !canKeyAccount("orders.discussion") ||
+                        !canKeyAccount("orders.discussion")
+                      }
                     />
                   </div>
                   {/* APPROVAL REMARKS — READ ONLY, AFTER CLIENT CONFIRMATION */}
@@ -5820,21 +6321,21 @@ const Lifecyclemodal = ({
                             );
                             const currentTransporter =
                               latestReplacement &&
-                                (latestReplacementStatus === "approved" ||
-                                  latestReplacementStatus === "completed" ||
-                                  latestReplacementStatus === "replaced")
+                              (latestReplacementStatus === "approved" ||
+                                latestReplacementStatus === "completed" ||
+                                latestReplacementStatus === "replaced")
                                 ? getReplacementNewTransporter(
-                                  latestReplacement,
-                                )
+                                    latestReplacement,
+                                  )
                                 : quotation?.transporter ||
-                                confirmation?.transporter ||
-                                confirmation?.transportProvider ||
-                                "—";
+                                  confirmation?.transporter ||
+                                  confirmation?.transportProvider ||
+                                  "—";
                             const currentAmount =
                               latestReplacement &&
-                                (latestReplacementStatus === "approved" ||
-                                  latestReplacementStatus === "completed" ||
-                                  latestReplacementStatus === "replaced")
+                              (latestReplacementStatus === "approved" ||
+                                latestReplacementStatus === "completed" ||
+                                latestReplacementStatus === "replaced")
                                 ? (getReplacementNewAmount(latestReplacement) ??
                                   quotation?.amount)
                                 : (quotation?.amount ??
@@ -5897,13 +6398,13 @@ const Lifecyclemodal = ({
                                         const previousNewTransporter =
                                           previousItem
                                             ? getReplacementNewTransporter(
-                                              previousItem,
-                                            )
+                                                previousItem,
+                                              )
                                             : currentTransporter;
                                         const previousNewAmount = previousItem
                                           ? getReplacementNewAmount(
-                                            previousItem,
-                                          )
+                                              previousItem,
+                                            )
                                           : currentAmount;
                                         const oldTransporter =
                                           getReplacementOldTransporter(
@@ -5921,16 +6422,16 @@ const Lifecyclemodal = ({
                                           getReplacementNewAmount(item);
                                         const historyLabel =
                                           historyStatus === "approved" ||
-                                            historyStatus === "completed" ||
-                                            historyStatus === "replaced"
+                                          historyStatus === "completed" ||
+                                          historyStatus === "replaced"
                                             ? "Replaced"
                                             : historyStatus === "rejected"
                                               ? "Rejected"
                                               : "Pending";
                                         const historyClass =
                                           historyStatus === "approved" ||
-                                            historyStatus === "completed" ||
-                                            historyStatus === "replaced"
+                                          historyStatus === "completed" ||
+                                          historyStatus === "replaced"
                                             ? "replaced"
                                             : historyStatus === "rejected"
                                               ? "rejected"
@@ -5954,8 +6455,8 @@ const Lifecyclemodal = ({
                                               </span>
                                               {historyIndex <
                                                 history.length - 1 && (
-                                                  <span className="kam-replacement-timeline-line" />
-                                                )}
+                                                <span className="kam-replacement-timeline-line" />
+                                              )}
                                             </div>
                                             <div className="kam-replacement-timeline-content">
                                               <div className="kam-replacement-timeline-route">
@@ -5992,10 +6493,10 @@ const Lifecyclemodal = ({
                                                 <time>
                                                   {formatDateTime(
                                                     item?.approvedAt ||
-                                                    item?.replacedAt ||
-                                                    item?.requestedAt ||
-                                                    item?.updatedAt ||
-                                                    item?.createdAt,
+                                                      item?.replacedAt ||
+                                                      item?.requestedAt ||
+                                                      item?.updatedAt ||
+                                                      item?.createdAt,
                                                   )}
                                                 </time>
                                               </div>
@@ -6128,28 +6629,29 @@ const Lifecyclemodal = ({
                     </div>
                     {(quotationPendingVehicleCount > 0 ||
                       hasPendingTransportReplacement(order)) && (
-                        <div
-                          style={{
-                            marginTop: "12px",
-                            padding: "10px 12px",
-                            border: "1px solid #f0c56a",
-                            borderLeft: "4px solid #e5a62f",
-                            borderRadius: "8px",
-                            background: "#fff8e8",
-                            color: "#8a5a00",
-                            fontSize: "10px",
-                            fontWeight: 700,
-                            lineHeight: 1.5,
-                          }}
-                        >
-                          {hasPendingTransportReplacement(order)
-                            ? "⚠ Transport replacement approval pending"
-                            : `⚠ ${quotationPendingVehicleCount} vehicle${quotationPendingVehicleCount === 1 ? "" : "s"
+                      <div
+                        style={{
+                          marginTop: "12px",
+                          padding: "10px 12px",
+                          border: "1px solid #f0c56a",
+                          borderLeft: "4px solid #e5a62f",
+                          borderRadius: "8px",
+                          background: "#fff8e8",
+                          color: "#8a5a00",
+                          fontSize: "10px",
+                          fontWeight: 700,
+                          lineHeight: 1.5,
+                        }}
+                      >
+                        {hasPendingTransportReplacement(order)
+                          ? "⚠ Transport replacement approval pending"
+                          : `⚠ ${quotationPendingVehicleCount} vehicle${
+                              quotationPendingVehicleCount === 1 ? "" : "s"
                             } pending`}
-                          quotation/finalization. Order Placed and Tracking can
-                          still continue.
-                        </div>
-                      )}
+                        quotation/finalization. Order Placed and Tracking can
+                        still continue.
+                      </div>
+                    )}
                   </section>
                 </div>
               )}
@@ -6159,7 +6661,17 @@ const Lifecyclemodal = ({
               PO DOCUMENT
               DATA ENTRY FIELDS
           ================================================= */}
-          {activeStepIndex === 2 && <FinanceTable mode="po" order={workingOrder} locked={completedCurrentOrder} onSaved={updated => { setLocalOrder(updated); onOrderUpdated?.(updated); }} />}
+          {activeStepIndex === 2 && (
+            <FinanceTable
+              mode="po"
+              order={workingOrder}
+              locked={completedCurrentOrder}
+              onSaved={(updated) => {
+                setLocalOrder(updated);
+                onOrderUpdated?.(updated);
+              }}
+            />
+          )}
           {isProjectMovement(order) && activeStepIndex === 3 && (
             <div className="kam-step-page kam-step-page-project-allocation">
               <section className="kam-client-vehicle-section kam-project-allocation-page">
@@ -6206,7 +6718,7 @@ const Lifecyclemodal = ({
                           const remaining = Math.max(
                             0,
                             (Number(requirement.quantity) || 0) -
-                            alreadyRequested,
+                              alreadyRequested,
                           );
                           const row =
                             projectAllocationRows[requirementId] || {};
@@ -6219,7 +6731,9 @@ const Lifecyclemodal = ({
                                 }
                               >
                                 <td className="kam-project-material-cell">
-                                  <strong>{requirement.materialType || "—"}</strong>
+                                  <strong>
+                                    {requirement.materialType || "—"}
+                                  </strong>
                                 </td>
                                 <td className="kam-project-vehicle-cell">
                                   <strong>
@@ -6252,16 +6766,20 @@ const Lifecyclemodal = ({
                                     step="1"
                                     placeholder="Enter qty"
                                     value={quantityValue}
-                                    disabled={(
-                                      remaining < 1 || projectAllocationSaving
-                                    ) || !canKeyAccount("orders.edit")}
+                                    disabled={
+                                      remaining < 1 ||
+                                      projectAllocationSaving ||
+                                      !canKeyAccount("orders.edit")
+                                    }
                                     onChange={(event) =>
                                       setProjectAllocationRows((previous) => ({
                                         ...previous,
                                         [requirementId]: {
                                           ...(previous[requirementId] || {}),
                                           requestedQuantity: event.target.value,
-                                          ...(Number(event.target.value) > 0 ? {} : { setQty: "" }),
+                                          ...(Number(event.target.value) > 0
+                                            ? {}
+                                            : { setQty: "" }),
                                           vehicles: safeArray(
                                             previous[requirementId]?.vehicles,
                                           ).slice(
@@ -6282,7 +6800,11 @@ const Lifecyclemodal = ({
                                   />
                                 </td>
                                 <td>
-                                  <strong>{Number(requirement.setQty) > 0 ? `${requirement.setQty} Sets` : "Individual"}</strong>
+                                  <strong>
+                                    {Number(requirement.setQty) > 0
+                                      ? `${requirement.setQty} Sets`
+                                      : "Individual"}
+                                  </strong>
                                 </td>
                                 <td>
                                   {(() => {
@@ -6304,37 +6826,50 @@ const Lifecyclemodal = ({
                                     ).length;
                                     return (
                                       <div className="kam-placement-action">
-                                        <KeyAccountPermission permission="orders.edit"><button
-                                          type="button"
-                                          disabled={
-                                            !count || projectAllocationSaving
-                                          }
-                                          onClick={() =>
-                                            setPlacementPopup({
-                                              requirementId,
-                                              vehicleType:
-                                                requirement.vehicleType ||
+                                        <KeyAccountPermission permission="orders.edit">
+                                          <button
+                                            type="button"
+                                            disabled={
+                                              !count || projectAllocationSaving
+                                            }
+                                            onClick={() =>
+                                              setPlacementPopup({
                                                 requirementId,
-                                              configuration:
-                                                requirement.configuration,
-                                              materialType:
-                                                requirement.materialType,
-                                              setQty: Number(requirement.setQty || 0),
-                                              bulk: { origin: "", destination: "", placementDate: "", setNumber: "", totalKm: "" },
-                                              selected: Array.from({ length: count }, (_, i) => i),
-                                              vehicles: Array.from(
-                                                { length: count },
-                                                (_, i) => ({
-                                                  ...row.vehicles?.[i],
-                                                }),
-                                              ),
-                                            })
-                                          }
-                                        >
-                                          {count > 0 && completed === count
-                                            ? "Edit Details"
-                                            : "Add Details"}
-                                        </button></KeyAccountPermission>
+                                                vehicleType:
+                                                  requirement.vehicleType ||
+                                                  requirementId,
+                                                configuration:
+                                                  requirement.configuration,
+                                                materialType:
+                                                  requirement.materialType,
+                                                setQty: Number(
+                                                  requirement.setQty || 0,
+                                                ),
+                                                bulk: {
+                                                  origin: "",
+                                                  destination: "",
+                                                  placementDate: "",
+                                                  setNumber: "",
+                                                  totalKm: "",
+                                                },
+                                                selected: Array.from(
+                                                  { length: count },
+                                                  (_, i) => i,
+                                                ),
+                                                vehicles: Array.from(
+                                                  { length: count },
+                                                  (_, i) => ({
+                                                    ...row.vehicles?.[i],
+                                                  }),
+                                                ),
+                                              })
+                                            }
+                                          >
+                                            {count > 0 && completed === count
+                                              ? "Edit Details"
+                                              : "Add Details"}
+                                          </button>
+                                        </KeyAccountPermission>
                                         {count > 0 && (
                                           <small
                                             className={
@@ -6371,26 +6906,31 @@ const Lifecyclemodal = ({
                 <div className="kam-project-allocation-submitbar">
                   <span>
                     Only rows with Request Qty above 0 will be submitted. All
-                    selected rows are sent in one action. Set numbers are taken from the original order.
+                    selected rows are sent in one action. Set numbers are taken
+                    from the original order.
                   </span>
-                  <KeyAccountPermission permission="orders.edit"><button
-                    type="button"
-                    onClick={submitProjectVehicleAllocationRequest}
-                    disabled={
-                      projectAllocationSaving ||
-                      !safeArray(order?.vehicleRequirements).some(
-                        (item) =>
-                          Number(
-                            (projectAllocationRows[item.requirementId] || {})
-                              .requestedQuantity ?? 0,
-                          ) > 0,
-                      )
-                    }
-                  >
-                    {projectAllocationSaving
-                      ? <ICButtonBusy label="Saving changes..." />
-                      : "Submit All Vehicle Requests"}
-                  </button></KeyAccountPermission>
+                  <KeyAccountPermission permission="orders.edit">
+                    <button
+                      type="button"
+                      onClick={submitProjectVehicleAllocationRequest}
+                      disabled={
+                        projectAllocationSaving ||
+                        !safeArray(order?.vehicleRequirements).some(
+                          (item) =>
+                            Number(
+                              (projectAllocationRows[item.requirementId] || {})
+                                .requestedQuantity ?? 0,
+                            ) > 0,
+                        )
+                      }
+                    >
+                      {projectAllocationSaving ? (
+                        <ICButtonBusy label="Saving changes..." />
+                      ) : (
+                        "Submit All Vehicle Requests"
+                      )}
+                    </button>
+                  </KeyAccountPermission>
                 </div>
                 {projectAllocationError && (
                   <div className="kam-form-error">{projectAllocationError}</div>
@@ -6450,46 +6990,168 @@ const Lifecyclemodal = ({
                             </div>
                             <div>
                               <small>Order Sets</small>
-                              <strong className="kam-placement-set-count">{Number(placementPopup.setQty) > 0 ? `${placementPopup.setQty} ${Number(placementPopup.setQty) === 1 ? "Set" : "Sets"}` : "Individual"}</strong>
+                              <strong className="kam-placement-set-count">
+                                {Number(placementPopup.setQty) > 0
+                                  ? `${placementPopup.setQty} ${Number(placementPopup.setQty) === 1 ? "Set" : "Sets"}`
+                                  : "Individual"}
+                              </strong>
                             </div>
                           </div>
                           <section className="kam-placement-bulk">
-
-                            <p>Enter common details once and apply to selected vehicles.</p>
+                            <p>
+                              Enter common details once and apply to selected
+                              vehicles.
+                            </p>
                             <div className="kam-placement-bulk-grid">
                               {Number(placementPopup.setQty) > 0 && (
-                                <label>Set
-                                  <select value={placementPopup.bulk.setNumber || ""}
-                                    onChange={event => { const setNumber = event.target.value; setPlacementPopup(previous => ({ ...previous, bulk: { ...previous.bulk, setNumber } })); }}>
+                                <label>
+                                  Set
+                                  <select
+                                    value={placementPopup.bulk.setNumber || ""}
+                                    onChange={(event) => {
+                                      const setNumber = event.target.value;
+                                      setPlacementPopup((previous) => ({
+                                        ...previous,
+                                        bulk: { ...previous.bulk, setNumber },
+                                      }));
+                                    }}
+                                  >
                                     <option value="">Keep existing set</option>
-                                    {Array.from({ length: Number(placementPopup.setQty) }, (_, i) => <option key={i + 1} value={i + 1}>Set {String(i + 1).padStart(2, "0")}</option>)}
+                                    {Array.from(
+                                      { length: Number(placementPopup.setQty) },
+                                      (_, i) => (
+                                        <option key={i + 1} value={i + 1}>
+                                          Set {String(i + 1).padStart(2, "0")}
+                                        </option>
+                                      ),
+                                    )}
                                   </select>
                                 </label>
                               )}
-                              {[["origin", "Origin"], ["destination", "Destination"], ["placementDate", "Placement Date"], ["totalKm", "Total KM"]].map(([field, label]) => (
+                              {[
+                                ["origin", "Origin"],
+                                ["destination", "Destination"],
+                                ["placementDate", "Placement Date"],
+                                ["totalKm", "Total KM"],
+                              ].map(([field, label]) => (
                                 <label key={field}>
                                   {label}
-                                  <input type={field === "placementDate" ? "date" : field === "totalKm" ? "number" : "text"}
-                                    min={field === "totalKm" ? 0 : undefined} step={field === "totalKm" ? "any" : undefined}
-                                    placeholder={field === "placementDate" ? undefined : `Enter ${label.toLowerCase()}`}
+                                  <input
+                                    type={
+                                      field === "placementDate"
+                                        ? "date"
+                                        : field === "totalKm"
+                                          ? "number"
+                                          : "text"
+                                    }
+                                    min={field === "totalKm" ? 0 : undefined}
+                                    step={
+                                      field === "totalKm" ? "any" : undefined
+                                    }
+                                    placeholder={
+                                      field === "placementDate"
+                                        ? undefined
+                                        : `Enter ${label.toLowerCase()}`
+                                    }
                                     value={placementPopup.bulk[field]}
                                     onChange={(event) => {
                                       const value = event.target.value;
-                                      setPlacementPopup(previous => ({ ...previous, bulk: { ...previous.bulk, [field]: value } }));
-                                    }} />
+                                      setPlacementPopup((previous) => ({
+                                        ...previous,
+                                        bulk: {
+                                          ...previous.bulk,
+                                          [field]: value,
+                                        },
+                                      }));
+                                    }}
+                                  />
                                 </label>
                               ))}
                             </div>
                             <div className="kam-placement-bulk-actions">
-                              <label><input type="checkbox"
-                                checked={placementPopup.selected.length === placementPopup.vehicles.length}
-                                onChange={event => {
-                                  const checked = event.target.checked;
-                                  setPlacementPopup(previous => ({ ...previous, selected: checked ? previous.vehicles.map((_, i) => i) : [] }));
-                                }} /> Select All Vehicles</label>
-                              <button type="button" disabled={!placementPopup.selected.length || !(placementPopup.bulk.setNumber || (placementPopup.bulk.totalKm !== "" && Number.isFinite(Number(placementPopup.bulk.totalKm)) && Number(placementPopup.bulk.totalKm) >= 0) || (placementPopup.bulk.origin.trim() && placementPopup.bulk.destination.trim() && placementPopup.bulk.placementDate))}
-                                onClick={() => setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((vehicle, i) => previous.selected.includes(i) ? { ...vehicle, ...(previous.bulk.origin.trim() && previous.bulk.destination.trim() && previous.bulk.placementDate ? { origin: previous.bulk.origin.trim(), destination: previous.bulk.destination.trim(), placementDate: previous.bulk.placementDate } : {}), ...(previous.bulk.setNumber ? { setNumber: Number(previous.bulk.setNumber) } : {}), ...(previous.bulk.totalKm !== "" && Number.isFinite(Number(previous.bulk.totalKm)) && Number(previous.bulk.totalKm) >= 0 ? { totalKm: previous.bulk.totalKm } : {}) } : vehicle) }))}>
-                                Apply to Selected ({placementPopup.selected.length})
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    placementPopup.selected.length ===
+                                    placementPopup.vehicles.length
+                                  }
+                                  onChange={(event) => {
+                                    const checked = event.target.checked;
+                                    setPlacementPopup((previous) => ({
+                                      ...previous,
+                                      selected: checked
+                                        ? previous.vehicles.map((_, i) => i)
+                                        : [],
+                                    }));
+                                  }}
+                                />{" "}
+                                Select All Vehicles
+                              </label>
+                              <button
+                                type="button"
+                                disabled={
+                                  !placementPopup.selected.length ||
+                                  !(
+                                    placementPopup.bulk.setNumber ||
+                                    (placementPopup.bulk.totalKm !== "" &&
+                                      Number.isFinite(
+                                        Number(placementPopup.bulk.totalKm),
+                                      ) &&
+                                      Number(placementPopup.bulk.totalKm) >=
+                                        0) ||
+                                    (placementPopup.bulk.origin.trim() &&
+                                      placementPopup.bulk.destination.trim() &&
+                                      placementPopup.bulk.placementDate)
+                                  )
+                                }
+                                onClick={() =>
+                                  setPlacementPopup((previous) => ({
+                                    ...previous,
+                                    vehicles: previous.vehicles.map(
+                                      (vehicle, i) =>
+                                        previous.selected.includes(i)
+                                          ? {
+                                              ...vehicle,
+                                              ...(previous.bulk.origin.trim() &&
+                                              previous.bulk.destination.trim() &&
+                                              previous.bulk.placementDate
+                                                ? {
+                                                    origin:
+                                                      previous.bulk.origin.trim(),
+                                                    destination:
+                                                      previous.bulk.destination.trim(),
+                                                    placementDate:
+                                                      previous.bulk
+                                                        .placementDate,
+                                                  }
+                                                : {}),
+                                              ...(previous.bulk.setNumber
+                                                ? {
+                                                    setNumber: Number(
+                                                      previous.bulk.setNumber,
+                                                    ),
+                                                  }
+                                                : {}),
+                                              ...(previous.bulk.totalKm !==
+                                                "" &&
+                                              Number.isFinite(
+                                                Number(previous.bulk.totalKm),
+                                              ) &&
+                                              Number(previous.bulk.totalKm) >= 0
+                                                ? {
+                                                    totalKm:
+                                                      previous.bulk.totalKm,
+                                                  }
+                                                : {}),
+                                            }
+                                          : vehicle,
+                                    ),
+                                  }))
+                                }
+                              >
+                                Apply to Selected (
+                                {placementPopup.selected.length})
                               </button>
                             </div>
                           </section>
@@ -6514,16 +7176,74 @@ const Lifecyclemodal = ({
                                 {placementPopup.vehicles.map(
                                   (vehicle, index) => (
                                     <tr key={index}>
-                                      <td><label className="kam-placement-select-row">
-                                        <input type="checkbox" aria-label={`Select vehicle ${index + 1}`}
-                                          checked={placementPopup.selected.includes(index)}
-                                          onChange={event => {
-                                            const checked = event.target.checked;
-                                            setPlacementPopup(previous => ({ ...previous, selected: checked ? [...previous.selected, index] : previous.selected.filter(i => i !== index) }));
-                                          }} />
-                                        Vehicle {index + 1}
-                                      </label></td>
-                                      <td><select aria-label={`Set for vehicle ${index + 1}`} value={vehicle.setNumber || ""} onChange={event => { const setNumber = Number(event.target.value) || null; setPlacementPopup(previous => ({ ...previous, vehicles: previous.vehicles.map((item, i) => i === index ? { ...item, setNumber } : item) })); }}><option value="">{Number(placementPopup.setQty) ? "Select set" : "Individual"}</option>{Array.from({ length: Math.max(0, Number(placementPopup.setQty) || 0) }, (_, i) => <option key={i + 1} value={i + 1}>Set {String(i + 1).padStart(2, "0")}</option>)}</select></td>
+                                      <td>
+                                        <label className="kam-placement-select-row">
+                                          <input
+                                            type="checkbox"
+                                            aria-label={`Select vehicle ${index + 1}`}
+                                            checked={placementPopup.selected.includes(
+                                              index,
+                                            )}
+                                            onChange={(event) => {
+                                              const checked =
+                                                event.target.checked;
+                                              setPlacementPopup((previous) => ({
+                                                ...previous,
+                                                selected: checked
+                                                  ? [
+                                                      ...previous.selected,
+                                                      index,
+                                                    ]
+                                                  : previous.selected.filter(
+                                                      (i) => i !== index,
+                                                    ),
+                                              }));
+                                            }}
+                                          />
+                                          Vehicle {index + 1}
+                                        </label>
+                                      </td>
+                                      <td>
+                                        <select
+                                          aria-label={`Set for vehicle ${index + 1}`}
+                                          value={vehicle.setNumber || ""}
+                                          onChange={(event) => {
+                                            const setNumber =
+                                              Number(event.target.value) ||
+                                              null;
+                                            setPlacementPopup((previous) => ({
+                                              ...previous,
+                                              vehicles: previous.vehicles.map(
+                                                (item, i) =>
+                                                  i === index
+                                                    ? { ...item, setNumber }
+                                                    : item,
+                                              ),
+                                            }));
+                                          }}
+                                        >
+                                          <option value="">
+                                            {Number(placementPopup.setQty)
+                                              ? "Select set"
+                                              : "Individual"}
+                                          </option>
+                                          {Array.from(
+                                            {
+                                              length: Math.max(
+                                                0,
+                                                Number(placementPopup.setQty) ||
+                                                  0,
+                                              ),
+                                            },
+                                            (_, i) => (
+                                              <option key={i + 1} value={i + 1}>
+                                                Set{" "}
+                                                {String(i + 1).padStart(2, "0")}
+                                              </option>
+                                            ),
+                                          )}
+                                        </select>
+                                      </td>
                                       <td>
                                         {placementPopup.materialType || "—"}
                                       </td>
@@ -6542,7 +7262,9 @@ const Lifecyclemodal = ({
                                             type={
                                               field === "placementDate"
                                                 ? "date"
-                                                : field === "totalKm" ? "number" : "text"
+                                                : field === "totalKm"
+                                                  ? "number"
+                                                  : "text"
                                             }
                                             placeholder={
                                               field === "origin"
@@ -6551,8 +7273,16 @@ const Lifecyclemodal = ({
                                                   ? "Enter destination"
                                                   : undefined
                                             }
-                                            min={field === "totalKm" ? 0 : undefined}
-                                            step={field === "totalKm" ? "any" : undefined}
+                                            min={
+                                              field === "totalKm"
+                                                ? 0
+                                                : undefined
+                                            }
+                                            step={
+                                              field === "totalKm"
+                                                ? "any"
+                                                : undefined
+                                            }
                                             value={vehicle[field] ?? ""}
                                             onChange={(event) => {
                                               const value = event.target.value;
@@ -6581,7 +7311,12 @@ const Lifecyclemodal = ({
                                 (v) =>
                                   v.origin?.trim() &&
                                   v.destination?.trim() &&
-                                  v.placementDate && (Number(placementPopup.setQty) <= 0 || (Number.isInteger(v.setNumber) && v.setNumber >= 1 && v.setNumber <= Number(placementPopup.setQty))),
+                                  v.placementDate &&
+                                  (Number(placementPopup.setQty) <= 0 ||
+                                    (Number.isInteger(v.setNumber) &&
+                                      v.setNumber >= 1 &&
+                                      v.setNumber <=
+                                        Number(placementPopup.setQty))),
                               ).length
                             }{" "}
                             of {placementPopup.vehicles.length} vehicle details
@@ -6599,29 +7334,40 @@ const Lifecyclemodal = ({
                             >
                               Cancel
                             </button>
-                            <KeyAccountPermission permission="orders.edit"><button
-                              type="button"
-                              disabled={placementPopup.vehicles.some(
-                                (v) =>
-                                  !v.origin?.trim() ||
-                                  !v.destination?.trim() ||
-                                  !v.placementDate || (v.totalKm != null && v.totalKm !== "" && (!Number.isFinite(Number(v.totalKm)) || Number(v.totalKm) < 0)) || (Number(placementPopup.setQty) > 0 && (!Number.isInteger(v.setNumber) || v.setNumber < 1 || v.setNumber > Number(placementPopup.setQty))),
-                              )}
-                              onClick={() => {
-                                const { requirementId, vehicles } =
-                                  placementPopup;
-                                setProjectAllocationRows((previous) => ({
-                                  ...previous,
-                                  [requirementId]: {
-                                    ...previous[requirementId],
-                                    vehicles,
-                                  },
-                                }));
-                                setPlacementPopup(null);
-                              }}
-                            >
-                              Save Details
-                            </button></KeyAccountPermission>
+                            <KeyAccountPermission permission="orders.edit">
+                              <button
+                                type="button"
+                                disabled={placementPopup.vehicles.some(
+                                  (v) =>
+                                    !v.origin?.trim() ||
+                                    !v.destination?.trim() ||
+                                    !v.placementDate ||
+                                    (v.totalKm != null &&
+                                      v.totalKm !== "" &&
+                                      (!Number.isFinite(Number(v.totalKm)) ||
+                                        Number(v.totalKm) < 0)) ||
+                                    (Number(placementPopup.setQty) > 0 &&
+                                      (!Number.isInteger(v.setNumber) ||
+                                        v.setNumber < 1 ||
+                                        v.setNumber >
+                                          Number(placementPopup.setQty))),
+                                )}
+                                onClick={() => {
+                                  const { requirementId, vehicles } =
+                                    placementPopup;
+                                  setProjectAllocationRows((previous) => ({
+                                    ...previous,
+                                    [requirementId]: {
+                                      ...previous[requirementId],
+                                      vehicles,
+                                    },
+                                  }));
+                                  setPlacementPopup(null);
+                                }}
+                              >
+                                Save Details
+                              </button>
+                            </KeyAccountPermission>
                           </div>
                         </footer>
                       </div>
@@ -6649,34 +7395,34 @@ const Lifecyclemodal = ({
                       )
                     ]?.status,
                   ) === "pending") && (
-                    <div className="kam-optional-commercial-warning">
-                      <strong>⚠ Optional items pending</strong>
-                      <span>
-                        {!isPoDocumentComplete(order) && "PO Document"}
-                        {!isPoDocumentComplete(order) &&
-                          getStatusClass(
-                            lifecycle?.[
-                              lifecycle.findIndex(
-                                (step) => step.key === "vendor-finalization",
-                              )
-                            ]?.status,
-                          ) === "pending" &&
-                          " • "}
-                        {getStatusClass(
+                  <div className="kam-optional-commercial-warning">
+                    <strong>⚠ Optional items pending</strong>
+                    <span>
+                      {!isPoDocumentComplete(order) && "PO Document"}
+                      {!isPoDocumentComplete(order) &&
+                        getStatusClass(
                           lifecycle?.[
                             lifecycle.findIndex(
                               (step) => step.key === "vendor-finalization",
                             )
                           ]?.status,
-                        ) === "pending" && "Vendor Finalization"}
-                      </span>
-                      <small>
-                        {isIntercartingMovement(order)
-                          ? "You can place this Intercarting order. These items can be completed later."
-                          : "You can place the order and start tracking. These items can be completed later."}
-                      </small>
-                    </div>
-                  )}
+                        ) === "pending" &&
+                        " • "}
+                      {getStatusClass(
+                        lifecycle?.[
+                          lifecycle.findIndex(
+                            (step) => step.key === "vendor-finalization",
+                          )
+                        ]?.status,
+                      ) === "pending" && "Vendor Finalization"}
+                    </span>
+                    <small>
+                      {isIntercartingMovement(order)
+                        ? "You can place this Intercarting order. These items can be completed later."
+                        : "You can place the order and start tracking. These items can be completed later."}
+                    </small>
+                  </div>
+                )}
                 <div className="kam-place-order-heading">
                   <div>
                     <span className="kam-place-order-kicker">
@@ -6753,7 +7499,10 @@ const Lifecyclemodal = ({
                     </p>
                   </div>
                   <span className="kam-place-order-transport-count">
-                    {isProjectMovement(order) ? getLifecycleProjectConfirmed(order) : approvedConfirmations.length} Confirmed
+                    {isProjectMovement(order)
+                      ? getLifecycleProjectConfirmed(order)
+                      : approvedConfirmations.length}{" "}
+                    Confirmed
                   </span>
                 </div>
                 {isProjectMovement(order) ? (
@@ -6805,8 +7554,8 @@ const Lifecyclemodal = ({
                                 <strong>
                                   {formatNumber(
                                     quotation?.quantity ??
-                                    quotation?.vehicleQuantity ??
-                                    1,
+                                      quotation?.vehicleQuantity ??
+                                      1,
                                   )}
                                 </strong>
                               </td>
@@ -6935,296 +7684,327 @@ const Lifecyclemodal = ({
                     </table>
                   </div>
                 </section>
-                {isProjectMovement(order) ? <ProjectTrackingBatches order={order} approvedRows={approvedTrackingRows} allocations={validTrackingAllocations} /> : <>
-                  {/* ALLOCATED VEHICLES */}
-                  <section className="kam-client-vehicle-section">
-                    <SectionHeading
-                      title="Allocated Vehicles"
-                      description="Actual vehicles allocated and managed by the Tracking team."
-                      count={totalAllocatedVehicles}
-                    />
-                    {validTrackingAllocations.length > 0 ? (
-                      <div className="kam-client-vehicle-table-wrap">
-                        <table className="kam-client-vehicle-table">
-                          <thead>
-                            <tr>
-                              <th>#</th>
-                              <th>Vehicle Number</th>
-                              <th>Requirement</th>
-                              <th>Transporter</th>
-                              <th>Driver</th>
-                              <th>Current Location</th>
-                              <th>Day</th>
-                              <th>Status</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {validTrackingAllocations.map((allocation, index) => {
-                              const requirement = getRequirement(
-                                order,
-                                allocation.requirementId,
-                              );
-                              const confirmation =
-                                safeArray(order.vehicleConfirmations).find(
-                                  (item) =>
-                                    item.confirmationId ===
-                                    allocation.confirmationId,
-                                ) ||
-                                getApprovedConfirmation(
-                                  order,
-                                  allocation.requirementId,
-                                );
-                              const quotation = getQuotation(
-                                order,
-                                allocation.quotationId ||
-                                confirmation?.quotationId,
-                              );
-                              const latest = getLatestTracking(allocation);
-                              const unloadingCompleted =
-                                String(allocation?.unloading?.status || "")
-                                  .trim()
-                                  .toLowerCase() === "completed";
-                              const vehicleStatus = unloadingCompleted
-                                ? "Reached"
-                                : latest?.status ||
-                                allocation?.latestTracking?.status ||
-                                allocation?.status ||
-                                "Idle";
-                              return (
-                                <tr key={allocation.allocationId || index}>
-                                  <td>
-                                    <span className="kam-client-row-no">
-                                      {index + 1}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <div className="kam-simple-vehicle-number">
-                                      <strong>
-                                        {allocation.vehicleNumber || "—"}
-                                      </strong>
-                                      {safeArray(allocation.replacementHistory)
-                                        .length > 0 &&
-                                        (() => {
-                                          const history = safeArray(
+                {isProjectMovement(order) ? (
+                  <ProjectTrackingBatches
+                    order={order}
+                    approvedRows={approvedTrackingRows}
+                    allocations={validTrackingAllocations}
+                  />
+                ) : (
+                  <>
+                    {/* ALLOCATED VEHICLES */}
+                    <section className="kam-client-vehicle-section">
+                      <SectionHeading
+                        title="Allocated Vehicles"
+                        description="Actual vehicles allocated and managed by the Tracking team."
+                        count={totalAllocatedVehicles}
+                      />
+                      {validTrackingAllocations.length > 0 ? (
+                        <div className="kam-client-vehicle-table-wrap">
+                          <table className="kam-client-vehicle-table">
+                            <thead>
+                              <tr>
+                                <th>#</th>
+                                <th>Vehicle Number</th>
+                                <th>Requirement</th>
+                                <th>Transporter</th>
+                                <th>Driver</th>
+                                <th>Current Location</th>
+                                <th>Day</th>
+                                <th>Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {validTrackingAllocations.map(
+                                (allocation, index) => {
+                                  const requirement = getRequirement(
+                                    order,
+                                    allocation.requirementId,
+                                  );
+                                  const confirmation =
+                                    safeArray(order.vehicleConfirmations).find(
+                                      (item) =>
+                                        item.confirmationId ===
+                                        allocation.confirmationId,
+                                    ) ||
+                                    getApprovedConfirmation(
+                                      order,
+                                      allocation.requirementId,
+                                    );
+                                  const quotation = getQuotation(
+                                    order,
+                                    allocation.quotationId ||
+                                      confirmation?.quotationId,
+                                  );
+                                  const latest = getLatestTracking(allocation);
+                                  const unloadingCompleted =
+                                    String(allocation?.unloading?.status || "")
+                                      .trim()
+                                      .toLowerCase() === "completed";
+                                  const vehicleStatus = unloadingCompleted
+                                    ? "Reached"
+                                    : latest?.status ||
+                                      allocation?.latestTracking?.status ||
+                                      allocation?.status ||
+                                      "Idle";
+                                  return (
+                                    <tr key={allocation.allocationId || index}>
+                                      <td>
+                                        <span className="kam-client-row-no">
+                                          {index + 1}
+                                        </span>
+                                      </td>
+                                      <td>
+                                        <div className="kam-simple-vehicle-number">
+                                          <strong>
+                                            {allocation.vehicleNumber || "—"}
+                                          </strong>
+                                          {safeArray(
                                             allocation.replacementHistory,
-                                          );
-                                          const vehicleChain = [
-                                            history[0]?.oldVehicleNumber,
-                                            ...history.map(
-                                              (item) => item?.newVehicleNumber,
-                                            ),
-                                          ].filter(Boolean);
-                                          const uniqueVehicleChain =
-                                            vehicleChain.filter(
-                                              (vehicleNumber, index, array) =>
-                                                index === 0 ||
-                                                vehicleNumber !==
-                                                array[index - 1],
-                                            );
-                                          return (
-                                            <div
-                                              className="kam-simple-replacement-chain"
-                                              title={uniqueVehicleChain.join(
-                                                " → ",
-                                              )}
-                                            >
-                                              {uniqueVehicleChain.map(
-                                                (vehicleNumber, index) => (
-                                                  <React.Fragment
-                                                    key={`${allocation.allocationId || allocation._id}-replacement-${vehicleNumber}-${index}`}
-                                                  >
-                                                    <span
-                                                      className={
-                                                        index ===
-                                                          uniqueVehicleChain.length -
-                                                          1
-                                                          ? "current"
-                                                          : "previous"
-                                                      }
-                                                    >
-                                                      {vehicleNumber}
-                                                    </span>
-                                                    {index <
-                                                      uniqueVehicleChain.length -
-                                                      1 && <b>→</b>}
-                                                  </React.Fragment>
+                                          ).length > 0 &&
+                                            (() => {
+                                              const history = safeArray(
+                                                allocation.replacementHistory,
+                                              );
+                                              const vehicleChain = [
+                                                history[0]?.oldVehicleNumber,
+                                                ...history.map(
+                                                  (item) =>
+                                                    item?.newVehicleNumber,
                                                 ),
-                                              )}
-                                            </div>
-                                          );
-                                        })()}
-                                    </div>
-                                  </td>
-                                  <td>
-                                    {requirement?.vehicleType ||
-                                      allocation.requirementId ||
-                                      "—"}
-                                  </td>
-                                  <td>
-                                    {quotation?.transporter ||
-                                      confirmation?.selectedTransport ||
-                                      confirmation?.transporter ||
-                                      "—"}
-                                  </td>
-                                  <td>
-                                    <strong>
-                                      {allocation?.driver?.name ||
-                                        allocation?.driverName ||
-                                        "—"}
-                                    </strong>
-                                    {(allocation?.driver?.contactNumber ||
-                                      allocation?.driverNumber) && (
+                                              ].filter(Boolean);
+                                              const uniqueVehicleChain =
+                                                vehicleChain.filter(
+                                                  (
+                                                    vehicleNumber,
+                                                    index,
+                                                    array,
+                                                  ) =>
+                                                    index === 0 ||
+                                                    vehicleNumber !==
+                                                      array[index - 1],
+                                                );
+                                              return (
+                                                <div
+                                                  className="kam-simple-replacement-chain"
+                                                  title={uniqueVehicleChain.join(
+                                                    " → ",
+                                                  )}
+                                                >
+                                                  {uniqueVehicleChain.map(
+                                                    (vehicleNumber, index) => (
+                                                      <React.Fragment
+                                                        key={`${allocation.allocationId || allocation._id}-replacement-${vehicleNumber}-${index}`}
+                                                      >
+                                                        <span
+                                                          className={
+                                                            index ===
+                                                            uniqueVehicleChain.length -
+                                                              1
+                                                              ? "current"
+                                                              : "previous"
+                                                          }
+                                                        >
+                                                          {vehicleNumber}
+                                                        </span>
+                                                        {index <
+                                                          uniqueVehicleChain.length -
+                                                            1 && <b>→</b>}
+                                                      </React.Fragment>
+                                                    ),
+                                                  )}
+                                                </div>
+                                              );
+                                            })()}
+                                        </div>
+                                      </td>
+                                      <td>
+                                        {requirement?.vehicleType ||
+                                          allocation.requirementId ||
+                                          "—"}
+                                      </td>
+                                      <td>
+                                        {quotation?.transporter ||
+                                          confirmation?.selectedTransport ||
+                                          confirmation?.transporter ||
+                                          "—"}
+                                      </td>
+                                      <td>
+                                        <strong>
+                                          {allocation?.driver?.name ||
+                                            allocation?.driverName ||
+                                            "—"}
+                                        </strong>
+                                        {(allocation?.driver?.contactNumber ||
+                                          allocation?.driverNumber) && (
+                                          <small style={{ display: "block" }}>
+                                            {allocation?.driver
+                                              ?.contactNumber ||
+                                              allocation?.driverNumber}
+                                          </small>
+                                        )}
+                                      </td>
+                                      <td>
+                                        {latest?.currentLocation ||
+                                          allocation?.todayLocation ||
+                                          "—"}
+                                      </td>
+                                      <td>{latest?.day || "—"}</td>
+                                      <td>
+                                        <span
+                                          className={`approval-status ${getStatusClass(
+                                            vehicleStatus,
+                                          )}`}
+                                        >
+                                          {vehicleStatus}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  );
+                                },
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <div className="kam-lifecycle-empty">
+                          No vehicles have been allocated by the Tracking team
+                          yet.
+                        </div>
+                      )}
+                    </section>
+                    {/* ALLOCATION PENDING VEHICLES */}
+                    <section className="kam-client-vehicle-section">
+                      <SectionHeading
+                        title="Allocation Pending Vehicles"
+                        description="Vehicle quantity still waiting for actual vehicle allocation by the Tracking team."
+                        count={pendingVehicleCount}
+                      />
+                      {pendingVehicleCount > 0 ? (
+                        <div className="kam-client-vehicle-table-wrap">
+                          <table className="kam-client-vehicle-table">
+                            <thead>
+                              <tr>
+                                <th>#</th>
+                                <th>Requirement ID</th>
+                                <th>Vehicle Requirement</th>
+                                <th>Required</th>
+                                <th>Allocated</th>
+                                <th>Pending</th>
+                                <th>Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {approvedTrackingRows
+                                .map((approvedItem) => {
+                                  const requirement = getRequirement(
+                                    order,
+                                    approvedItem.requirementId,
+                                  );
+                                  const requiredQty =
+                                    approvedItem.approvedQuantity;
+                                  const allocatedQty = Math.min(
+                                    getAllocatedQuantityForRequirement(
+                                      approvedItem.requirementId,
+                                    ),
+                                    requiredQty,
+                                  );
+                                  const pendingQty = Math.max(
+                                    requiredQty - allocatedQty,
+                                    0,
+                                  );
+                                  return {
+                                    requirement,
+                                    requiredQty,
+                                    allocatedQty,
+                                    pendingQty,
+                                  };
+                                })
+                                .filter((item) => item.pendingQty > 0)
+                                .map((item, index) => (
+                                  <tr
+                                    key={
+                                      item.requirement?.requirementId || index
+                                    }
+                                  >
+                                    <td>
+                                      <span className="kam-client-row-no">
+                                        {index + 1}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <strong>
+                                        {item.requirement?.requirementId || "—"}
+                                      </strong>
+                                    </td>
+                                    <td>
+                                      <strong>
+                                        {item.requirement?.vehicleType || "—"}
+                                      </strong>
+                                      {item.requirement?.configuration && (
                                         <small style={{ display: "block" }}>
-                                          {allocation?.driver?.contactNumber ||
-                                            allocation?.driverNumber}
+                                          {item.requirement.configuration}
                                         </small>
                                       )}
-                                  </td>
-                                  <td>
-                                    {latest?.currentLocation ||
-                                      allocation?.todayLocation ||
-                                      "—"}
-                                  </td>
-                                  <td>{latest?.day || "—"}</td>
-                                  <td>
-                                    <span
-                                      className={`approval-status ${getStatusClass(
-                                        vehicleStatus,
-                                      )}`}
-                                    >
-                                      {vehicleStatus}
-                                    </span>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <div className="kam-lifecycle-empty">
-                        No vehicles have been allocated by the Tracking team yet.
-                      </div>
-                    )}
-                  </section>
-                  {/* ALLOCATION PENDING VEHICLES */}
-                  <section className="kam-client-vehicle-section">
-                    <SectionHeading
-                      title="Allocation Pending Vehicles"
-                      description="Vehicle quantity still waiting for actual vehicle allocation by the Tracking team."
-                      count={pendingVehicleCount}
-                    />
-                    {pendingVehicleCount > 0 ? (
-                      <div className="kam-client-vehicle-table-wrap">
-                        <table className="kam-client-vehicle-table">
-                          <thead>
-                            <tr>
-                              <th>#</th>
-                              <th>Requirement ID</th>
-                              <th>Vehicle Requirement</th>
-                              <th>Required</th>
-                              <th>Allocated</th>
-                              <th>Pending</th>
-                              <th>Status</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {approvedTrackingRows
-                              .map((approvedItem) => {
-                                const requirement = getRequirement(
-                                  order,
-                                  approvedItem.requirementId,
-                                );
-                                const requiredQty = approvedItem.approvedQuantity;
-                                const allocatedQty = Math.min(
-                                  getAllocatedQuantityForRequirement(
-                                    approvedItem.requirementId,
-                                  ),
-                                  requiredQty,
-                                );
-                                const pendingQty = Math.max(
-                                  requiredQty - allocatedQty,
-                                  0,
-                                );
-                                return {
-                                  requirement,
-                                  requiredQty,
-                                  allocatedQty,
-                                  pendingQty,
-                                };
-                              })
-                              .filter((item) => item.pendingQty > 0)
-                              .map((item, index) => (
-                                <tr
-                                  key={item.requirement?.requirementId || index}
-                                >
-                                  <td>
-                                    <span className="kam-client-row-no">
-                                      {index + 1}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <strong>
-                                      {item.requirement?.requirementId || "—"}
-                                    </strong>
-                                  </td>
-                                  <td>
-                                    <strong>
-                                      {item.requirement?.vehicleType || "—"}
-                                    </strong>
-                                    {item.requirement?.configuration && (
-                                      <small style={{ display: "block" }}>
-                                        {item.requirement.configuration}
-                                      </small>
-                                    )}
-                                  </td>
-                                  <td>
-                                    <strong>{item.requiredQty}</strong>
-                                  </td>
-                                  <td>
-                                    <strong style={{ color: "#08776f" }}>
-                                      {item.allocatedQty}
-                                    </strong>
-                                  </td>
-                                  <td>
-                                    <strong style={{ color: "#b77900" }}>
-                                      {item.pendingQty}
-                                    </strong>
-                                  </td>
-                                  <td>
-                                    <span
-                                      style={{
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        gap: "6px",
-                                        padding: "6px 10px",
-                                        border: "1px solid #f0c56a",
-                                        borderRadius: "999px",
-                                        background: "#fff7e2",
-                                        color: "#9a6200",
-                                        fontSize: "10px",
-                                        fontWeight: 900,
-                                      }}
-                                    >
-                                      ⚠ Allocation Pending
-                                    </span>
-                                  </td>
-                                </tr>
-                              ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <div className="kam-lifecycle-empty">
-                        ✓ All required vehicles have been allocated.
-                      </div>
-                    )}
-                  </section>
-                </>}
+                                    </td>
+                                    <td>
+                                      <strong>{item.requiredQty}</strong>
+                                    </td>
+                                    <td>
+                                      <strong style={{ color: "#08776f" }}>
+                                        {item.allocatedQty}
+                                      </strong>
+                                    </td>
+                                    <td>
+                                      <strong style={{ color: "#b77900" }}>
+                                        {item.pendingQty}
+                                      </strong>
+                                    </td>
+                                    <td>
+                                      <span
+                                        style={{
+                                          display: "inline-flex",
+                                          alignItems: "center",
+                                          gap: "6px",
+                                          padding: "6px 10px",
+                                          border: "1px solid #f0c56a",
+                                          borderRadius: "999px",
+                                          background: "#fff7e2",
+                                          color: "#9a6200",
+                                          fontSize: "10px",
+                                          fontWeight: 900,
+                                        }}
+                                      >
+                                        ⚠ Allocation Pending
+                                      </span>
+                                    </td>
+                                  </tr>
+                                ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <div className="kam-lifecycle-empty">
+                          ✓ All required vehicles have been allocated.
+                        </div>
+                      )}
+                    </section>
+                  </>
+                )}
               </div>
             )}
           {/* INVOICE & PAYMENT */}
-          {activeStepIndex === (isProjectMovement(order) ? 7 : 6) && <FinanceTable mode="invoice" order={workingOrder} locked={completedCurrentOrder} onSaved={updated => { setLocalOrder(updated); onOrderUpdated?.(updated); }} />}
+          {activeStepIndex === (isProjectMovement(order) ? 7 : 6) && (
+            <FinanceTable
+              mode="invoice"
+              order={workingOrder}
+              locked={completedCurrentOrder}
+              onSaved={(updated) => {
+                setLocalOrder(updated);
+                onOrderUpdated?.(updated);
+              }}
+            />
+          )}
           {/* =================================================
               TRIP COMPLETE - COMPACT OVERALL SUMMARY
               READ ONLY
@@ -7232,7 +8012,7 @@ const Lifecyclemodal = ({
           {activeStepIndex === (isProjectMovement(order) ? 8 : 7) &&
             String(
               lifecycle.find((step) => step.key === "trip-complete")?.status ||
-              "",
+                "",
             )
               .trim()
               .toLowerCase() === "completed" && (
@@ -7262,20 +8042,26 @@ const Lifecyclemodal = ({
                           value={`${order.origin || "—"} → ${order.destination || "—"}`}
                         />
                       )}
-                    {String(order.placementDate || "").trim() && (
-                      <ReadOnlyField
-                        label="Placement Date"
-                        value={formatDate(order.placementDate)}
-                      />
-                    )}
+                    {!isCraneOrder &&
+                      String(order.placementDate || "").trim() && (
+                        <ReadOnlyField
+                          label="Placement Date"
+                          value={formatDate(order.placementDate)}
+                        />
+                      )}
                     <ReadOnlyField
-                      label="Total Vehicles"
+                      label={isCraneOrder ? "Weight in Tons" : "Total Vehicles"}
                       value={
-                        Number(order?.totalVehicles) > 0
-                          ? `${order.totalVehicles} NOS`
-                          : totalRequiredVehicles > 0
-                            ? `${totalRequiredVehicles} NOS`
+                        isCraneOrder
+                          ? craneRequestWeight != null &&
+                            craneRequestWeight !== ""
+                            ? `${craneRequestWeight} TON`
                             : "—"
+                          : Number(order?.totalVehicles) > 0
+                            ? `${order.totalVehicles} NOS`
+                            : totalRequiredVehicles > 0
+                              ? `${totalRequiredVehicles} NOS`
+                              : "—"
                       }
                     />
                   </div>
@@ -7358,7 +8144,7 @@ const Lifecyclemodal = ({
                             const quotation = getQuotation(
                               order,
                               allocation.quotationId ||
-                              confirmation?.quotationId,
+                                confirmation?.quotationId,
                             );
                             const latest = getLatestTracking(allocation);
                             return (
@@ -7395,8 +8181,8 @@ const Lifecyclemodal = ({
                                   <span
                                     className={`approval-status ${getStatusClass(
                                       allocation?.unloading?.status ||
-                                      latest?.status ||
-                                      "Pending",
+                                        latest?.status ||
+                                        "Pending",
                                     )}`}
                                   >
                                     {allocation?.unloading?.status ||
@@ -7433,13 +8219,14 @@ const Lifecyclemodal = ({
                     />
                     <ReadOnlyField
                       label="Completed Vehicles"
-                      value={`${allocations.filter(
-                        (item) =>
-                          String(item?.unloading?.status || "")
-                            .trim()
-                            .toLowerCase() === "completed",
-                      ).length
-                        } / ${allocations.length}`}
+                      value={`${
+                        allocations.filter(
+                          (item) =>
+                            String(item?.unloading?.status || "")
+                              .trim()
+                              .toLowerCase() === "completed",
+                        ).length
+                      } / ${allocations.length}`}
                     />
                   </div>
                 </section>
@@ -7583,14 +8370,20 @@ const Lifecyclemodal = ({
                 >
                   Cancel
                 </button>
-                <KeyAccountPermission permission="lifecycle.edit"><button
-                  type="button"
-                  className="kam-request-approval-btn"
-                  disabled={editSaving || poSaving}
-                  onClick={() => saveAllLifecycleEdits()}
-                >
-                  {editSaving || poSaving ? <ICButtonBusy label="Saving changes..." /> : "Save Changes"}
-                </button></KeyAccountPermission>
+                <KeyAccountPermission permission="lifecycle.edit">
+                  <button
+                    type="button"
+                    className="kam-request-approval-btn"
+                    disabled={editSaving || poSaving}
+                    onClick={() => saveAllLifecycleEdits()}
+                  >
+                    {editSaving || poSaving ? (
+                      <ICButtonBusy label="Saving changes..." />
+                    ) : (
+                      "Save Changes"
+                    )}
+                  </button>
+                </KeyAccountPermission>
               </>
             )}
             {!completedDisplayedOrder && !editOpen && (
@@ -7599,10 +8392,11 @@ const Lifecyclemodal = ({
                 {activeStepIndex === 0 && (
                   <button
                     type="button"
-                    className={`kam-request-approval-btn ${currentLifecycleIndex > 0
+                    className={`kam-request-approval-btn ${
+                      currentLifecycleIndex > 0
                         ? "kam-approval-approved-btn"
                         : ""
-                      }`}
+                    }`}
                     disabled={currentLifecycleIndex > 0}
                     onClick={() => {
                       if (currentLifecycleIndex === 0) {
@@ -7630,7 +8424,25 @@ const Lifecyclemodal = ({
                 {/* ORDER FINALIZATION */}
                 {activeStepIndex === 1 && (
                   <>
-                    {!finalizationLocked && <KeyAccountPermission permission={["orders.edit", "orders.discussion"]} any><button type="button" className="kam-request-approval-btn" disabled={finalizationSaving} onClick={() => saveOrderFinalization(false)}>{finalizationSaving ? <ICButtonBusy label="Saving changes..." /> : "Save Changes"}</button></KeyAccountPermission>}
+                    {!finalizationLocked && (
+                      <KeyAccountPermission
+                        permission={["orders.edit", "orders.discussion"]}
+                        any
+                      >
+                        <button
+                          type="button"
+                          className="kam-request-approval-btn"
+                          disabled={finalizationSaving}
+                          onClick={() => saveOrderFinalization(false)}
+                        >
+                          {finalizationSaving ? (
+                            <ICButtonBusy label="Saving changes..." />
+                          ) : (
+                            "Save Changes"
+                          )}
+                        </button>
+                      </KeyAccountPermission>
+                    )}
                     {order?.orderApproval?.status === "Approved" ? (
                       <button
                         type="button"
@@ -7652,36 +8464,38 @@ const Lifecyclemodal = ({
                         <span>Waiting for Approval</span>
                       </button>
                     ) : (
-                      <KeyAccountPermission permission="orders.confirmRate"><button
-                        type="button"
-                        className="kam-request-approval-btn"
-                        disabled={finalizationSaving}
-                        onClick={() => saveOrderFinalization(true)}
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            d="M22 2 11 13"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="m22 2-7 20-4-9-9-4 20-7Z"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                        <span>
-                          {orderApprovalRejected
-                            ? "Request Approval Again"
-                            : "Request for Approval"}
-                        </span>
-                      </button></KeyAccountPermission>
+                      <KeyAccountPermission permission="orders.confirmRate">
+                        <button
+                          type="button"
+                          className="kam-request-approval-btn"
+                          disabled={finalizationSaving}
+                          onClick={() => saveOrderFinalization(true)}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                              d="M22 2 11 13"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="m22 2-7 20-4-9-9-4 20-7Z"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                          <span>
+                            {orderApprovalRejected
+                              ? "Request Approval Again"
+                              : "Request for Approval"}
+                          </span>
+                        </button>
+                      </KeyAccountPermission>
                     )}
                   </>
                 )}
@@ -7724,12 +8538,12 @@ const Lifecyclemodal = ({
                 {activeStepIndex === (isProjectMovement(order) ? 5 : 4) &&
                   (currentLifecycleIndex >=
                     (isProjectMovement(order) ? 6 : 5) ||
-                    String(order?.stage || "")
-                      .trim()
-                      .toLowerCase() === "tracking" ||
-                    String(order?.orderPlaced?.status || "")
-                      .trim()
-                      .toLowerCase() === "completed" ? (
+                  String(order?.stage || "")
+                    .trim()
+                    .toLowerCase() === "tracking" ||
+                  String(order?.orderPlaced?.status || "")
+                    .trim()
+                    .toLowerCase() === "completed" ? (
                     <button
                       type="button"
                       className="kam-request-approval-btn kam-place-order-btn kam-approval-approved-btn"
@@ -7739,25 +8553,27 @@ const Lifecyclemodal = ({
                       <span>Order Placed</span>
                     </button>
                   ) : (
-                    <KeyAccountPermission permission="orders.edit"><button
-                      type="button"
-                      className="kam-request-approval-btn kam-place-order-btn"
-                      disabled={
-                        placeOrderSaving ||
-                        hasPendingTransportReplacement(order)
-                      }
-                      onClick={placeOrder}
-                    >
-                      <span aria-hidden="true">✓</span>
-                      <span>
-                        {placeOrderSaving
-                          ? "Placing Order..."
-                          : hasPendingTransportReplacement(order)
-                            ? "Replacement Pending"
-                            : "Place Order"}
-                      </span>
-                      {!placeOrderSaving && <span aria-hidden="true">→</span>}
-                    </button></KeyAccountPermission>
+                    <KeyAccountPermission permission="orders.edit">
+                      <button
+                        type="button"
+                        className="kam-request-approval-btn kam-place-order-btn"
+                        disabled={
+                          placeOrderSaving ||
+                          hasPendingTransportReplacement(order)
+                        }
+                        onClick={placeOrder}
+                      >
+                        <span aria-hidden="true">✓</span>
+                        <span>
+                          {placeOrderSaving
+                            ? "Placing Order..."
+                            : hasPendingTransportReplacement(order)
+                              ? "Replacement Pending"
+                              : "Place Order"}
+                        </span>
+                        {!placeOrderSaving && <span aria-hidden="true">→</span>}
+                      </button>
+                    </KeyAccountPermission>
                   ))}
                 <button
                   type="button"
@@ -7857,7 +8673,18 @@ const Lifecyclemodal = ({
     </div>
   );
 };
-export default function LifecycleEntry() { const identity = useContext(EmployeeAccessContext); return <LifecyclePage key={identity ? identity.id + JSON.stringify(identity.effectivePermissions) : "admin"} />; }
+export default function LifecycleEntry() {
+  const identity = useContext(EmployeeAccessContext);
+  return (
+    <LifecyclePage
+      key={
+        identity
+          ? identity.id + JSON.stringify(identity.effectivePermissions)
+          : "admin"
+      }
+    />
+  );
+}
 
 function LifecyclePage() {
   const { orderId } = useParams();
@@ -7903,21 +8730,61 @@ function LifecyclePage() {
     return (
       <section className="kam-route-loader" aria-busy={!error}>
         <header className="kam-route-loader-header">
-          <button type="button" onClick={back}>← Back to My Data</button>
-          <div><small>ORDER LIFECYCLE</small><strong>{error ? "Order unavailable" : "Loading order details"}</strong></div>
+          <button type="button" onClick={back}>
+            ← Back to My Data
+          </button>
+          <div>
+            <small>ORDER LIFECYCLE</small>
+            <strong>
+              {error ? "Order unavailable" : "Loading order details"}
+            </strong>
+          </div>
         </header>
-        {!error && <div className="kam-route-loader-steps" aria-hidden="true">
-          {Array.from({ length: 9 }, (_, i) => <div key={i}><i /><span /></div>)}
-        </div>}
+        {!error && (
+          <div className="kam-route-loader-steps" aria-hidden="true">
+            {Array.from({ length: 9 }, (_, i) => (
+              <div key={i}>
+                <i />
+                <span />
+              </div>
+            ))}
+          </div>
+        )}
         <div className="kam-route-loader-body">
-          {!error && <div className="kam-route-loader-grid" aria-hidden="true">
-            {Array.from({ length: 4 }, (_, i) => <div key={i}><i /><span /></div>)}
-          </div>}
-          <div className="kam-route-loader-message" role={error ? "alert" : "status"}>
-            <div className={error ? "kam-route-loader-warning" : "kam-route-loader-spinner"} aria-hidden="true">{error ? "!" : ""}</div>
-            <strong>{error ? "Unable to load order" : "Loading latest order..."}</strong>
-            <p>{error || "Please wait while we retrieve the latest order information."}</p>
-            {error && <button type="button" onClick={() => setRetry((v) => v + 1)}>Retry</button>}
+          {!error && (
+            <div className="kam-route-loader-grid" aria-hidden="true">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i}>
+                  <i />
+                  <span />
+                </div>
+              ))}
+            </div>
+          )}
+          <div
+            className="kam-route-loader-message"
+            role={error ? "alert" : "status"}
+          >
+            <div
+              className={
+                error ? "kam-route-loader-warning" : "kam-route-loader-spinner"
+              }
+              aria-hidden="true"
+            >
+              {error ? "!" : ""}
+            </div>
+            <strong>
+              {error ? "Unable to load order" : "Loading latest order..."}
+            </strong>
+            <p>
+              {error ||
+                "Please wait while we retrieve the latest order information."}
+            </p>
+            {error && (
+              <button type="button" onClick={() => setRetry((v) => v + 1)}>
+                Retry
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -7937,41 +8804,600 @@ function LifecyclePage() {
   );
 }
 
-
 function FinanceTable({ mode, order, locked, onSaved }) {
-  const [popup, setPopup] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const po = mode === "po", data = order?.invoicePayment || {};
-  const rows = po ? [order?.poDocument, ...safeArray(order?.additionalPoDocuments)].filter(x => x?.poNumber) : safeArray(data.invoices).length ? data.invoices : data.invoiceNumber ? [{ ...data, _id: "legacy", payments: safeArray(data.payments).length ? data.payments : Number(data.receivedAmount) > 0 && data.paymentDate ? [{ amount: data.receivedAmount, paymentDate: data.paymentDate, remarks: data.paymentRemarks }] : [] }] : [];
-  const money = v => v == null ? "—" : Number(v).toLocaleString("en-IN", { style: "currency", currency: "INR" });
-  const paid = x => safeArray(x.payments).reduce((n, p) => n + Math.round(Number(p.amount) * 100), 0) / 100;
-  const due = x => Math.max(0, Math.round(Number(x.totalAmount || 0) * 100) - Math.round(paid(x) * 100)) / 100;
-  const sum = key => rows.reduce((n, x) => n + Math.round(Number(x[key] || 0) * 100), 0) / 100;
-  const totalPo = [order?.poDocument, ...safeArray(order?.additionalPoDocuments)].filter(x => x?.poNumber).reduce((n, x) => n + Math.round(Number(x.netAmount || 0) * 100), 0) / 100;
-  const poStatus = x => {
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    const day = v => v && Number.isFinite(new Date(v).getTime()) ? new Date(v).toISOString().slice(0, 10) : "";
-    const expiry = day(x.poValidityPeriod), start = day(x.poDate);
+  const [popup, setPopup] = useState(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const po = mode === "po",
+    data = order?.invoicePayment || {};
+  const rows = po
+    ? [order?.poDocument, ...safeArray(order?.additionalPoDocuments)].filter(
+        (x) => x?.poNumber,
+      )
+    : safeArray(data.invoices).length
+      ? data.invoices
+      : data.invoiceNumber
+        ? [
+            {
+              ...data,
+              _id: "legacy",
+              payments: safeArray(data.payments).length
+                ? data.payments
+                : Number(data.receivedAmount) > 0 && data.paymentDate
+                  ? [
+                      {
+                        amount: data.receivedAmount,
+                        paymentDate: data.paymentDate,
+                        remarks: data.paymentRemarks,
+                      },
+                    ]
+                  : [],
+            },
+          ]
+        : [];
+  const money = (v) =>
+    v == null
+      ? "—"
+      : Number(v).toLocaleString("en-IN", {
+          style: "currency",
+          currency: "INR",
+        });
+  const paid = (x) =>
+    safeArray(x.payments).reduce(
+      (n, p) => n + Math.round(Number(p.amount) * 100),
+      0,
+    ) / 100;
+  const due = (x) =>
+    Math.max(
+      0,
+      Math.round(Number(x.totalAmount || 0) * 100) - Math.round(paid(x) * 100),
+    ) / 100;
+  const sum = (key) =>
+    rows.reduce((n, x) => n + Math.round(Number(x[key] || 0) * 100), 0) / 100;
+  const totalPo =
+    [order?.poDocument, ...safeArray(order?.additionalPoDocuments)]
+      .filter((x) => x?.poNumber)
+      .reduce((n, x) => n + Math.round(Number(x.netAmount || 0) * 100), 0) /
+    100;
+  const poStatus = (x) => {
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const day = (v) =>
+      v && Number.isFinite(new Date(v).getTime())
+        ? new Date(v).toISOString().slice(0, 10)
+        : "";
+    const expiry = day(x.poValidityPeriod),
+      start = day(x.poDate);
     if (!expiry) return "Pending";
     if (expiry < today) return "Expired";
     if (start > today) return "Upcoming";
-    return (Date.parse(expiry) - Date.parse(today)) / 86400000 <= 7 ? "Expiring Soon" : "Active";
+    return (Date.parse(expiry) - Date.parse(today)) / 86400000 <= 7
+      ? "Expiring Soon"
+      : "Active";
   };
-  const statusBadge = status => <span className={`finance-status status-${status.toLowerCase().replace(/ /g, "-")}`}>{status}</span>;
-  const open = (kind, row) => { if (!canKeyAccount(kind === "history" ? "payments.view" : kind === "payment" ? "payments.add" : po ? "documents.upload" : "invoices.add")) return; setError(""); setPopup({ kind, row, amount: "", gst: "0", number: "", date: "", expiry: "", gstin: order?.poDocument?.billingGstin || "", remarks: "", file: null }); };
-  const change = (key, value) => setPopup(p => ({ ...p, [key]: value }));
+  const statusBadge = (status) => (
+    <span
+      className={`finance-status status-${status.toLowerCase().replace(/ /g, "-")}`}
+    >
+      {status}
+    </span>
+  );
+  const open = (kind, row) => {
+    if (
+      !canKeyAccount(
+        kind === "history"
+          ? "payments.view"
+          : kind === "payment"
+            ? "payments.add"
+            : po
+              ? "documents.upload"
+              : "invoices.add",
+      )
+    )
+      return;
+    setError("");
+    setPopup({
+      kind,
+      row,
+      amount: "",
+      gst: "0",
+      number: "",
+      date: "",
+      expiry: "",
+      gstin: order?.poDocument?.billingGstin || "",
+      remarks: "",
+      file: null,
+    });
+  };
+  const change = (key, value) => setPopup((p) => ({ ...p, [key]: value }));
   const base = `${TRIP_API_URL}/${encodeURIComponent(order?._id || "")}`;
-  const save = async e => {
-    e.preventDefault(); if (busy || locked) return; setBusy(true); setError(""); try {
+  const save = async (e) => {
+    e.preventDefault();
+    if (busy || locked) return;
+    setBusy(true);
+    setError("");
+    try {
       let url, options;
-      if (popup.kind === "payment") { url = base + "/invoice-payment/payments"; options = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invoiceId: popup.row._id, amount: popup.amount, paymentDate: popup.date, remarks: popup.remarks }) }; }
-      else { const f = new FormData(); if (po) { url = base + "/po-document"; Object.entries({ append: "true", poNumber: popup.number, poDate: popup.date, poValidityPeriod: popup.expiry, billingGstin: popup.gstin, poAmount: popup.amount, gstPercentage: popup.gst }).forEach(([k, v]) => f.append(k, v)); f.append("document", popup.file); } else { url = base + "/invoice-payment"; Object.entries({ invoiceNumber: popup.number, invoiceDate: popup.date, amount: popup.amount, gstPercentage: popup.gst, remarks: popup.remarks }).forEach(([k, v]) => f.append(k, v)); if (popup.file) f.append("invoiceDocument", popup.file); } options = { method: "PUT", body: f }; }
-      const response = await lifecycleApiFetch(url, options), result = await response.json(); if (!response.ok || !result.data?._id) throw new Error(result.message || "Unable to save record."); onSaved(result.data); setPopup(null);
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
+      if (popup.kind === "payment") {
+        url = base + "/invoice-payment/payments";
+        options = {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            invoiceId: popup.row._id,
+            amount: popup.amount,
+            paymentDate: popup.date,
+            remarks: popup.remarks,
+          }),
+        };
+      } else {
+        const f = new FormData();
+        if (po) {
+          url = base + "/po-document";
+          Object.entries({
+            append: "true",
+            poNumber: popup.number,
+            poDate: popup.date,
+            poValidityPeriod: popup.expiry,
+            billingGstin: popup.gstin,
+            poAmount: popup.amount,
+            gstPercentage: popup.gst,
+          }).forEach(([k, v]) => f.append(k, v));
+          f.append("document", popup.file);
+        } else {
+          url = base + "/invoice-payment";
+          Object.entries({
+            invoiceNumber: popup.number,
+            invoiceDate: popup.date,
+            amount: popup.amount,
+            gstPercentage: popup.gst,
+            remarks: popup.remarks,
+          }).forEach(([k, v]) => f.append(k, v));
+          if (popup.file) f.append("invoiceDocument", popup.file);
+        }
+        options = { method: "PUT", body: f };
+      }
+      const response = await lifecycleApiFetch(url, options),
+        result = await response.json();
+      if (!response.ok || !result.data?._id)
+        throw new Error(result.message || "Unable to save record.");
+      onSaved(result.data);
+      setPopup(null);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   };
-  const documentAction = async (row, download) => { const preview = download ? null : window.open("about:blank", "_blank"); try { if (!download && !preview) throw new Error("Allow popups to view documents."); if (preview) preview.opener = null; const q = new URLSearchParams({ disposition: download ? "attachment" : "inline" }); if (po && row._id) q.set("poId", row._id); if (!po && row._id !== "legacy") q.set("invoiceId", row._id); const response = await lifecycleApiFetch(base + (po ? "/po-document/file" : "/invoice-payment/invoiceDocument/file") + "?" + q); if (!response.ok) throw new Error("Document unavailable."); const url = URL.createObjectURL(await response.blob()); if (download) { const a = document.createElement("a"); a.href = url; a.download = (po ? row.fileName : row.invoiceDocument?.fileName) || "document"; a.click(); } else preview.location.replace(url); setTimeout(() => URL.revokeObjectURL(url), 300000); } catch (e) { preview?.close(); setError(e.message); } };
-  const input = (label, key, type = "text", extra = {}) => <label>{label}<input required type={type} value={popup[key]} onChange={e => change(key, e.target.value)} {...extra} /></label>;
-  return <section className="kam-finance-table"><header><h3>{po ? "PO Documents" : "Invoice & Payment"}</h3><KeyAccountPermission permission={po ? "documents.upload" : "invoices.add"}><button disabled={locked} onClick={() => open(po ? "po" : "invoice")}>+ Add {po ? "PO" : "Invoice"}</button></KeyAccountPermission></header>{error && !popup && <p role="alert">{error}</p>}
-    {!po && <div className="kam-finance-summary">{[["Total PO Amount", totalPo], ["Invoiced Amount", sum("totalAmount")], ["Received Amount", rows.reduce((n, x) => n + paid(x), 0)], ["Outstanding", rows.reduce((n, x) => n + due(x), 0)]].filter(([label]) => !["Received Amount", "Outstanding"].includes(label) || canKeyAccount("payments.view")).map(([label, value], i) => <div key={label} className={`finance-metric metric-${i}`}><span>{label}</span><strong>{money(value)}</strong></div>)}</div>}
-    <div className="kam-finance-scroll"><table><thead><tr>{(po ? ["PO Number", "Type", "PO Date", "Expiry Date", "PO Value", "GST", "Net Amount", "Status", "Document"] : ["Invoice Number", "Date", "Amount", "GST", "Net Amount", "Received", "Balance", "Status", "Document", "Action"]).map(x => <th key={x} hidden={!po && (["Received", "Balance", "Status", "Action"].includes(x) ? !canKeyAccount("payments.view") : !canKeyAccount("invoices.view"))}>{x}</th>)}</tr></thead><tbody>{rows.map((x, i) => <tr key={x._id || i}>{po ? <><td>{x.poNumber}</td><td>{x.poType || "Original PO"}</td><td>{formatDate(x.poDate)}</td><td>{formatDate(x.poValidityPeriod)}</td><td>{money(x.poAmount)}</td><td hidden={!po && !canKeyAccount("invoices.view")}>{x.poAmount == null ? "—" : `${x.gstPercentage}%`}</td><td>{money(x.netAmount)}</td><td>{statusBadge(poStatus(x))}</td></> : <><td hidden={!po && !canKeyAccount("invoices.view")}>{x.invoiceNumber}</td><td hidden={!po && !canKeyAccount("invoices.view")}>{formatDate(x.invoiceDate)}</td><td hidden={!po && !canKeyAccount("invoices.view")}>{money(x.invoiceAmount)}</td><td hidden={!po && !canKeyAccount("invoices.view")}>{x.gstPercentage}%</td><td hidden={!po && !canKeyAccount("invoices.view")}>{money(x.totalAmount)}</td><td hidden={!po && !canKeyAccount("payments.view")}>{money(paid(x))}</td><td hidden={!po && !canKeyAccount("payments.view")}>{money(due(x))}</td><td hidden={!po && !canKeyAccount("payments.view")}>{statusBadge(due(x) <= 0 && Number(x.totalAmount) > 0 ? "Paid" : paid(x) > 0 ? "Partial" : "Pending")}</td></>}<td hidden={!po && !canKeyAccount("invoices.view")}>{(po ? x.fileName : x.invoiceDocument?.fileName) ? <><KeyAccountPermission permission={po ? "documents.download" : "invoices.download"}><button onClick={() => documentAction(x, false)}>View</button></KeyAccountPermission> <KeyAccountPermission permission={po ? "documents.download" : "invoices.download"}><button onClick={() => documentAction(x, true)}>Download</button></KeyAccountPermission></> : "—"}</td>{!po && <td hidden={!po && !canKeyAccount("payments.view")}><KeyAccountPermission permission="payments.add"><button disabled={locked || due(x) <= 0} onClick={() => open("payment", x)}>+ Payment</button></KeyAccountPermission> <KeyAccountPermission permission="payments.view"><button onClick={() => open("history", x)}>History</button></KeyAccountPermission></td>}</tr>)}{!rows.length && <tr><td colSpan={po ? 9 : 10}>No records added.</td></tr>}</tbody><tfoot><tr>{po ? <><td colSpan={4}>Grand Total</td><td>{money(sum("poAmount"))}</td><td>—</td><td>{money(sum("netAmount"))}</td><td colSpan={2} /></> : <><td colSpan={2}>Grand Total</td><td>{money(sum("invoiceAmount"))}</td><td>—</td><td>{money(sum("totalAmount"))}</td><td hidden={!po && !canKeyAccount("payments.view")}>{money(rows.reduce((n, x) => n + paid(x), 0))}</td><td hidden={!po && !canKeyAccount("payments.view")}>{money(rows.reduce((n, x) => n + due(x), 0))}</td><td colSpan={3} /></>}</tr></tfoot></table></div>
-    {popup && createPortal(<div className="kam-finance-overlay"><section className="kam-finance-dialog" role="dialog" aria-modal="true" aria-label={popup.kind}><header><h3>{popup.kind === "history" ? "Payment History" : `Add ${popup.kind === "po" ? "PO" : popup.kind === "invoice" ? "Invoice" : "Payment"}`}</h3><button disabled={busy} onClick={() => setPopup(null)}>×</button></header>{popup.kind === "history" ? <div className="kam-finance-scroll"><table><thead><tr><th>Date</th><th>Amount</th><th>Remarks</th></tr></thead><tbody>{safeArray(popup.row.payments).map((x, i) => <tr key={x._id || i}><td>{formatDate(x.paymentDate)}</td><td>{money(x.amount)}</td><td>{x.remarks || "—"}</td></tr>)}</tbody></table></div> : <form onSubmit={save}><div className="kam-finance-fields">{popup.kind !== "payment" && input(po ? "PO Number" : "Invoice Number", "number")}{input(popup.kind === "payment" ? "Payment Date" : po ? "PO Date" : "Invoice Date", "date", "date")}{po && input("PO Expiry Date", "expiry", "date", { min: popup.date })}{po && input("Billing GSTIN", "gstin", "text", { maxLength: 15 })}{input("Amount", "amount", "number", { min: 0.01, step: 0.01, ...(popup.kind === "payment" ? { max: due(popup.row) } : {}) })}{popup.kind !== "payment" && <><label>GST<select value={popup.gst} onChange={e => change("gst", e.target.value)}>{[0, 5, 12, 18, 28].map(n => <option key={n} value={n}>{n}%</option>)}</select></label><label>GST Amount<input readOnly value={money(Math.round(Math.round(Number(popup.amount) * 100) * Number(popup.gst) / 100) / 100)} /></label><label>Net Amount<input readOnly value={money((Math.round(Number(popup.amount) * 100) + Math.round(Math.round(Number(popup.amount) * 100) * Number(popup.gst) / 100)) / 100)} /></label><KeyAccountPermission permission={po ? "documents.upload" : "invoices.upload"}><label>Upload Document<input required={po} type="file" accept={po ? ".pdf,.doc,.docx,.jpg,.jpeg,.png" : ".pdf,.jpg,.jpeg,.png"} onChange={e => change("file", e.target.files[0])} /></label></KeyAccountPermission></>}{!po && <label>Remarks<textarea value={popup.remarks} onChange={e => change("remarks", e.target.value)} /></label>}</div>{error && <p role="alert">{error}</p>}<footer><button type="button" disabled={busy} onClick={() => setPopup(null)}>Cancel</button><KeyAccountPermission permission={popup.kind === "payment" ? "payments.add" : po ? "documents.upload" : "invoices.add"}><button disabled={busy || locked} type="submit">{busy ? "Saving..." : "Save"}</button></KeyAccountPermission></footer></form>}</section></div>, document.body)}</section>;
+  const documentAction = async (row, download) => {
+    const preview = download ? null : window.open("about:blank", "_blank");
+    try {
+      if (!download && !preview)
+        throw new Error("Allow popups to view documents.");
+      if (preview) preview.opener = null;
+      const q = new URLSearchParams({
+        disposition: download ? "attachment" : "inline",
+      });
+      if (po && row._id) q.set("poId", row._id);
+      if (!po && row._id !== "legacy") q.set("invoiceId", row._id);
+      const response = await lifecycleApiFetch(
+        base +
+          (po ? "/po-document/file" : "/invoice-payment/invoiceDocument/file") +
+          "?" +
+          q,
+      );
+      if (!response.ok) throw new Error("Document unavailable.");
+      const url = URL.createObjectURL(await response.blob());
+      if (download) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download =
+          (po ? row.fileName : row.invoiceDocument?.fileName) || "document";
+        a.click();
+      } else preview.location.replace(url);
+      setTimeout(() => URL.revokeObjectURL(url), 300000);
+    } catch (e) {
+      preview?.close();
+      setError(e.message);
+    }
+  };
+  const input = (label, key, type = "text", extra = {}) => (
+    <label>
+      {label}
+      <input
+        required
+        type={type}
+        value={popup[key]}
+        onChange={(e) => change(key, e.target.value)}
+        {...extra}
+      />
+    </label>
+  );
+  return (
+    <section className="kam-finance-table">
+      <header>
+        <h3>{po ? "PO Documents" : "Invoice & Payment"}</h3>
+        <KeyAccountPermission
+          permission={po ? "documents.upload" : "invoices.add"}
+        >
+          <button disabled={locked} onClick={() => open(po ? "po" : "invoice")}>
+            + Add {po ? "PO" : "Invoice"}
+          </button>
+        </KeyAccountPermission>
+      </header>
+      {error && !popup && <p role="alert">{error}</p>}
+      {!po && (
+        <div className="kam-finance-summary">
+          {[
+            ["Total PO Amount", totalPo],
+            ["Invoiced Amount", sum("totalAmount")],
+            ["Received Amount", rows.reduce((n, x) => n + paid(x), 0)],
+            ["Outstanding", rows.reduce((n, x) => n + due(x), 0)],
+          ]
+            .filter(
+              ([label]) =>
+                !["Received Amount", "Outstanding"].includes(label) ||
+                canKeyAccount("payments.view"),
+            )
+            .map(([label, value], i) => (
+              <div key={label} className={`finance-metric metric-${i}`}>
+                <span>{label}</span>
+                <strong>{money(value)}</strong>
+              </div>
+            ))}
+        </div>
+      )}
+      <div className="kam-finance-scroll">
+        <table>
+          <thead>
+            <tr>
+              {(po
+                ? [
+                    "PO Number",
+                    "Type",
+                    "PO Date",
+                    "Expiry Date",
+                    "PO Value",
+                    "GST",
+                    "Net Amount",
+                    "Status",
+                    "Document",
+                  ]
+                : [
+                    "Invoice Number",
+                    "Date",
+                    "Amount",
+                    "GST",
+                    "Net Amount",
+                    "Received",
+                    "Balance",
+                    "Status",
+                    "Document",
+                    "Action",
+                  ]
+              ).map((x) => (
+                <th
+                  key={x}
+                  hidden={
+                    !po &&
+                    (["Received", "Balance", "Status", "Action"].includes(x)
+                      ? !canKeyAccount("payments.view")
+                      : !canKeyAccount("invoices.view"))
+                  }
+                >
+                  {x}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((x, i) => (
+              <tr key={x._id || i}>
+                {po ? (
+                  <>
+                    <td>{x.poNumber}</td>
+                    <td>{x.poType || "Original PO"}</td>
+                    <td>{formatDate(x.poDate)}</td>
+                    <td>{formatDate(x.poValidityPeriod)}</td>
+                    <td>{money(x.poAmount)}</td>
+                    <td hidden={!po && !canKeyAccount("invoices.view")}>
+                      {x.poAmount == null ? "—" : `${x.gstPercentage}%`}
+                    </td>
+                    <td>{money(x.netAmount)}</td>
+                    <td>{statusBadge(poStatus(x))}</td>
+                  </>
+                ) : (
+                  <>
+                    <td hidden={!po && !canKeyAccount("invoices.view")}>
+                      {x.invoiceNumber}
+                    </td>
+                    <td hidden={!po && !canKeyAccount("invoices.view")}>
+                      {formatDate(x.invoiceDate)}
+                    </td>
+                    <td hidden={!po && !canKeyAccount("invoices.view")}>
+                      {money(x.invoiceAmount)}
+                    </td>
+                    <td hidden={!po && !canKeyAccount("invoices.view")}>
+                      {x.gstPercentage}%
+                    </td>
+                    <td hidden={!po && !canKeyAccount("invoices.view")}>
+                      {money(x.totalAmount)}
+                    </td>
+                    <td hidden={!po && !canKeyAccount("payments.view")}>
+                      {money(paid(x))}
+                    </td>
+                    <td hidden={!po && !canKeyAccount("payments.view")}>
+                      {money(due(x))}
+                    </td>
+                    <td hidden={!po && !canKeyAccount("payments.view")}>
+                      {statusBadge(
+                        due(x) <= 0 && Number(x.totalAmount) > 0
+                          ? "Paid"
+                          : paid(x) > 0
+                            ? "Partial"
+                            : "Pending",
+                      )}
+                    </td>
+                  </>
+                )}
+                <td hidden={!po && !canKeyAccount("invoices.view")}>
+                  {(po ? x.fileName : x.invoiceDocument?.fileName) ? (
+                    <>
+                      <KeyAccountPermission
+                        permission={
+                          po ? "documents.download" : "invoices.download"
+                        }
+                      >
+                        <button onClick={() => documentAction(x, false)}>
+                          View
+                        </button>
+                      </KeyAccountPermission>{" "}
+                      <KeyAccountPermission
+                        permission={
+                          po ? "documents.download" : "invoices.download"
+                        }
+                      >
+                        <button onClick={() => documentAction(x, true)}>
+                          Download
+                        </button>
+                      </KeyAccountPermission>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                {!po && (
+                  <td hidden={!po && !canKeyAccount("payments.view")}>
+                    <KeyAccountPermission permission="payments.add">
+                      <button
+                        disabled={locked || due(x) <= 0}
+                        onClick={() => open("payment", x)}
+                      >
+                        + Payment
+                      </button>
+                    </KeyAccountPermission>{" "}
+                    <KeyAccountPermission permission="payments.view">
+                      <button onClick={() => open("history", x)}>
+                        History
+                      </button>
+                    </KeyAccountPermission>
+                  </td>
+                )}
+              </tr>
+            ))}
+            {!rows.length && (
+              <tr>
+                <td colSpan={po ? 9 : 10}>No records added.</td>
+              </tr>
+            )}
+          </tbody>
+          <tfoot>
+            <tr>
+              {po ? (
+                <>
+                  <td colSpan={4}>Grand Total</td>
+                  <td>{money(sum("poAmount"))}</td>
+                  <td>—</td>
+                  <td>{money(sum("netAmount"))}</td>
+                  <td colSpan={2} />
+                </>
+              ) : (
+                <>
+                  <td colSpan={2}>Grand Total</td>
+                  <td>{money(sum("invoiceAmount"))}</td>
+                  <td>—</td>
+                  <td>{money(sum("totalAmount"))}</td>
+                  <td hidden={!po && !canKeyAccount("payments.view")}>
+                    {money(rows.reduce((n, x) => n + paid(x), 0))}
+                  </td>
+                  <td hidden={!po && !canKeyAccount("payments.view")}>
+                    {money(rows.reduce((n, x) => n + due(x), 0))}
+                  </td>
+                  <td colSpan={3} />
+                </>
+              )}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {popup &&
+        createPortal(
+          <div className="kam-finance-overlay">
+            <section
+              className="kam-finance-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-label={popup.kind}
+            >
+              <header>
+                <h3>
+                  {popup.kind === "history"
+                    ? "Payment History"
+                    : `Add ${popup.kind === "po" ? "PO" : popup.kind === "invoice" ? "Invoice" : "Payment"}`}
+                </h3>
+                <button disabled={busy} onClick={() => setPopup(null)}>
+                  ×
+                </button>
+              </header>
+              {popup.kind === "history" ? (
+                <div className="kam-finance-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Remarks</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {safeArray(popup.row.payments).map((x, i) => (
+                        <tr key={x._id || i}>
+                          <td>{formatDate(x.paymentDate)}</td>
+                          <td>{money(x.amount)}</td>
+                          <td>{x.remarks || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <form onSubmit={save}>
+                  <div className="kam-finance-fields">
+                    {popup.kind !== "payment" &&
+                      input(po ? "PO Number" : "Invoice Number", "number")}
+                    {input(
+                      popup.kind === "payment"
+                        ? "Payment Date"
+                        : po
+                          ? "PO Date"
+                          : "Invoice Date",
+                      "date",
+                      "date",
+                    )}
+                    {po &&
+                      input("PO Expiry Date", "expiry", "date", {
+                        min: popup.date,
+                      })}
+                    {po &&
+                      input("Billing GSTIN", "gstin", "text", {
+                        maxLength: 15,
+                      })}
+                    {input("Amount", "amount", "number", {
+                      min: 0.01,
+                      step: 0.01,
+                      ...(popup.kind === "payment"
+                        ? { max: due(popup.row) }
+                        : {}),
+                    })}
+                    {popup.kind !== "payment" && (
+                      <>
+                        <label>
+                          GST
+                          <select
+                            value={popup.gst}
+                            onChange={(e) => change("gst", e.target.value)}
+                          >
+                            {[0, 5, 12, 18, 28].map((n) => (
+                              <option key={n} value={n}>
+                                {n}%
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          GST Amount
+                          <input
+                            readOnly
+                            value={money(
+                              Math.round(
+                                (Math.round(Number(popup.amount) * 100) *
+                                  Number(popup.gst)) /
+                                  100,
+                              ) / 100,
+                            )}
+                          />
+                        </label>
+                        <label>
+                          Net Amount
+                          <input
+                            readOnly
+                            value={money(
+                              (Math.round(Number(popup.amount) * 100) +
+                                Math.round(
+                                  (Math.round(Number(popup.amount) * 100) *
+                                    Number(popup.gst)) /
+                                    100,
+                                )) /
+                                100,
+                            )}
+                          />
+                        </label>
+                        <KeyAccountPermission
+                          permission={
+                            po ? "documents.upload" : "invoices.upload"
+                          }
+                        >
+                          <label>
+                            Upload Document
+                            <input
+                              required={po}
+                              type="file"
+                              accept={
+                                po
+                                  ? ".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                                  : ".pdf,.jpg,.jpeg,.png"
+                              }
+                              onChange={(e) =>
+                                change("file", e.target.files[0])
+                              }
+                            />
+                          </label>
+                        </KeyAccountPermission>
+                      </>
+                    )}
+                    {!po && (
+                      <label>
+                        Remarks
+                        <textarea
+                          value={popup.remarks}
+                          onChange={(e) => change("remarks", e.target.value)}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  {error && <p role="alert">{error}</p>}
+                  <footer>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setPopup(null)}
+                    >
+                      Cancel
+                    </button>
+                    <KeyAccountPermission
+                      permission={
+                        popup.kind === "payment"
+                          ? "payments.add"
+                          : po
+                            ? "documents.upload"
+                            : "invoices.add"
+                      }
+                    >
+                      <button disabled={busy || locked} type="submit">
+                        {busy ? "Saving..." : "Save"}
+                      </button>
+                    </KeyAccountPermission>
+                  </footer>
+                </form>
+              )}
+            </section>
+          </div>,
+          document.body,
+        )}
+    </section>
+  );
 }

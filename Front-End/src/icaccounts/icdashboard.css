@@ -1,14 +1,317 @@
-.ica-shell .ica-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:18px}.ica-shell .ica-stat{background:white;border:1px solid #dce7ed;border-left:4px solid;border-radius:11px;padding:16px 12px;min-width:0}.ica-shell .ica-stat>div{display:flex;justify-content:space-between;gap:5px;min-height:32px}.ica-shell .ica-stat>div span{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#648293}.ica-shell .ica-stat svg{flex-shrink:0}.ica-shell .ica-stat>strong{display:block;font-size:clamp(17px,1.5vw,25px);white-space:nowrap;margin:8px 0 4px;font-weight:600}.ica-shell .ica-stat p{font-size:10px;color:#648293;margin:0}.ica-shell .ica-charts,.ica-shell .ica-bottom{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-bottom:16px}.ica-shell .ica-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}.ica-shell .ica-chart{height:305px;padding:16px 12px;font-size:10px}.ica-shell .ica-waterfall{display:flex;gap:9px;height:305px;padding:40px 18px 25px}.ica-shell .ica-water-col{flex:1;min-width:0;display:flex;flex-direction:column;text-align:center}.ica-shell .ica-water-space{position:relative;flex:1}.ica-shell .ica-water-space>div{position:absolute;width:100%;border-radius:5px 5px 0 0;min-height:2px}.ica-shell .ica-water-space span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:9px;white-space:nowrap;padding-bottom:8px;font-weight:600}.ica-shell .ica-water-col small{font-size:8px;text-transform:uppercase;color:#648293;margin-top:12px}.ica-shell .ica-ranking{display:grid;gap:18px;padding:24px 18px}.ica-shell .ica-rank{display:grid;grid-template-columns:minmax(80px,1fr) minmax(40px,1fr) 78px;align-items:center;gap:12px;font-size:10px}.ica-shell .ica-rank>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ica-shell .ica-rank strong{text-align:right}.ica-shell .ica-track{height:9px;background:#edf3f6;border-radius:8px;overflow:hidden}.ica-shell .ica-track i{display:block;height:100%;border-radius:8px}
-.ica-shell .ica-stats{gap:12px;margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
-.ica-shell .ica-stat{padding:10px 12px;border-radius:10px;box-shadow:0 3px 10px #082b4208}
-.ica-shell .ica-stat>div{min-height:24px}
-.ica-shell .ica-stat>strong{font-size:clamp(17px,1.35vw,22px);margin:4px 0}
-.ica-shell .ica-stat p{font-size:10px}
-.ica-shell .ica-charts,.ica-shell .ica-bottom{gap:12px;margin-bottom:12px}
-.ica-shell .ica-chart{height:230px;padding:8px 10px}
-.ica-shell .ica-waterfall{height:230px;padding:32px 12px 16px;gap:6px;min-width:350px}
-.ica-shell .ica-panel:has(.ica-waterfall){overflow-x:auto}
-.ica-shell .ica-ranking{gap:12px;padding:14px 12px}
-.ica-shell .ica-rank{gap:8px}
-@media(max-width:1100px){.ica-shell .ica-charts,.ica-shell .ica-bottom{grid-template-columns:1fr}}
-@media(max-width:560px){.ica-shell .ica-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ica-shell .ica-stat>strong{font-size:16px}}
+.ica-shell .ica-vendor-dashboard {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  color: #103c4d;
+}
+.ica-shell .ica-vd-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(110deg, #0c3449, #087f7d);
+  color: white;
+  border-radius: 12px;
+  padding: 20px 22px;
+}
+.ica-shell .ica-vd-banner small {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #a6dedb;
+  font-weight: 700;
+}
+.ica-shell .ica-vd-banner h2 {
+  font-size: 23px;
+  margin: 5px 0;
+}
+.ica-shell .ica-vd-banner p {
+  font-size: 12px;
+  margin: 0;
+  color: #d3ebed;
+}
+.ica-shell .ica-vd-banner > span {
+  border: 1px solid #ffffff55;
+  border-radius: 7px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.ica-shell .ica-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ica-shell .ica-vendor-dashboard .ica-stats {
+  margin: 0;
+}
+.ica-shell .ica-stat {
+  background: white;
+  border: 1px solid #dce7ed;
+  border-left: 4px solid var(--stat-color, #103c4d);
+  border-radius: 11px;
+  padding: 14px;
+  min-width: 0;
+  box-shadow: 0 3px 10px #082b4208;
+}
+.ica-shell .ica-stat > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.ica-shell .ica-stat > div span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #648293;
+  font-weight: 600;
+}
+.ica-shell .ica-stat svg {
+  flex-shrink: 0;
+  color: var(--stat-color, #103c4d);
+}
+.ica-shell .ica-stat > strong {
+  display: block;
+  font-size: clamp(17px, 1.35vw, 23px);
+  overflow-wrap: anywhere;
+  margin: 10px 0 4px;
+  font-weight: 700;
+}
+.ica-shell .ica-stat p {
+  font-size: 10px;
+  color: #648293;
+  margin: 0;
+}
+.ica-shell .ica-charts,
+.ica-shell .ica-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.ica-shell .ica-vendor-dashboard .ica-charts {
+  margin: 0;
+}
+.ica-shell .ica-bottom {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ica-shell .ica-chart {
+  height: 265px;
+  padding: 12px;
+  font-size: 11px;
+}
+.ica-shell .ica-ranking {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+.ica-shell .ica-rank {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(40px, 2fr) minmax(105px, auto);
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.ica-shell .ica-rank > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ica-shell .ica-rank strong {
+  text-align: right;
+}
+.ica-shell .ica-track {
+  height: 9px;
+  background: #edf3f6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ica-shell .ica-track i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+}
+.ica-shell .ica-vd-payment {
+  display: grid;
+  justify-items: center;
+  padding: 10px 18px 18px;
+  gap: 8px;
+}
+.ica-shell .ica-vd-donut {
+  position: relative;
+  width: 190px;
+  height: 190px;
+}
+.ica-shell .ica-vd-donut > div:last-child {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.ica-shell .ica-vd-donut strong {
+  font-size: 30px;
+}
+.ica-shell .ica-vd-donut small {
+  color: #648293;
+}
+.ica-shell .ica-vd-payment-values {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  font-size: 12px;
+}
+.ica-shell .ica-vd-payment-values span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ica-shell .ica-vd-progress-body {
+  padding: 18px;
+}
+.ica-shell .ica-vd-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.ica-shell .ica-vd-counts > div {
+  background: #f1f7f8;
+  border-radius: 8px;
+  padding: 12px;
+}
+.ica-shell .ica-vd-counts small {
+  display: block;
+  color: #648293;
+  font-size: 11px;
+}
+.ica-shell .ica-vd-counts strong {
+  display: block;
+  font-size: 23px;
+  margin-top: 5px;
+}
+.ica-shell .ica-vd-progress .ica-panel-heading > strong {
+  color: #087e78;
+  font-size: 12px;
+}
+.ica-shell .ica-vd-table-wrap {
+  overflow-x: auto;
+}
+.ica-shell .ica-vd-summary table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+  font-size: 12px;
+}
+.ica-shell .ica-vd-summary th {
+  background: #0e5362;
+  color: white;
+  text-transform: uppercase;
+  font-size: 10px;
+  text-align: left;
+}
+.ica-shell .ica-vd-summary td,
+.ica-shell .ica-vd-summary th {
+  padding: 13px 16px;
+  border-bottom: 1px solid #e3edef;
+}
+.ica-shell .ica-vd-summary td:first-child {
+  font-weight: 700;
+}
+.ica-shell .ica-vd-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: #e4f4ec;
+  color: #24734d;
+  white-space: nowrap;
+}
+.ica-shell .ica-vd-status[data-status="pending"] {
+  background: #fff3d9;
+  color: #946817;
+}
+.ica-shell .ica-waterfall {
+  display: flex;
+  gap: 6px;
+  height: 230px;
+  padding: 32px 12px 16px;
+  min-width: 350px;
+}
+.ica-shell .ica-water-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+.ica-shell .ica-water-space {
+  position: relative;
+  flex: 1;
+}
+.ica-shell .ica-water-space > div {
+  position: absolute;
+  width: 100%;
+  border-radius: 5px 5px 0 0;
+  min-height: 2px;
+}
+.ica-shell .ica-water-space span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  white-space: nowrap;
+  padding-bottom: 8px;
+  font-weight: 600;
+}
+.ica-shell .ica-water-col small {
+  font-size: 8px;
+  text-transform: uppercase;
+  color: #648293;
+  margin-top: 12px;
+}
+.ica-shell .ica-panel:has(.ica-waterfall) {
+  overflow-x: auto;
+}
+@media (max-width: 1100px) {
+  .ica-shell .ica-charts,
+  .ica-shell .ica-bottom {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .ica-shell .ica-stats,
+  .ica-shell .ica-vd-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ica-shell .ica-stat > strong {
+    font-size: 16px;
+  }
+  .ica-shell .ica-vd-banner {
+    flex-wrap: wrap;
+  }
+  .ica-shell .ica-rank {
+    grid-template-columns: minmax(60px, 1fr) minmax(25px, 1fr) auto;
+    gap: 6px;
+    font-size: 10px;
+  }
+}
+
+/* Compact vendor overview banner only */
+.ica-shell .ica-vendor-dashboard .ica-vd-banner {
+  padding: 10px 18px;
+  min-height: 0;
+}
+.ica-shell .ica-vendor-dashboard .ica-vd-banner h2 {
+  font-size: 20px;
+  line-height: 1.25;
+  margin: 3px 0 0;
+}
+.ica-shell .ica-vendor-dashboard .ica-vd-banner small {
+  font-size: 10px;
+  line-height: 1.2;
+}

@@ -143,13 +143,13 @@ export function employeeModuleForPath(pathname) {
     [/^\/tracking-updates\/?$/, ["tracking.updates.view"]],
     [/^\/tracking-input\/?$/, ["tracking.vehicleAllocation.view"]],
     [/^\/trip-details(?:\/|$)/, ["tracking.tripDetails.view"]],
-    [/^\/vehicle-details(?:\/|$)/, ["tracking.vehicleDetails.view"]],
-    [/^\/project-movement(?:\/|$)/, ["tracking.projectMovement.view"]],
-    [/^\/line-movement(?:\/|$)/, ["tracking.lineMovement.view"]],
-    [/^\/crane-(?:vehicles|tracking)(?:\/|$)/, ["tracking.craneMovement.view"]],
+    [/^\/vehicle-details(?:\/|$)/, [["tracking.vehicleDetails.view", "tracking.dashboard.view"]]],
+    [/^\/project-movement(?:\/|$)/, [["tracking.projectMovement.view", "tracking.dashboard.view"]]],
+    [/^\/line-movement(?:\/|$)/, [["tracking.lineMovement.view", "tracking.dashboard.view"]]],
+    [/^\/crane-(?:vehicles|tracking)(?:\/|$)/, [["tracking.craneMovement.view", "tracking.dashboard.view"]]],
     [
       /^\/intercarting-movement(?:\/|$)/,
-      ["tracking.intercartingMovement.view"],
+      [["tracking.intercartingMovement.view", "tracking.dashboard.view"]],
     ],
     [/^\/ownvehicledetaildash\/?$/, ["ownVehicle.dashboard.view"]],
     [

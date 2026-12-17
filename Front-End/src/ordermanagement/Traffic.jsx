@@ -509,11 +509,27 @@ const isCraneMovement = (order) =>
   String(order?.movementType || "")
     .trim()
     .toLowerCase() === "crane";
-const getCraneDocumentUrl = (order, disposition = "inline") => {
-  if (!order?._id) {
-    return "";
+const getCraneWeight = (order) => {
+  const weight = order?.weight ?? getVehicleRequirements(order).find(
+    (requirement) => Number(requirement?.weight) > 0,
+  )?.weight;
+  return weight == null || weight === "" ? "—" : `${weight} TON`;
+};
+const getCraneDocuments = (order) => {
+  const files = (Array.isArray(order?.craneDocuments) ? order.craneDocuments : [])
+    .filter((file) => file?._id && file?.fileName)
+    .map((file) => ({ ...file, legacy: false }));
+  const legacy = order?.craneDocument;
+  if (legacy?.fileName && !files.some((file) => file.fileName === legacy.fileName)) {
+    files.push({ ...legacy, legacy: true });
   }
-  return `${TRIP_API_URL}/${order._id}/crane-document/file?disposition=${disposition}`;
+  return files;
+};
+const getCraneDocumentUrl = (order, file, disposition = "inline") => {
+  const base = `${TRIP_API_URL}/${encodeURIComponent(order._id)}`;
+  return file.legacy
+    ? `${base}/crane-document/file?disposition=${disposition}`
+    : `${base}/crane-documents/${encodeURIComponent(file._id)}/file?disposition=${disposition}`;
 };
 /* =========================================================
    TRAFFIC
@@ -536,7 +552,8 @@ const Traffic = () => {
   const [openCurrentBatches, setOpenCurrentBatches] = useState({});
   const [projectVendorForms, setProjectVendorForms] = useState({});
   const [documentBusy, setDocumentBusy] = useState(false);
-  const handleCraneDocument = async (download = false) => {
+  const handleCraneDocument = async (file, download = false) => {
+    if (!selectedOrder?._id || !file?.fileName) return;
     const preview = download ? null : window.open("about:blank", "_blank");
     if (preview) preview.opener = null;
     setDocumentBusy(true);
@@ -544,7 +561,7 @@ const Traffic = () => {
       if (!download && !preview)
         throw new Error("Allow popups to view the document.");
       const response = await fetch(
-        getCraneDocumentUrl(selectedOrder, download ? "attachment" : "inline"),
+        getCraneDocumentUrl(selectedOrder, file, download ? "attachment" : "inline"),
         { headers: getAdminAuthHeaders() },
       );
       if (!response.ok)
@@ -560,8 +577,8 @@ const Traffic = () => {
         const link = document.createElement("a");
         link.href = url;
         link.download =
-          selectedOrder.craneDocument.originalName ||
-          selectedOrder.craneDocument.fileName ||
+          file.originalName ||
+          file.fileName ||
           "Crane-document";
         document.body.appendChild(link);
         link.click();
@@ -1850,7 +1867,7 @@ const Traffic = () => {
                 ORDER INFO
             ================================================= */}
             {!isProjectMovement(selectedOrder) && (
-            <div className="traffic-order-overview">
+            <div className={`traffic-order-overview${isCraneMovement(selectedOrder) ? " traffic-crane-overview" : ""}`}>
               <div>
                 <span>Order ID</span>
                 <strong>{selectedOrder.tripId || "—"}</strong>
@@ -1859,10 +1876,18 @@ const Traffic = () => {
                 <span>Customer</span>
                 <strong>{selectedOrder.customer || "—"}</strong>
               </div>
-              <div>
-                <span>Vehicle Qty</span>
-                <strong>{getTotalVehicleQuantity(selectedOrder)} NOS</strong>
-              </div>
+              {isCraneMovement(selectedOrder) ? (
+                <>
+                  <div><span>Origin</span><strong>{selectedOrder.origin || "—"}</strong></div>
+                  <div><span>Destination</span><strong>{selectedOrder.destination || "—"}</strong></div>
+                  <div><span>Weight</span><strong>{getCraneWeight(selectedOrder)}</strong></div>
+                </>
+              ) : (
+                <div>
+                  <span>Vehicle Qty</span>
+                  <strong>{getTotalVehicleQuantity(selectedOrder)} NOS</strong>
+                </div>
+              )}
             </div>
             )}
             {/* =================================================
@@ -1931,57 +1956,26 @@ const Traffic = () => {
               aria-labelledby={`tv-tab-${transportView}`}
             >
               {isCraneMovement(selectedOrder) && (
-                <section className="traffic-crane-compact">
-                  <div className="traffic-crane-compact-main">
-                    <div className="traffic-crane-compact-file">
-                      <span className="traffic-crane-compact-icon">
-                        <FileText size={16} />
-                      </span>
-                      <div>
-                        <span className="traffic-crane-compact-label">
-                          CRANE DOCUMENT
-                        </span>
-                        <strong>
-                          {selectedOrder?.craneDocument?.fileName ||
-                            "No uploaded Crane document"}
-                        </strong>
+                <section className="traffic-crane-compact traffic-crane-multiple-documents">
+                  <div className="traffic-crane-documents-heading">
+                    <strong>Supporting Documents</strong>
+                    <span>{getCraneDocuments(selectedOrder).length} documents uploaded</span>
+                  </div>
+                  {getCraneDocuments(selectedOrder).length === 0 && (
+                    <div className="traffic-crane-compact-main">No uploaded Crane documents</div>
+                  )}
+                  {getCraneDocuments(selectedOrder).map((file) => (
+                    <div className="traffic-crane-compact-main" key={file.legacy ? "legacy" : file._id}>
+                      <div className="traffic-crane-compact-file">
+                        <span className="traffic-crane-compact-icon"><FileText size={16} /></span>
+                        <div><strong title={file.fileName}>{file.documentName || file.fileName}</strong></div>
+                      </div>
+                      <div className="traffic-crane-compact-actions">
+                        <button type="button" className="traffic-crane-view-btn" onClick={() => handleCraneDocument(file, false)} disabled={documentBusy}><Eye size={13} /> View</button>
+                        <button type="button" className="traffic-crane-download-btn" onClick={() => handleCraneDocument(file, true)} disabled={documentBusy}><Download size={13} /> Download</button>
                       </div>
                     </div>
-                    <div className="traffic-crane-compact-actions">
-                      <button
-                        type="button"
-                        className="traffic-crane-view-btn"
-                        onClick={() => handleCraneDocument(false)}
-                        disabled={
-                          documentBusy ||
-                          !selectedOrder?.craneDocument?.fileName
-                        }
-                      >
-                        <Eye size={13} />
-                        View
-                      </button>
-                      <button
-                        type="button"
-                        className="traffic-crane-download-btn"
-                        onClick={() => handleCraneDocument(true)}
-                        disabled={
-                          documentBusy ||
-                          !selectedOrder?.craneDocument?.fileName
-                        }
-                      >
-                        <Download size={13} /> Download
-                      </button>
-                    </div>
-                  </div>
-                  <div className="traffic-crane-compact-footer">
-                    <span>Vehicle Qty</span>
-                    <strong>
-                      {getTotalVehicleQuantity(selectedOrder) ||
-                        selectedOrder?.totalVehicles ||
-                        1}{" "}
-                      NOS
-                    </strong>
-                  </div>
+                  ))}
                 </section>
               )}
               {isProjectMovement(selectedOrder) && transportView === "quotes" && (

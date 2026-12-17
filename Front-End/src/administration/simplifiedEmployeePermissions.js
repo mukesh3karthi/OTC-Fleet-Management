@@ -1,5 +1,5 @@
 // Presentation configuration only. The server registry remains the source of
-// detailed authorization; Key Account also requests explicit order creation access.
+// detailed authorization; selected full-access modules request registered actions.
 const permission = (key, name, modules) => ({ key, name, modules });
 export const simplifiedPermissionSections = [
   {
@@ -185,21 +185,44 @@ export const viewPermissionKeys = (registry, item) =>
           );
         return view ? [`${key}.view`] : [];
       });
+const isFullAccessModule = (item) =>
+  [
+    "keyAccount",
+    "traffic",
+    "approval",
+    "trackingDashboard",
+    "trackingUpdates",
+    "vehicleRegistration",
+    "fleetAssets",
+    "vehicleDocuments",
+  ].includes(item.key);
 const requiredPermissionKeys = (registry, item) => {
-  const keys = viewPermissionKeys(registry, item);
-  if (item.key === "keyAccount" && registry.find(module => module.key === "orderManagement.orders")?.actions.some(action => action.key === "add" && action.assignable !== false)) {
-    keys.push("orderManagement.orders.add");
+  if (item.administratorOnly) return [];
+  if (isFullAccessModule(item)) {
+    return item.modules.flatMap((key) => {
+      const module = registry.find((entry) => entry.key === key);
+      const actions = (module?.actions || []).filter(
+        (action) => action.assignable !== false,
+      );
+      return actions.some((action) => action.key === "view")
+        ? actions.map((action) => `${key}.${action.key}`)
+        : [];
+    });
   }
-  return keys;
+  return viewPermissionKeys(registry, item);
 };
 export function majorPermissionState(registry, selected, item) {
   const keys = requiredPermissionKeys(registry, item);
-  const expected = item.modules.length + (item.key === "keyAccount" ? 1 : 0);
+  const expected = isFullAccessModule(item) ? keys.length : item.modules.length;
+  const completeRegistry = item.modules.every((key) =>
+    keys.includes(`${key}.view`),
+  );
   const count = keys.filter((key) => selected.has(key)).length;
   const hasDetails =
     !item.administratorOnly &&
     [...selected].some((key) => item.modules.includes(moduleOf(key)));
   const checked =
+    completeRegistry &&
     keys.length === expected &&
     keys.length > 0 &&
     count === keys.length;
@@ -208,6 +231,7 @@ export function majorPermissionState(registry, selected, item) {
     partial: hasDetails && !checked,
     enabled:
       !item.administratorOnly &&
+      completeRegistry &&
       keys.length === expected &&
       keys.length > 0,
   };
@@ -226,13 +250,12 @@ export function planMajorPermissionChange(registry, selected, items, action) {
     );
     if (action === "select") {
       requiredPermissionKeys(registry, item).forEach((key) => next.add(key));
-      if (state.partial)
+      if (state.partial || (isFullAccessModule(item) && !state.checked))
         conflicts.push({
           name: item.name,
-          reason:
-            item.key === "keyAccount"
-              ? "Selecting Key Account adds missing view access and order creation permission. Other existing actions stay unchanged."
-              : "Existing page access is partial. Selecting this permission adds view access to the remaining pages; existing actions stay unchanged.",
+          reason: isFullAccessModule(item)
+            ? `Selecting ${item.name} grants all existing assignable actions within this module.`
+            : "Existing page access is partial. Selecting this permission adds view access to the remaining pages; existing actions stay unchanged.",
         });
     } else if (action === "clear") {
       current.forEach((key) => next.delete(key));

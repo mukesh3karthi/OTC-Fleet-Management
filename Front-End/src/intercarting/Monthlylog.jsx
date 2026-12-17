@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import ExcelJS from "exceljs";
@@ -10,6 +10,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Download,
+  Copy,
   FileSpreadsheet,
   FileText,
   LoaderCircle,
@@ -75,6 +76,7 @@ const createRows = (startDate, endDate) => {
       km: "",
       workDescription: "",
       engineerSign: "",
+      engineerName: "",
     });
 
     current.setDate(current.getDate() + 1);
@@ -97,6 +99,29 @@ const formatDateRange = (startDate, endDate) => {
   if (!startDate || !endDate) return "";
   return `${formatDate(startDate)} to ${formatDate(endDate)}`;
 };
+
+const displayLogTime = (value) => {
+  if (!value) return "";
+  const [h, m] = value.split(":").map(Number);
+  return `${h % 12 || 12}:${pad(m)}${h >= 12 ? "PM" : "AM"}`;
+};
+
+function LogTimeInput({ value, onChange, label }) {
+  const [draft, setDraft] = useState(displayLogTime(value));
+  useEffect(() => setDraft(displayLogTime(value)), [value]);
+  const commit = () => {
+    const match = draft.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (match && +match[1] >= 1 && +match[1] <= 12 && +match[2] < 60) {
+      const next = `${pad(+match[1] % 12 + (match[3].toUpperCase() === "PM" ? 12 : 0))}:${match[2]}`;
+      onChange(next);
+      setDraft(displayLogTime(next));
+    } else if (!draft.trim()) { onChange(""); setDraft(""); }
+    else setDraft(displayLogTime(value));
+  };
+  return <input type="text" aria-label={label} value={draft}
+    onChange={(event) => setDraft(event.target.value)} onBlur={commit}
+    onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }} />;
+}
 
 const calculateHours = (inTime, outTime) => {
   if (!inTime || !outTime) {
@@ -131,6 +156,7 @@ const hasMeaningfulRowEntry = (row) =>
     row.km ||
     row.workDescription?.trim() ||
     row.engineerSign?.trim() ||
+    row.engineerName?.trim() ||
     row.inTime !== "08:00" ||
     row.outTime !== "08:00",
   );
@@ -479,6 +505,66 @@ const Monthlylog = () => {
     );
   };
 
+  const [descriptionRange, setDescriptionRange] = useState(null);
+  const descriptionAnchor = useRef(null);
+  const descriptionDragging = useRef(false);
+  const descriptionHeader = useRef(null);
+  useEffect(() => {
+    setDescriptionRange(null);
+    descriptionAnchor.current = null;
+  }, [selectedVehicleId, startDate, endDate]);
+  useEffect(() => {
+    const stop = () => { descriptionDragging.current = false; };
+    const outside = (event) => {
+      if (!event.target.closest(".monthly-description-cell, .monthly-description-heading")) {
+        setDescriptionRange(null);
+        descriptionAnchor.current = null;
+      }
+    };
+    window.addEventListener("mouseup", stop);
+    window.addEventListener("blur", stop);
+    document.addEventListener("mousedown", outside);
+    return () => {
+      window.removeEventListener("mouseup", stop);
+      window.removeEventListener("blur", stop);
+      document.removeEventListener("mousedown", outside);
+    };
+  }, []);
+  const descriptionText = (range) => rows.slice(range[0], range[1] + 1)
+    .map((row) => row.workDescription || "").join("\n");
+  const copyDescription = async () => {
+    if (!rows.length) return;
+    const range = descriptionRange || [0, rows.length - 1];
+    setDescriptionRange(range);
+    try {
+      await navigator.clipboard.writeText(descriptionText(range));
+      setError("");
+      setMessage("Work descriptions copied.");
+    } catch {
+      descriptionHeader.current?.focus();
+      setError("Press Ctrl+C to copy the selected descriptions.");
+    }
+  };
+  const onDescriptionCopy = (event) => {
+    if (!descriptionRange) return;
+    event.preventDefault();
+    event.clipboardData.setData("text/plain", descriptionText(descriptionRange));
+  };
+  const onDescriptionPaste = (event, index) => {
+    const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
+    if (!text.includes("\n")) return;
+    event.preventDefault();
+    const values = text.split("\n");
+    if (values.length > rows.length - index && values.at(-1) === "") values.pop();
+    if (values.length > rows.length - index || values.some((value) => value.length > 250 || value.includes("\t"))) {
+      setError("Paste one column only, within the available rows and 250 characters per cell.");
+      return;
+    }
+    setRows((previous) => previous.map((row, i) => i >= index && i < index + values.length
+      ? { ...row, workDescription: values[i - index] } : row));
+    setDescriptionRange([index, index + values.length - 1]);
+  };
+
   const createExportRows = () =>
     rows.map((row, index) => ({
       "S.No": index + 1,
@@ -488,7 +574,8 @@ const Monthlylog = () => {
       Hours: row.hours || "",
       KM: row.km || "",
       "Work Description": row.workDescription || "",
-      "Engineer Sign": row.engineerSign || "",
+      "E.Name": row.engineerName || "",
+      "E.Sign": row.engineerSign || "",
     }));
 
   const createFileName = (extension) => {
@@ -529,7 +616,7 @@ const Monthlylog = () => {
       views: [{ state: "frozen", ySplit: 8 }],
     });
 
-    const widths = [17, 13, 12, 10, 11, 54, 18];
+    const widths = [17, 13, 12, 10, 11, 40, 17, 15];
     widths.forEach((width, i) => {
       sheet.getColumn(i + 1).width = width;
     });
@@ -595,19 +682,19 @@ const Monthlylog = () => {
     };
 
     paint("A1:B2", "", { height: 25 });
-    paint("C1:G1", "LOG SHEET", {
+    paint("C1:H1", "LOG SHEET", {
       fill: green,
       bold: true,
       size: 13,
       height: 22,
     });
-    paint("C2:G2", COMPANY.name, {
+    paint("C2:H2", COMPANY.name, {
       fill: green,
       bold: true,
       size: 11,
       height: 24,
     });
-    paint("A3:G3", COMPANY.office, {
+    paint("A3:H3", COMPANY.office, {
       fill: grey,
       bold: true,
       size: 9,
@@ -620,7 +707,7 @@ const Monthlylog = () => {
     });
     paint("F4", "Period:", { fill: grey, bold: true });
     paint(
-      "G4",
+      "G4:H4",
       new Date(`${startDate}T00:00:00`).toLocaleDateString("en-IN", {
         month: "long",
         year: "numeric",
@@ -633,7 +720,7 @@ const Monthlylog = () => {
     });
     paint("C5:E5", selectedVehicle.vehicleType || "");
     paint("F5", "Client Name:", { fill: grey, bold: true });
-    paint("G5", clientName);
+    paint("G5:H5", clientName);
     paint("A6:B6", "Vehicle Number:", {
       fill: grey,
       bold: true,
@@ -641,7 +728,7 @@ const Monthlylog = () => {
     });
     paint("C6:E6", selectedVehicle.vehicleNumber || "");
     paint("F6", "Site Name:", { fill: grey, bold: true });
-    paint("G6", siteName);
+    paint("G6:H6", siteName);
 
     try {
       const response = await fetch(companyLogo);
@@ -677,6 +764,7 @@ const Monthlylog = () => {
       "Hours",
       "KM",
       "Work Description",
+      "E.Name",
       "E.Sign",
     ];
 
@@ -700,7 +788,7 @@ const Monthlylog = () => {
           return time;
         }
 
-        return `${hour % 12 || 12}.${pad(minute)}${hour >= 12 ? "PM" : "AM"}`;
+        return `${hour % 12 || 12}:${pad(minute)}${hour >= 12 ? "PM" : "AM"}`;
       };
 
       const values = [
@@ -716,6 +804,7 @@ const Monthlylog = () => {
         row.hours === "" ? "" : Number(row.hours),
         row.km === "" ? "" : Number(row.km),
         row.workDescription || "",
+        row.engineerName || "",
         row.engineerSign || "",
       ];
 
@@ -723,7 +812,7 @@ const Monthlylog = () => {
         const col = String.fromCharCode(65 + index);
 
         paint(`${col}${excelRow}`, value, {
-          alignment: index >= 5 ? "left" : "center",
+          alignment: "center",
           size: 8,
           height: 14,
         });
@@ -744,29 +833,19 @@ const Monthlylog = () => {
       const line = bottom + index;
 
       paint(`A${line}`, label, { bold: true, height: 17 });
-      paint(`B${line}`, value === "" ? "" : Number(value));
+      paint(`B${line}:C${line}`, value === "" ? "" : Number(value), { bold: true });
 
-      sheet.getCell(`A${line}`).border = {
-        top: border.top,
-        left: border.left,
-        bottom: border.bottom,
-      };
 
-      sheet.getCell(`B${line}`).border = {
-        top: border.top,
-        right: border.right,
-        bottom: border.bottom,
-      };
     });
 
-    paint(`C${bottom}:G${bottom + 2}`, `Remarks: ${remarks || ""}`, {
+    paint(`D${bottom}:H${bottom + 2}`, `Remarks: ${remarks || ""}`, {
       fill: "FFFFFF",
       bold: false,
       alignment: "left",
       size: 9,
     });
 
-    const remarksCell = sheet.getCell(`C${bottom}`);
+    const remarksCell = sheet.getCell(`D${bottom}`);
     remarksCell.alignment = {
       horizontal: "left",
       vertical: "top",
@@ -788,19 +867,19 @@ const Monthlylog = () => {
     });
 
     paint(
-      `F${signRow}:G${signRow}`,
-      siteManagerSignature || "Site Manager Sign",
+      `F${signRow}:H${signRow}`,
+      siteManagerSignature ? `Site Manager Signature: ${siteManagerSignature}` : "Site Manager Signature",
       { bold: true },
     );
 
-    for (let col = 1; col <= 7; col++) {
+    for (let col = 1; col <= 8; col++) {
       const cell = sheet.getCell(signRow, col);
 
       cell.border = {
         top: border.top,
         bottom: border.bottom,
         ...(col === 1 ? { left: border.left } : {}),
-        ...(col === 7 ? { right: border.right } : {}),
+        ...(col === 8 ? { right: border.right } : {}),
       };
     }
 
@@ -816,7 +895,7 @@ const Monthlylog = () => {
       indent: 0,
     };
 
-    sheet.pageSetup.printArea = `A1:G${signRow}`;
+    sheet.pageSetup.printArea = `A1:H${signRow}`;
 
     const bytes = await workbook.xlsx.writeBuffer();
 
@@ -856,7 +935,7 @@ const Monthlylog = () => {
     const green = [198, 218, 160];
     const grey = [195, 195, 195];
 
-    const columnWidths = [22.5, 17, 15, 11.5, 13, 74, 25];
+    const columnWidths = [19, 17, 14, 12, 13, 54, 25, 24];
 
     const setInk = () => {
       pdf.setTextColor(0, 0, 0);
@@ -914,7 +993,7 @@ const Monthlylog = () => {
       columnWidths[2] + columnWidths[3] + columnWidths[4];
 
     const descriptionWidth = columnWidths[5];
-    const signatureWidth = columnWidths[6];
+    const signatureWidth = columnWidths[6] + columnWidths[7];
 
     const logoWidth = firstGroupWidth;
     const headingWidth = width - logoWidth;
@@ -1043,6 +1122,7 @@ const Monthlylog = () => {
       "Hours",
       "KM",
       "Work Description",
+      "E.Name",
       "E.Sign",
     ];
 
@@ -1069,7 +1149,7 @@ const Monthlylog = () => {
 
         const [hr, mn] = time.split(":").map(Number);
 
-        return `${hr % 12 || 12}.${pad(mn)}${hr >= 12 ? "PM" : "AM"}`;
+        return `${hr % 12 || 12}:${pad(mn)}${hr >= 12 ? "PM" : "AM"}`;
       };
 
       const values = [
@@ -1085,6 +1165,7 @@ const Monthlylog = () => {
         row.hours,
         row.km,
         row.workDescription,
+        row.engineerName,
         row.engineerSign,
       ];
 
@@ -1097,7 +1178,7 @@ const Monthlylog = () => {
 
         write(value, colX, cursor, w, rowHeight, {
           size: 7.5,
-          align: index >= 5 ? "left" : "center",
+          align: "center",
         });
 
         colX += w;
@@ -1107,7 +1188,7 @@ const Monthlylog = () => {
     });
 
     const summaryTop = cursor;
-    const kmBlockWidth = columnWidths[0] + columnWidths[1];
+    const kmBlockWidth = columnWidths[0] + columnWidths[1] + columnWidths[2];
     const summaryHeight = 3 * 5.2;
 
     box(x + kmBlockWidth, summaryTop, width - kmBlockWidth, summaryHeight);
@@ -1132,23 +1213,25 @@ const Monthlylog = () => {
       ["Close Kms", closeKm],
       ["Total Kms", totalKm],
     ].forEach(([label, value]) => {
-      box(x, cursor, kmBlockWidth, 5.2);
+      box(x, cursor, columnWidths[0], 5.2);
+      box(x + columnWidths[0], cursor, kmBlockWidth - columnWidths[0], 5.2);
 
-      write(label, x + 1, cursor, columnWidths[0] + 2, 5.2, {
+      write(label, x, cursor, columnWidths[0], 5.2, {
         size: 8,
         bold: true,
         align: "left",
       });
 
-      write(value, x + columnWidths[0], cursor, columnWidths[1] - 1, 5.2, {
+      write(value, x + columnWidths[0], cursor, kmBlockWidth - columnWidths[0], 5.2, {
         size: 8,
-        align: "right",
+        align: "center",
+        bold: true,
       });
 
       cursor += 5.2;
     });
 
-    box(x, cursor, width, 22);
+    box(x, cursor, width, 28);
 
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(8.5);
@@ -1156,7 +1239,7 @@ const Monthlylog = () => {
     pdf.text("Om Tranns Infra corporation Pvt. Ltd.", x + 1, cursor + 4.8);
 
     pdf.text(
-      String(siteManagerSignature || "Site Manager Sign"),
+      String(siteManagerSignature ? `Site Manager Signature: ${siteManagerSignature}` : "Site Manager Signature"),
       x + width - 3,
       cursor + 4.8,
       { align: "right" },
@@ -1457,8 +1540,20 @@ const Monthlylog = () => {
                 <th>OUT TIME</th>
                 <th>Hours</th>
                 <th>KM</th>
-                <th>Work Description</th>
-                <th>Engineer Sign</th>
+                <th className="monthly-description-heading" tabIndex={0} ref={descriptionHeader}
+                  onCopy={onDescriptionCopy}
+                  onClick={() => rows.length && setDescriptionRange([0, rows.length - 1])}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      if (rows.length) setDescriptionRange([0, rows.length - 1]);
+                    }
+                  }}>
+                  Work Description
+                  <button type="button" className="monthly-description-copy no-print" title="Copy work descriptions" aria-label="Copy work descriptions" onClick={(event) => { event.stopPropagation(); copyDescription(); }}><Copy size={13} /></button>
+                </th>
+                <th>E.Name</th>
+                <th>E.Sign</th>
               </tr>
             </thead>
 
@@ -1468,25 +1563,11 @@ const Monthlylog = () => {
                   <td className="date-cell">{formatDate(row.date)}</td>
 
                   <td>
-                    <input
-                      type="time"
-                      value={row.inTime}
-                      aria-label={`In time for ${formatDate(row.date)}`}
-                      onChange={(event) =>
-                        handleRowChange(index, "inTime", event.target.value)
-                      }
-                    />
+                    <LogTimeInput value={row.inTime} label={`In time for ${formatDate(row.date)}`} onChange={(value) => handleRowChange(index, "inTime", value)} />
                   </td>
 
                   <td>
-                    <input
-                      type="time"
-                      value={row.outTime}
-                      aria-label={`Out time for ${formatDate(row.date)}`}
-                      onChange={(event) =>
-                        handleRowChange(index, "outTime", event.target.value)
-                      }
-                    />
+                    <LogTimeInput value={row.outTime} label={`Out time for ${formatDate(row.date)}`} onChange={(value) => handleRowChange(index, "outTime", value)} />
                   </td>
 
                   <td>
@@ -1510,8 +1591,30 @@ const Monthlylog = () => {
                     />
                   </td>
 
-                  <td>
+                  <td className={`monthly-description-cell${descriptionRange && index >= descriptionRange[0] && index <= descriptionRange[1] ? " description-selected" : ""}`}
+                    onMouseDown={(event) => {
+                      if (event.button !== 0) return;
+                      if (event.shiftKey && descriptionAnchor.current !== null) {
+                        event.preventDefault();
+                        setDescriptionRange([Math.min(index, descriptionAnchor.current), Math.max(index, descriptionAnchor.current)]);
+                        event.currentTarget.querySelector("input")?.focus();
+                      } else {
+                        descriptionAnchor.current = index;
+                        setDescriptionRange(null);
+                      }
+                      descriptionDragging.current = true;
+                    }}
+                    onMouseEnter={() => {
+                      if (descriptionDragging.current && descriptionAnchor.current !== null && index !== descriptionAnchor.current) {
+                        setDescriptionRange([Math.min(index, descriptionAnchor.current), Math.max(index, descriptionAnchor.current)]);
+                      }
+                    }}>
                     <input
+                      onCopy={onDescriptionCopy}
+                      onPaste={(event) => onDescriptionPaste(event, descriptionRange?.[0] ?? index)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape" || (!event.ctrlKey && !event.metaKey && !event.shiftKey)) setDescriptionRange(null);
+                      }}
                       type="text"
                       value={row.workDescription}
                       maxLength={250}
@@ -1526,6 +1629,7 @@ const Monthlylog = () => {
                     />
                   </td>
 
+                  <td><input type="text" value={row.engineerName || ""} maxLength={100} aria-label={`Engineer name for ${formatDate(row.date)}`} onChange={(event) => handleRowChange(index, "engineerName", event.target.value)} /></td>
                   <td>
                     <input
                       type="text"
@@ -1563,43 +1667,15 @@ const Monthlylog = () => {
               />
             </div>
 
-            <div className="summary-label">Total Days</div>
-
-            <div className="summary-value calculated">{enteredDays}</div>
-
             <div className="summary-label">Close Kms</div>
 
             <div className="summary-value calculated">{closeKm}</div>
-
-            <div className="summary-label">Working days</div>
-
-            <div className="summary-value calculated">{workingDays}</div>
 
             <div className="summary-label">Total Kms</div>
 
             <div className="summary-value calculated">{totalKm}</div>
 
-            <div className="summary-label">Breakdown days</div>
 
-            <div className="summary-value">
-              <input
-                type="number"
-                min="0"
-                max={rows.length}
-                step="1"
-                value={breakdownDays}
-                onChange={(event) => {
-                  const value = event.target.value;
-
-                  if (
-                    value === "" ||
-                    (/^\d+$/.test(value) && Number(value) <= rows.length)
-                  ) {
-                    setBreakdownDays(value);
-                  }
-                }}
-              />
-            </div>
           </div>
 
           <div className="remarks-box">
@@ -1623,7 +1699,7 @@ const Monthlylog = () => {
             <input
               type="text"
               value={siteManagerSignature}
-              placeholder="Site Manager Signature"
+              placeholder=""
               maxLength={100}
               onChange={(event) => setSiteManagerSignature(event.target.value)}
             />
@@ -1633,6 +1709,35 @@ const Monthlylog = () => {
         </div>
 
         <div className="monthly-sheet-calculation no-print">
+          <div className="monthly-extra-days">            <div className="summary-label">Total Days</div>
+
+            <div className="summary-value calculated">{enteredDays}</div>
+
+            <div className="summary-label">Working days</div>
+
+            <div className="summary-value calculated">{workingDays}</div>
+
+            <div className="summary-label">Breakdown days</div>
+
+            <div className="summary-value">
+              <input
+                type="number"
+                min="0"
+                max={rows.length}
+                step="1"
+                value={breakdownDays}
+                onChange={(event) => {
+                  const value = event.target.value;
+
+                  if (
+                    value === "" ||
+                    (/^\d+$/.test(value) && Number(value) <= rows.length)
+                  ) {
+                    setBreakdownDays(value);
+                  }
+                }}
+              />
+            </div></div>
           Total Hours: <strong>{totalHours.toFixed(2)}</strong>
         </div>
       </div>

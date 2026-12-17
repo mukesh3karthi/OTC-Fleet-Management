@@ -1925,6 +1925,7 @@ const AllocateVehicle = () => {
                                                             quotation.quotationId,
                                                           vehicleNumber:
                                                             row.vehicleNumber,
+                                                          allocatedBy: text(row.allocatedBy),
                                                           vehicleType: text(
                                                             row.vehicleType,
                                                           ),
@@ -4530,6 +4531,7 @@ function CraneBulkAllocation({
 }) {
   const [rows, setRows] = useState(() => [newCraneRow()]);
   const [busy, setBusy] = useState(false);
+  const [allocatedBy, setAllocatedBy] = useState("");
   const [expanded, setExpanded] = useState({});
   const [message, setMessage] = useState("");
   const lock = useRef(false);
@@ -4560,6 +4562,10 @@ function CraneBulkAllocation({
   );
   const save = async () => {
     if (lock.current) return;
+    if (!allocatedBy.trim()) {
+      setMessage("Allocated By person name is required.");
+      return;
+    }
     const pending = rows.filter((row) => row.state !== "saved");
     if (!pending.length) {
       setMessage("All rows are already saved. Add another row to continue.");
@@ -4603,6 +4609,7 @@ function CraneBulkAllocation({
         try {
           await onSaveRow({
             ...row,
+            allocatedBy: allocatedBy.trim(),
             vehicleNumber: normalizeCraneNumber(row.vehicleNumber),
           });
           patch(row.id, { state: "saved", error: "" });
@@ -4653,6 +4660,21 @@ function CraneBulkAllocation({
             </button>
           ))}
         </div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14, padding: "12px 16px", marginBottom: 12, background: "#f3f8f8", border: "1px solid #dce7e9", borderRadius: 8 }}>
+        <label htmlFor="crane-bulk-allocated-by" style={{ fontSize: 13, fontWeight: 600, color: "#123e4b" }}>
+          Allocated By *
+        </label>
+        <input
+          id="crane-bulk-allocated-by"
+          type="text"
+          placeholder="Enter allocated person name"
+          value={allocatedBy}
+          disabled={busy}
+          onChange={(event) => setAllocatedBy(event.target.value)}
+          required
+          style={{ width: 280, maxWidth: "100%", padding: "10px 12px", border: "1px solid #cddde0", borderRadius: 7, font: "inherit", background: "#fff" }}
+        />
       </div>
       <div className="crane-bulk-scroll">
         <div className="crane-bulk-table">

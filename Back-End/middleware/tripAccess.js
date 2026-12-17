@@ -41,6 +41,13 @@ function employeePermission(req) {
       documentFile
     )
       return requireAction("download");
+    // Dashboard viewers may read individual movement orders, not modify them.
+    if (
+      allowed("tracking.dashboard.view") &&
+      ["tracking.vehicleDetails", "tracking.projectMovement", "tracking.lineMovement",
+       "tracking.craneMovement", "tracking.intercartingMovement"].includes(module) &&
+      /^\/(?:[a-f\d]{24}|trip\/[^/]+)\/?$/i.test(path)
+    ) return null;
     return requireAction("view");
   }
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(method))
@@ -65,6 +72,8 @@ function employeePermission(req) {
   }
 
   if (module === "managementApproval") {
+    if (method === "PUT" && /^\/[^/]+\/enquiry-amounts\/?$/.test(path))
+      return requireAction("approve");
     if (
       method !== "PUT" ||
       !/^\/[^/]+\/(?:order-approval|confirm-quotation|project-vehicle-allocation-requests\/[^/]+\/decision|transport-replacement-requests\/[^/]+\/review)\/?$/.test(
@@ -145,6 +154,8 @@ function employeePermission(req) {
 function sanitizeEmployeeTripData(value, module, permissions) {
   if (value == null || typeof value !== "object") return value;
   if (Buffer.isBuffer(value)) return undefined;
+  if (value instanceof Date) return value.toJSON();
+  if (value._bsontype === "ObjectId" && typeof value.toHexString === "function") return value.toHexString();
   const source = typeof value.toJSON === "function" ? value.toJSON() : value;
   if (Array.isArray(source))
     return source.map((item) =>

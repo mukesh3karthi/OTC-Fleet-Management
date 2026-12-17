@@ -1,4 +1,3 @@
-
 /* =========================================
    MONTHLY LOG PAGE
 ========================================= */
@@ -1083,12 +1082,147 @@ body.monthly-modal-open {
     border-radius: 8px;
     background: linear-gradient(110deg, #0b3044, #10465e 55%, #106574);
   }
-  .monthly-log-page .monthly-log-title h1 { color: #fff; font-size: 18px; line-height: 1.25; }
-  .monthly-log-page .monthly-log-title p { color: #c6e1f3; font-size: 11px; }
-  .monthly-log-page .monthly-back-button { color: #fff; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.28); }
-  .monthly-log-page .monthly-back-button:hover { color: #fff; background: rgba(255,255,255,.16); }
-  .monthly-log-page .monthly-toolbar-actions button { font-size: 12px; min-height: 34px; }
-  .monthly-log-page .monthly-filter-card { padding: 8px 12px; gap: 10px; margin-bottom: 8px; }
+  .monthly-log-page .monthly-log-title h1 {
+    color: #fff;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .monthly-log-page .monthly-log-title p {
+    color: #c6e1f3;
+    font-size: 11px;
+  }
+  .monthly-log-page .monthly-back-button {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .monthly-log-page .monthly-back-button:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .monthly-log-page .monthly-toolbar-actions button {
+    font-size: 12px;
+    min-height: 34px;
+  }
+  .monthly-log-page .monthly-filter-card {
+    padding: 8px 12px;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
   .monthly-log-page .monthly-input-with-icon,
-  .monthly-log-page .monthly-filter-field select { height: 34px; }
+  .monthly-log-page .monthly-filter-field select {
+    height: 34px;
+  }
+}
+
+/* Eight-column sheet and reference footer alignment */
+.monthly-entry-table th:nth-child(7),
+.monthly-entry-table td:nth-child(7),
+.monthly-entry-table th:nth-child(8),
+.monthly-entry-table td:nth-child(8) {
+  width: 95px;
+}
+.monthly-entry-table td:nth-child(6) input {
+  text-align: center;
+}
+.monthly-summary-section {
+  grid-template-columns: 256px minmax(0, 1fr);
+}
+.summary-table {
+  grid-template-columns: 92px 164px;
+  border-right: 0;
+}
+.summary-table > div {
+  justify-content: center;
+  border-right: 1px solid #111;
+  border-bottom: 1px solid #111;
+}
+.summary-table > div:nth-child(4n) {
+  border-right: 1px solid #111;
+}
+.summary-table > div:nth-last-child(-n + 4) {
+  border-bottom: 1px solid #111;
+}
+.summary-table > div:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+.summary-value input {
+  text-align: center;
+  font-weight: 700;
+}
+.summary-value.calculated {
+  background: #fff;
+}
+.monthly-signature-footer {
+  min-height: 150px;
+  border-top: 2px solid #111;
+  align-items: start;
+  font-weight: 700;
+}
+.site-manager-signature {
+  text-align: right;
+}
+.site-manager-signature span {
+  order: -1;
+  font-weight: 700;
+}
+.site-manager-signature input {
+  text-align: right;
+}
+.monthly-extra-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.monthly-extra-days input {
+  width: 75px;
+}
+
+/* Align metadata with the eight-column table. */
+.monthly-meta-grid {
+  grid-template-columns: 174px 210px minmax(0, 1fr) 190px;
+}
+.monthly-meta-grid .meta-value {
+  justify-content: center;
+  text-align: center;
+}
+.monthly-meta-grid .editable-meta input {
+  text-align: center;
+}
+
+/* Work Description selection and clipboard controls (screen only). */
+@media screen {
+  .monthly-entry-table .monthly-description-heading {
+    position: relative;
+    cursor: pointer;
+    padding-right: 24px;
+  }
+  .monthly-description-copy {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #075e55;
+    cursor: pointer;
+  }
+  .monthly-description-copy:hover {
+    background: #d7ebe6;
+  }
+  .monthly-entry-table .description-selected input {
+    background: #e0f2ed;
+    box-shadow: inset 0 0 0 1px #319687;
+  }
+  .monthly-entry-table .description-selected input::selection {
+    background: transparent;
+  }
 }

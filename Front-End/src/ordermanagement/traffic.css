@@ -7755,10 +7755,15 @@ tr:has(> td.traffic-project-material-cell) > td {
 }
 
 /* Dashboard allocation quantity columns */
-.traffic-order-table .traffic-qty-pending { color: var(--tm-warning); }
-.traffic-order-table .traffic-qty-allocated { color: var(--tm-success); }
-.traffic-order-table { min-width: 1100px; }
-
+.traffic-order-table .traffic-qty-pending {
+  color: var(--tm-warning);
+}
+.traffic-order-table .traffic-qty-allocated {
+  color: var(--tm-success);
+}
+.traffic-order-table {
+  min-width: 1100px;
+}
 
 /* Standalone order viewport: shared route, original full-screen layout. */
 .traffic-page.traffic-standalone-page {
@@ -7770,7 +7775,9 @@ tr:has(> td.traffic-project-material-cell) > td {
   box-sizing: border-box;
   overflow: hidden;
 }
-body:has(> .traffic-standalone-page) { overflow: hidden; }
+body:has(> .traffic-standalone-page) {
+  overflow: hidden;
+}
 .traffic-standalone-page > .traffic-standalone-shell,
 .traffic-standalone-page > .traffic-standalone-shell > .traffic-modal {
   min-width: 0;
@@ -7798,33 +7805,85 @@ body:has(> .traffic-standalone-page) { overflow: hidden; }
   max-width: 100%;
   box-sizing: border-box;
 }
-.traffic-standalone-page .traffic-project-compact-modal .traffic-project-batch .traffic-project-allocation-table-wrap {
+.traffic-standalone-page
+  .traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-allocation-table-wrap {
   overflow-x: auto;
 }
-.traffic-standalone-page .traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table {
+.traffic-standalone-page
+  .traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table {
   width: 100% !important;
   min-width: 1180px !important;
   table-layout: fixed !important;
   box-sizing: border-box;
 }
-.traffic-standalone-page .traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table th,
-.traffic-standalone-page .traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table td {
+.traffic-standalone-page
+  .traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  th,
+.traffic-standalone-page
+  .traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  td {
   box-sizing: border-box;
   min-width: 0 !important;
   padding-inline: 5px !important;
   white-space: normal !important;
   overflow-wrap: anywhere;
 }
-.traffic-standalone-page .traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table input {
+.traffic-standalone-page
+  .traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  input {
   min-width: 0 !important;
   max-width: 100%;
   box-sizing: border-box;
   padding-inline: 7px;
 }
-.traffic-standalone-page .traffic-project-compact-modal .traffic-project-batch .traffic-project-quotation-table .traffic-project-row-add {
+.traffic-standalone-page
+  .traffic-project-compact-modal
+  .traffic-project-batch
+  .traffic-project-quotation-table
+  .traffic-project-row-add {
   max-width: 100%;
   min-width: 0 !important;
   white-space: normal !important;
   font-size: 12px;
   box-sizing: border-box;
+}
+
+/* Crane-only order overview and supporting documents */
+.traffic-order-overview.traffic-crane-overview {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.traffic-order-overview.traffic-crane-overview strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.traffic-crane-documents-heading {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: #f4fbf9;
+  color: var(--tm-primary);
+  font-size: 12px;
+}
+.traffic-crane-multiple-documents .traffic-crane-compact-main {
+  border-top: 1px solid #e3eaec;
+}
+.traffic-crane-multiple-documents .traffic-crane-compact-file strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .traffic-order-overview.traffic-crane-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
