@@ -489,9 +489,9 @@ const cjformatTime = (value) =>
     : "—";
 const cjoperation = (raw = {}) => ({
   status: raw.status || "Pending",
-  pointInAt: cjlocalTime(raw.pointInAt),
+  pointInAt: cjlocalTime(raw.pointInAt).slice(0, 10),
   completedAt: cjlocalTime(raw.completedAt).slice(0, 10),
-  pointOutAt: cjlocalTime(raw.pointOutAt),
+  pointOutAt: cjlocalTime(raw.pointOutAt).slice(0, 10),
   remarks: raw.remarks || "",
 });
 const cjoperationStatus = (operation) =>
@@ -765,7 +765,7 @@ const CraneJourneyPopup = () => {
           ["pointInAt", "completedAt", "pointOutAt"].map((key) => [
             key,
             raw[key]
-              ? new Date(key === "completedAt" ? `${raw[key]}T00:00:00` : raw[key]).toISOString()
+              ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw[key]) ? `${raw[key]}T00:00:00` : raw[key]).toISOString()
               : null,
           ]),
         ),
