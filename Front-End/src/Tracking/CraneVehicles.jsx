@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft, Search, RefreshCw, Truck, Navigation, X, Save, Plus, Route, FileText, Upload, Eye } from "lucide-react";
 import "./cranevehicles.css";
@@ -547,6 +547,62 @@ const cjunwrap = (payload) =>
   payload?.trip ||
   payload?.order ||
   payload;
+// The journey's startKm remains its original odometer. Each day has its own
+// starting/closing readings. Keep legacy duplicates in storage, but use only
+// the latest saved record for each date in the daily view.
+const cjdateKey = (value) => String(value || "").slice(0, 10);
+const cjkm = (value) => {
+  if (value == null || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+};
+const cjSavedTime = (entry) =>
+  new Date(entry.savedAt || entry.updatedAt || 0).getTime() || 0;
+const cjDailyHistory = (journey) => {
+  if (!journey) return [];
+  const records = cjlist(journey.history);
+  const byDate = new Map();
+  for (const entry of records.length ? records : [journey]) {
+    const date = cjdateKey(entry.date);
+    if (!date) continue;
+    const previous = byDate.get(date);
+    if (!previous || cjSavedTime(entry) >= cjSavedTime(previous))
+      byDate.set(date, { ...entry, date });
+  }
+  const entries = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const tripStart = cjkm(journey.startKm) ?? cjkm(entries[0]?.startKm);
+  let previousClosing = tripStart;
+  return entries.map((entry) => {
+    const endKm = cjkm(entry.endKm);
+    const dailyStartKm = previousClosing;
+    const dailyKm = endKm !== null && dailyStartKm !== null
+      ? endKm - dailyStartKm : null;
+    const runningKm = endKm !== null && tripStart !== null
+      ? endKm - tripStart : null;
+    if (endKm !== null) previousClosing = endKm;
+    return { ...entry, dailyStartKm, dailyKm, runningKm };
+  });
+};
+const cjDailyFields = (entry) => ({
+  origin: entry.origin || "",
+  destination: entry.destination || "",
+  currentLocation: entry.currentLocation || "",
+  endKm: entry.endKm ?? "",
+  loadedMaterial: cjfirstValue(entry.loadedMaterial, entry.movementMaterial, entry.material),
+  loadedWeightTons: entry.loadedWeightTons ?? "",
+  tgNo: cjfirstValue(entry.tgNo, entry.tgNumber),
+  status: entry.status || "Idle",
+  remarks: entry.remarks || "",
+  updatedBy: entry.updatedBy || "",
+});
+// Journey-level documents and operation details stay current when selecting
+// a past movement date; only that day's editable movement fields are restored.
+const cjFormForDay = (record, trip, vehicle, date) => {
+  const next = cjformFor(record, trip, vehicle);
+  if (!date) return next;
+  const entry = cjDailyHistory(record).find((item) => item.date === date);
+  return { ...next, ...(entry ? cjDailyFields(entry) : {}), date };
+};
 const cjstatuses = [
   "Idle",
   "Moving",
@@ -570,6 +626,7 @@ const CraneJourneyPopup = () => {
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
@@ -590,10 +647,14 @@ const CraneJourneyPopup = () => {
     [vehicle],
   );
   const current = journeys.find((j) => j.journeyId === selectedId);
-  const totalHistory = journeys.flatMap((journey, tripIndex) => {
-    const records = cjlist(journey.history);
-    return (records.length ? records : [journey]).map((entry, index) => ({ ...entry, journeyId: journey.journeyId, tripNumber: tripIndex + 1, rowKey: `${journey.journeyId}-${entry.historyId || index}` }));
-  }).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || new Date(a.savedAt || a.updatedAt || 0) - new Date(b.savedAt || b.updatedAt || 0));
+  const totalHistory = journeys.flatMap((journey, tripIndex) =>
+    cjDailyHistory(journey).map((entry) => ({
+      ...entry,
+      journeyId: journey.journeyId,
+      tripNumber: tripIndex + 1,
+      rowKey: `${journey.journeyId}-${entry.date}`,
+    })),
+  ).sort((a, b) => a.date.localeCompare(b.date) || cjSavedTime(a) - cjSavedTime(b));
 
   const day = form
     ? tripDaysThroughPointOut(
@@ -602,25 +663,19 @@ const CraneJourneyPopup = () => {
         form.date,
       )
     : 1;
+  const currentDailyHistory = cjDailyHistory(current);
   const history = buildEveryDayHistory(
-    cjlist(current?.history).map((entry) => ({
-      ...entry,
-      runningKm:
-        entry.startKm != null && entry.endKm != null
-          ? entry.endKm - entry.startKm
-          : 0,
-    })),
+    currentDailyHistory,
     form?.loading?.pointInAt || form?.date || current?.createdAt,
     form?.unloading?.pointOutAt,
     cjtoday(),
   );
-  const previousUpdate = cjlist(current?.history)
-    .filter((entry) => entry.date < (form?.date || ""))
-    .sort(
-      (a, b) =>
-        String(b.date).localeCompare(String(a.date)) ||
-        new Date(b.savedAt) - new Date(a.savedAt),
-    )[0];
+  const earlierUpdates = currentDailyHistory.filter((entry) => entry.date < (form?.date || ""));
+  const previousUpdate = earlierUpdates.at(-1);
+  const previousReading = [...earlierUpdates].reverse().find((entry) => cjkm(entry.endKm) !== null);
+  const dailyStartKm = cjkm(previousReading?.endKm) ?? cjkm(form?.startKm);
+  const nextReading = currentDailyHistory.find((entry) =>
+    entry.date > (form?.date || "") && cjkm(entry.endKm) !== null);
   const unloadingCompleted = form?.unloading?.status === "Completed";
   const replaced =
     String(vehicle?.vehicleStatus || "").toLowerCase() === "replaced";
@@ -686,7 +741,16 @@ const CraneJourneyPopup = () => {
   const setField = (name, value) => {
     setError("");
     setNotice("");
-    setForm((previous) => ({ ...previous, [name]: value }));
+    setForm((previous) => {
+      if (name !== "date") return { ...previous, [name]: value };
+      const entry = cjDailyHistory(current).find((item) => item.date === value);
+      return {
+        ...previous,
+        ...(entry ? cjDailyFields(entry) : {}),
+        startKm: current?.startKm ?? previous.startKm,
+        date: value,
+      };
+    });
   };
   const setOperation = (section, name, value) => {
     setError("");
@@ -699,7 +763,6 @@ const CraneJourneyPopup = () => {
   const addTrip = () => {
     setSelectedId("");
     const next = cjformFor(null, trip, vehicle);
-    next.startKm = journeys[journeys.length - 1]?.endKm ?? "";
     setForm(next);
     setError("");
     setNotice("");
@@ -713,7 +776,7 @@ const CraneJourneyPopup = () => {
   const save = async (event) => {
     event.preventDefault();
     if (selectedId ? !canEdit : !canAdd) return;
-    if (!form || !vehicle || locked) return;
+    if (!form || !vehicle || locked || savingRef.current) return;
     if (
       !form.origin.trim() ||
       !form.destination.trim() ||
@@ -731,7 +794,9 @@ const CraneJourneyPopup = () => {
       return;
     }
     const parseKm = (value) => (value === "" ? null : Number(value));
-    const startKm = parseKm(form.startKm),
+    // Keep the original trip odometer in startKm for cumulative Running KM.
+    // Submit it separately from the derived daily starting reading.
+    const startKm = parseKm(previousUpdate ? (current?.startKm ?? form.startKm) : form.startKm),
       endKm = parseKm(form.endKm);
     if (
       [startKm, endKm].some(
@@ -742,18 +807,28 @@ const CraneJourneyPopup = () => {
       setError("End KM must be at least Start KM.");
       return;
     }
+    if ((startKm === null || endKm === null) && !currentDailyHistory.some((row) =>
+      row.date === form.date && cjkm(row.endKm) === null && endKm === null)) {
+      setError("Enter Starting KM and Today KM for this movement.");
+      return;
+    }
     if (form.podFile && !unloadingCompleted) {
       setError("Complete unloading before uploading POD.");
       return;
     }
     if (
       form.endKm !== "" &&
-      previousUpdate?.endKm != null &&
-      Number(form.endKm) < Number(previousUpdate.endKm)
+      dailyStartKm != null &&
+      Number(form.endKm) < dailyStartKm
     ) {
       setError("Today KM cannot be less than yesterday KM.");
       return;
     }
+    if (endKm !== null && nextReading && endKm > cjkm(nextReading.endKm)) {
+      setError("Today KM cannot be greater than the next saved movement's Today KM.");
+      return;
+    }
+    savingRef.current = true;
     setSaving(true);
     setError("");
     setNotice("");
@@ -817,7 +892,7 @@ const CraneJourneyPopup = () => {
       const pendingFiles = { lrFile: form.lrFile, ewayBillFile: form.ewayBillFile, podFile: form.podFile };
       setTrip(updatedOrder);
       setSelectedId(saved.journeyId);
-      setForm({ ...cjformFor(updatedJourney, updatedOrder, updatedVehicle), ...pendingFiles });
+      setForm({ ...cjFormForDay(updatedJourney, updatedOrder, updatedVehicle, form.date), ...pendingFiles });
       for (const [type, field, label] of [["lr", "lrFile", "LR"], ["ewayBill", "ewayBillFile", "E-Way Bill"], ["pod", "podFile", "POD"]]) {
         if (!pendingFiles[field]) continue;
         const upload = new FormData();
@@ -838,7 +913,7 @@ const CraneJourneyPopup = () => {
         if (!updatedJourney) throw new Error("Movement saved, but uploaded document could not be confirmed. Refresh to verify.");
         pendingFiles[field] = null;
         setTrip(updatedOrder);
-        setForm({ ...cjformFor(updatedJourney, updatedOrder, updatedVehicle), ...pendingFiles });
+        setForm({ ...cjFormForDay(updatedJourney, updatedOrder, updatedVehicle, form.date), ...pendingFiles });
       }
       setNotice(
         "Movement saved for this trip. Use Add Trip for another journey on the same date.",
@@ -846,6 +921,7 @@ const CraneJourneyPopup = () => {
     } catch (err) {
       setError(err.message || "Unable to save trip.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -1049,8 +1125,8 @@ const CraneJourneyPopup = () => {
                           type="number"
                           min="0"
                           step="0.01"
-                          value={previousUpdate?.endKm ?? form.startKm}
-                          readOnly={!!previousUpdate}
+                          value={previousUpdate && current?.startKm != null ? dailyStartKm ?? "" : form.startKm}
+                          readOnly={!!previousUpdate && dailyStartKm !== null && current?.startKm != null}
                           onChange={(e) => setField("startKm", e.target.value)}
                         />
                       </label>
@@ -1355,13 +1431,12 @@ const CraneJourneyPopup = () => {
                       {totalHistory.length} updates · {journeys.length} trips
                     </span>
                   </div>
-                  <div style={{ overflowX: "auto", maxHeight: "380px" }}><table style={{ width: "100%", minWidth: "1100px", borderCollapse: "collapse", fontSize: "11px", textAlign: "left" }}><thead><tr>{["Trip", "Date", "From", "To", "Location", "Start KM", "Today KM", "Running KM", "Status", "Updated by", "Saved at", "Remarks"].map(label => <th key={label} scope="col" style={{ padding: "11px 12px", background: "#edf6f8", color: "#42677b", position: "sticky", top: 0 }}>{label}</th>)}</tr></thead><tbody>
+                  <div style={{ overflowX: "auto", maxHeight: "380px" }}><table style={{ width: "100%", minWidth: "1100px", borderCollapse: "collapse", fontSize: "11px", textAlign: "left" }}><thead><tr>{["Trip", "Date", "From", "To", "Location", "Start KM", "Today KM", "Daily KM", "Running KM", "Status", "Updated by", "Saved at", "Remarks"].map(label => <th key={label} scope="col" style={{ padding: "11px 12px", background: "#edf6f8", color: "#42677b", position: "sticky", top: 0 }}>{label}</th>)}</tr></thead><tbody>
                     {totalHistory.map(entry => <tr key={entry.rowKey}>{[
-                      `Trip ${entry.tripNumber}`, entry.date, entry.origin, entry.destination, entry.currentLocation, entry.startKm, entry.endKm,
-                      entry.endKm != null && entry.startKm != null ? Number(entry.endKm) - Number(entry.startKm) : null,
+                      `Trip ${entry.tripNumber}`, entry.date, entry.origin, entry.destination, entry.currentLocation, entry.dailyStartKm, entry.endKm, entry.dailyKm, entry.runningKm,
                       entry.status, entry.updatedBy, cjformatTime(entry.savedAt || entry.updatedAt), entry.remarks,
                     ].map((value, index) => <td key={index} style={{ padding: "10px 12px", borderBottom: "1px solid #e5edf2", color: "#254b5e" }}>{cjdisplay(value)}</td>)}</tr>)}
-                    {!totalHistory.length && <tr><td colSpan={12} style={{ padding: "24px", textAlign: "center" }}>No saved movement history yet.</td></tr>}
+                    {!totalHistory.length && <tr><td colSpan={13} style={{ padding: "24px", textAlign: "center" }}>No saved movement history yet.</td></tr>}
                   </tbody></table></div>
                 </section>
               </>

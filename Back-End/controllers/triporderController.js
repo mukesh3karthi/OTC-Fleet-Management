@@ -3955,6 +3955,55 @@ const correctLifecycleDetails = async (req, res) => {
   }
 };
 // Each Crane journey is independent of the order-level loading/unloading dates.
+// Daily Crane tracking is keyed by journey and date. Legacy duplicate rows are
+// retained; the latest saved row for a date is its editable daily record.
+const craneMovementDateKey = (value) => String(value || "").slice(0, 10);
+const craneMovementSavedTime = (row) =>
+  new Date(row.savedAt || row.updatedAt || 0).getTime() || 0;
+const craneMovementKm = (value) => {
+  if (value == null || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+};
+const craneDailyIndexes = (history) => {
+  const byDate = new Map();
+  history.forEach((row, index) => {
+    const date = craneMovementDateKey(row.date);
+    if (!date) return;
+    const previousIndex = byDate.get(date);
+    if (
+      previousIndex === undefined ||
+      craneMovementSavedTime(row) >=
+        craneMovementSavedTime(history[previousIndex])
+    )
+      byDate.set(date, index);
+  });
+  return [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b));
+};
+const recalculateCraneDailyKm = (history, tripStartKm) => {
+  let previousClosing = tripStartKm;
+  for (const [, index] of craneDailyIndexes(history)) {
+    const entry = history[index];
+    const endKm = craneMovementKm(entry.endKm);
+    if (endKm !== null && (previousClosing === null || endKm < previousClosing))
+      throw new Error(
+        "Today KM must be at least the previous saved movement's Today KM and must not exceed a later saved reading.",
+      );
+    history[index] = {
+      ...entry,
+      startKm: tripStartKm, // preserve the existing cumulative odometer contract
+      dailyStartKm: previousClosing,
+      dailyKm:
+        endKm !== null && previousClosing !== null
+          ? endKm - previousClosing
+          : null,
+      runningKm:
+        endKm !== null && tripStartKm !== null ? endKm - tripStartKm : null,
+    };
+    if (endKm !== null) previousClosing = endKm;
+  }
+  return history;
+};
 const saveCraneJourney = async (req, res) => {
   try {
     const result = await getTripDocument(req.params.id);
@@ -4042,8 +4091,45 @@ const saveCraneJourney = async (req, res) => {
     )
       return sendError(res, 400, "Invalid trip status.");
     const readKm = (raw) => (raw == null || raw === "" ? null : Number(raw));
-    const startKm = readKm(req.body.startKm),
-      endKm = readKm(req.body.endKm);
+    const enteredStartKm = readKm(req.body.startKm);
+    const endKm = readKm(req.body.endKm);
+    const history = Array.isArray(existing?.history)
+      ? [...existing.history]
+      : [];
+    if (!history.length && existing?.date) {
+      const snapshot = {};
+      for (const key of [
+        "date",
+        "origin",
+        "destination",
+        "currentLocation",
+        "loadedMaterial",
+        "loadedWeightTons",
+        "tgNo",
+        "startKm",
+        "endKm",
+        "status",
+        "loading",
+        "unloading",
+        "remarks",
+        "updatedBy",
+      ])
+        snapshot[key] = existing[key];
+      history.push({
+        ...snapshot,
+        historyId: makeId("CJH"),
+        savedAt: existing.updatedAt || existing.createdAt || new Date(),
+      });
+    }
+    const dailyIndexes = craneDailyIndexes(history);
+    const hasEarlierDay = dailyIndexes.some(([day]) => day < date);
+    // The first chronological movement may establish/correct the trip odometer.
+    // Later requests must not reset it, even if a stale client submits a new value.
+    const startKm = hasEarlierDay
+      ? (craneMovementKm(existing?.startKm) ??
+        craneMovementKm(history[dailyIndexes[0]?.[1]]?.startKm) ??
+        enteredStartKm)
+      : enteredStartKm;
     if (
       [startKm, endKm].some(
         (v) => v !== null && (!Number.isFinite(v) || v < 0),
@@ -4054,6 +4140,17 @@ const saveCraneJourney = async (req, res) => {
         res,
         400,
         "End KM must be at least Start KM; KM values must be non-negative.",
+      );
+    const existingDay = dailyIndexes.find(([day]) => day === date)?.[1];
+    const legacyWithoutReading =
+      existingDay !== undefined &&
+      endKm === null &&
+      craneMovementKm(history[existingDay].endKm) === null;
+    if ((startKm === null || endKm === null) && !legacyWithoutReading)
+      return sendError(
+        res,
+        400,
+        "Enter Starting KM and Today KM for this movement.",
       );
     const readOperation = (raw = {}) => {
       const operation = {
@@ -4161,17 +4258,64 @@ const saveCraneJourney = async (req, res) => {
       remarks: cleanString(req.body.remarks),
       updatedBy,
     };
-    const record = {
-      ...details,
+    const dayIndex = existingDay;
+    if (dayIndex === undefined) {
+      history.push({ ...details, historyId: makeId("CJH"), savedAt: now });
+    } else {
+      const previous = history[dayIndex];
+      // Same day = edit, not append. Keep the existing row ID and any
+      // unrecognized legacy fields. Preserve savedAt for identical requests.
+      const normalized = (value) => JSON.stringify(value ?? null);
+      const changed = Object.keys(details).some(
+        (key) => normalized(previous[key]) !== normalized(details[key]),
+      );
+      if (changed)
+        history[dayIndex] = {
+          ...previous,
+          ...details,
+          historyId: previous.historyId || makeId("CJH"),
+          savedAt: now,
+        };
+    }
+    try {
+      recalculateCraneDailyKm(history, startKm);
+    } catch (error) {
+      return sendError(res, 400, error.message);
+    }
+    // Keep the newest chronological day as the journey's summary, even when
+    // correcting an older day. Documents/operations remain journey-level.
+    const latestIndex = craneDailyIndexes(history).at(-1)?.[1];
+    const latest = history[latestIndex] || details;
+    const record = { ...details };
+    for (const key of [
+      "date",
+      "origin",
+      "destination",
+      "currentLocation",
+      "loadedMaterial",
+      "loadedWeightTons",
+      "tgNo",
+      "endKm",
+      "status",
+      "remarks",
+      "updatedBy",
+    ])
+      if (latest[key] !== undefined) record[key] = latest[key];
+    Object.assign(record, {
+      startKm,
       journeyId,
       createdAt: existing?.createdAt || now,
       updatedAt: now,
       revision: (Number(existing?.revision) || 0) + 1,
-      history: [
-        ...(existing?.history || []),
-        { ...details, historyId: makeId("CJH"), savedAt: now },
-      ],
-    };
+      // Preserve older duplicate rows, while keeping chronological order for
+      // existing consumers that read history's last element as the latest day.
+      history: history.sort(
+        (a, b) =>
+          craneMovementDateKey(a.date).localeCompare(
+            craneMovementDateKey(b.date),
+          ) || craneMovementSavedTime(a) - craneMovementSavedTime(b),
+      ),
+    });
     const condition = { allocationId, vehicleStatus: { $ne: "Replaced" } };
     let update, options;
     if (editing) {
