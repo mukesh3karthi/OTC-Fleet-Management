@@ -1565,3 +1565,10 @@
   border-color: #82cbc4;
   color: #00645f;
 }
+/* Shared order heading on vehicle lists only. */
+.vdt-page .movement-heading { padding: 9px 14px; gap: 10px; flex-wrap: wrap; }
+.vdt-page .movement-heading .vdt-title { flex: 1 1 260px; }
+.vdt-page .movement-heading .vdt-title h1 { margin: 0; }
+.vdt-page .movement-heading .vdt-title p { margin: 1px 0 0; font-size: 12px; color: #e2f4fa; }
+.vdt-page .movement-heading .vdt-heading-actions { flex-wrap: wrap; max-width: 100%; }
+.vdt-page .vct-line-panel .vct-table tbody td { overflow-wrap: anywhere; }

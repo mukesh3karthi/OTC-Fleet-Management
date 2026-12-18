@@ -112,7 +112,11 @@ export default function Intercartingorder({ authToken }) {
         const headers = employeeSession
           ? { "X-Employee-Module": "intercarting.orders" }
           : { Authorization: `Bearer ${token}` };
-        const response = await fetch(`${API_BASE_URL}/api/triporders`, {
+        // Production employee cookies are sent through the same-origin API proxy.
+        const requestUrl = employeeSession && import.meta.env.PROD
+          ? "/api/triporders"
+          : `${API_BASE_URL}/api/triporders`;
+        const response = await fetch(requestUrl, {
           headers,
           credentials: employeeSession ? "include" : "same-origin",
           signal: controller.signal,

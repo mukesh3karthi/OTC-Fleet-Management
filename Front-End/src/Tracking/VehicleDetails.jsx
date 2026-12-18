@@ -1,14 +1,28 @@
-const isLineVehicleTrip = (trip) => ["linemovement", "line", "wtgmovement", "wtg"].includes(String(trip?.movementType || trip?.movement || trip?.movementName || trip?.movementCategory || trip?.orderFinalization?.movementType || trip?.enquiryDetails?.movementType || "").trim().toLowerCase().replace(/[\s_-]+/g, ""));
+const isLineVehicleTrip = (trip) =>
+  ["linemovement", "line", "wtgmovement", "wtg"].includes(
+    String(
+      trip?.movementType ||
+        trip?.movement ||
+        trip?.movementName ||
+        trip?.movementCategory ||
+        trip?.orderFinalization?.movementType ||
+        trip?.enquiryDetails?.movementType ||
+        "",
+    )
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_-]+/g, ""),
+  );
 const isCraneVehicleTrip = (trip) =>
   ["crane", "cranemovement"].includes(
     String(
       trip?.movementType ||
-      trip?.movement ||
-      trip?.movementName ||
-      trip?.movementCategory ||
-      trip?.orderFinalization?.movementType ||
-      trip?.enquiryDetails?.movementType ||
-      "",
+        trip?.movement ||
+        trip?.movementName ||
+        trip?.movementCategory ||
+        trip?.orderFinalization?.movementType ||
+        trip?.enquiryDetails?.movementType ||
+        "",
     )
       .trim()
       .toLowerCase()
@@ -69,8 +83,16 @@ import "./vehicledetails.css";
 import ExcelJS from "exceljs/dist/exceljs.min.js";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { trackingDocumentFetch, trackingModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
-import { EmployeeAccessContext, canEmployeeAction, trackingModuleForPath } from "../administration/administrationAccess";
+import {
+  trackingDocumentFetch,
+  trackingModuleFetch,
+  getVerifiedEmployee,
+} from "../administration/employeeSessionApi";
+import {
+  EmployeeAccessContext,
+  canEmployeeAction,
+  trackingModuleForPath,
+} from "../administration/administrationAccess";
 
 const API_BASE = (
   import.meta.env.VITE_API_URL ||
@@ -152,11 +174,11 @@ const dateText = (value) => {
   const key = dateKey(value);
   return key
     ? new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    })
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      })
     : "—";
 };
 const dateNumber = (key) => (key ? Date.parse(`${key}T00:00:00Z`) : NaN);
@@ -166,14 +188,14 @@ const daysBetween = (start, end, inclusive = false) => {
   return !first || !last || last < first
     ? null
     : Math.round((dateNumber(last) - dateNumber(first)) / 86400000) +
-    (inclusive ? 1 : 0);
+        (inclusive ? 1 : 0);
 };
 const vehicleId = (vehicle) =>
   idText(
     vehicle?.allocationId ||
-    vehicle?._id ||
-    vehicle?.id ||
-    vehicle?.vehicleNumber,
+      vehicle?._id ||
+      vehicle?.id ||
+      vehicle?.vehicleNumber,
   );
 
 // Present saved per-journey Crane data using the existing read-only detail fields.
@@ -198,7 +220,7 @@ const craneVehicleView = (vehicle, selectedJourneyId = "") => {
       (a, b) =>
         String(a.date || "").localeCompare(String(b.date || "")) ||
         (new Date(a.updatedAt || 0).getTime() || 0) -
-        (new Date(b.updatedAt || 0).getTime() || 0),
+          (new Date(b.updatedAt || 0).getTime() || 0),
     );
   const allTracking = rows.map((entry, index) => {
     const previous = rows
@@ -328,27 +350,30 @@ const authFetch = (url, options = {}) => {
     throw new Error("Please sign in with your main administrator account.");
   const headers = new Headers(options.headers);
   if (token?.trim()) headers.set("Authorization", `Bearer ${token}`);
-  return trackingModuleFetch(window.location.pathname, url, { ...options, headers });
+  return trackingModuleFetch(window.location.pathname, url, {
+    ...options,
+    headers,
+  });
 };
 const getRouteLocation = (trip, requirement, vehicle, field) => {
   const aliases =
     field === "origin"
       ? ["origin", "from", "fromLocation", "loadingPoint", "loadingLocation"]
       : [
-        "destination",
-        "to",
-        "toLocation",
-        "unloadingPoint",
-        "unloadingLocation",
-      ];
+          "destination",
+          "to",
+          "toLocation",
+          "unloadingPoint",
+          "unloadingLocation",
+        ];
   const movement = String(
     trip?.movementType ||
-    trip?.movement ||
-    trip?.movementName ||
-    trip?.movementCategory ||
-    trip?.orderFinalization?.movementType ||
-    trip?.enquiryDetails?.movementType ||
-    "",
+      trip?.movement ||
+      trip?.movementName ||
+      trip?.movementCategory ||
+      trip?.orderFinalization?.movementType ||
+      trip?.enquiryDetails?.movementType ||
+      "",
   )
     .toLowerCase()
     .replace(/[\s_-]+/g, "");
@@ -362,7 +387,7 @@ const getRouteLocation = (trip, requirement, vehicle, field) => {
   const matchedRequirement =
     requirementId &&
     array(trip?.vehicleRequirements).find(
-      (item) => idText(item.requirementId) === idText(requirementId),
+      (item) => idText(item.requirementId || item._id) === idText(requirementId),
     );
   requirement = matchedRequirement || (requirementId ? requirement : {});
   // Match the original project request exactly as in AllocateVehicle.
@@ -404,7 +429,10 @@ const getRouteLocation = (trip, requirement, vehicle, field) => {
   const sources =
     movement === "projectmovement"
       ? vehicleSources
-      : [...orderSources, ...vehicleSources];
+       : isLineVehicleTrip(trip)
+        ? [vehicle, vehicle?.vehicleDetails, vehicle?.route, requirement,
+           requirement?.vehicleDetails, requirement?.route, ...orderSources]
+        : [...orderSources, ...vehicleSources];
   for (const source of sources) {
     for (const key of aliases) {
       const raw = source?.[key];
@@ -423,16 +451,36 @@ const getRouteLocation = (trip, requirement, vehicle, field) => {
   return "";
 };
 
+const lineEndpoints = (trip, item) =>
+  ["origin", "destination"].map((field) =>
+    display(getRouteLocation(trip, {}, item, field)).replace(/\s+/g, " ").trim(),
+  );
+
+// Group destinations by origin so different routes cannot be mixed together.
+const summarizeLineRoutes = (pairs, arrow = " → ") => {
+  const groups = new Map();
+  for (const [from, to] of pairs) {
+    if (from === "—" && to === "—") continue;
+    const key = from.toLowerCase();
+    if (!groups.has(key)) groups.set(key, { from, stops: new Map() });
+    const { stops } = groups.get(key);
+    if (!stops.has(to.toLowerCase())) stops.set(to.toLowerCase(), to);
+  }
+  return [...groups.values()].map(({ from, stops }) =>
+    from + arrow + [...stops.values()].join(", "),
+  ).join("  |  ") || "—";
+};
+
 const routePoints = (trip, requirement = {}, vehicle = {}) => {
   const routeRequirement =
     requirement && Object.keys(requirement).length
       ? requirement
       : array(trip?.vehicleRequirements).find(
-        (item) => item.requirementId === vehicle?.requirementId,
-      ) ||
-      (array(trip?.vehicleRequirements).length === 1
-        ? array(trip?.vehicleRequirements)[0]
-        : {});
+          (item) => item.requirementId === vehicle?.requirementId,
+        ) ||
+        (array(trip?.vehicleRequirements).length === 1
+          ? array(trip?.vehicleRequirements)[0]
+          : {});
   let raw = trip?.routeLocations;
   if (typeof raw === "string") {
     try {
@@ -449,12 +497,14 @@ const routePoints = (trip, requirement = {}, vehicle = {}) => {
     )
     .filter(Boolean);
   const origin =
+    (isLineVehicleTrip(trip) && getRouteLocation(trip, {}, vehicle, "origin")) ||
     trip?.origin ||
     trip?.orderFinalization?.origin ||
     trip?.enquiryDetails?.origin ||
     routeRequirement?.origin ||
     vehicle?.origin;
   const destination =
+    (isLineVehicleTrip(trip) && getRouteLocation(trip, {}, vehicle, "destination")) ||
     trip?.destination ||
     trip?.orderFinalization?.destination ||
     trip?.enquiryDetails?.destination ||
@@ -492,9 +542,9 @@ const routePoints = (trip, requirement = {}, vehicle = {}) => {
     historyPoints.length >= 5
       ? historyPoints
       : [
-        ...configuredPoints.slice(0, 5 - historyPoints.length),
-        ...historyPoints,
-      ];
+          ...configuredPoints.slice(0, 5 - historyPoints.length),
+          ...historyPoints,
+        ];
   const currentLocation = String(vehicle?.currentLocation || "").trim();
   if (!middleStops.length && currentLocation) {
     middleStops = uniqueStops([currentLocation]);
@@ -607,11 +657,22 @@ const Card = ({
 const VehicleDetails = ({ CraneTable } = {}) => {
   const employee = useContext(EmployeeAccessContext);
   const pageModule = trackingModuleForPath(window.location.pathname);
-  const tabModules = { overview: "tracking.overview", operations: "tracking.loadingUnloading", documents: "tracking.documents", contacts: "tracking.contacts", history: "tracking.reports", trip: "tracking.tripInformation" };
-  const visibleTabs = TABS.filter(tab => !employee || canEmployeeAction(employee, tabModules[tab.id], "view"));
+  const tabModules = {
+    overview: "tracking.overview",
+    operations: "tracking.loadingUnloading",
+    documents: "tracking.documents",
+    contacts: "tracking.contacts",
+    history: "tracking.reports",
+    trip: "tracking.tripInformation",
+  };
+  const visibleTabs = TABS.filter(
+    (tab) =>
+      !employee || canEmployeeAction(employee, tabModules[tab.id], "view"),
+  );
   const canDocumentDownload =
     !employee || canEmployeeAction(employee, "tracking.documents", "download");
-  const canHistoryExport = !employee || canEmployeeAction(employee, "tracking.reports", "export");
+  const canHistoryExport =
+    !employee || canEmployeeAction(employee, "tracking.reports", "export");
   const canExport =
     !employee || canEmployeeAction(employee, pageModule, "export");
   const params = useParams(),
@@ -620,23 +681,23 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   const [searchParams] = useSearchParams();
   const tripId = idText(
     params.id ||
-    params.tripId ||
-    searchParams.get("id") ||
-    searchParams.get("tripId") ||
-    location.state?.mongoId ||
-    location.state?.tripId,
+      params.tripId ||
+      searchParams.get("id") ||
+      searchParams.get("tripId") ||
+      location.state?.mongoId ||
+      location.state?.tripId,
   );
   const [trip, setTrip] = useState(null);
   const projectDetail =
     String(location.state?.returnTo || "").startsWith("/project-movement/") ||
     String(
       trip?.movementType ||
-      trip?.movement ||
-      trip?.movementName ||
-      trip?.movementCategory ||
-      trip?.orderFinalization?.movementType ||
-      trip?.enquiryDetails?.movementType ||
-      "",
+        trip?.movement ||
+        trip?.movementName ||
+        trip?.movementCategory ||
+        trip?.orderFinalization?.movementType ||
+        trip?.enquiryDetails?.movementType ||
+        "",
     )
       .toLowerCase()
       .replace(/[\s_-]+/g, "") === "projectmovement";
@@ -648,7 +709,9 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   const [error, setError] = useState("");
   const [selectedVehicle, setSelectedVehicle] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
-  const selectedTab = visibleTabs.some(tab => tab.id === activeTab) ? activeTab : visibleTabs[0]?.id;
+  const selectedTab = visibleTabs.some((tab) => tab.id === activeTab)
+    ? activeTab
+    : visibleTabs[0]?.id;
   const [craneDetailOpen, setCraneDetailOpen] = useState(false);
   const [selectedCraneJourney, setSelectedCraneJourney] = useState("");
   useEffect(() => {
@@ -748,7 +811,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
             (item._id || item.tripId) &&
             (getCurrentVehicles(item).length ||
               display(item.orderPlaced?.status, "").toLowerCase() ===
-              "completed" ||
+                "completed" ||
               [
                 "tracking",
                 "trip complete",
@@ -790,15 +853,15 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   }, []);
   useEffect(() => {
     const vehicles = getCurrentVehicles(trip).map((item) =>
-      isCraneVehicleTrip(trip) ? craneVehicleView(item) : item,
-    ),
+        isCraneVehicleTrip(trip) ? craneVehicleView(item) : item,
+      ),
       preferred =
         searchParams.get("allocationId") || location.state?.allocationId;
     setSelectedVehicle((current) =>
       vehicleId(
         vehicles.find((item) => vehicleId(item) === preferred) ||
-        vehicles.find((item) => vehicleId(item) === current) ||
-        vehicles[0],
+          vehicles.find((item) => vehicleId(item) === current) ||
+          vehicles[0],
       ),
     );
     setDocumentError("");
@@ -806,11 +869,38 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   const vehicles = getCurrentVehicles(trip).map((item) =>
     isCraneVehicleTrip(trip)
       ? craneVehicleView(
-        item,
-        vehicleId(item) === selectedVehicle ? selectedCraneJourney : "",
-      )
+          item,
+          vehicleId(item) === selectedVehicle ? selectedCraneJourney : "",
+        )
       : item,
   );
+  const craneOrder = isCraneVehicleTrip(trip);
+  const lineOrder = isLineVehicleTrip(trip);
+  const showRoutes = craneOrder || lineOrder;
+  const lineRoutes = lineOrder ? vehicles.map((item) => lineEndpoints(trip, item)) : [];
+  const routeColumns = craneOrder
+    ? [display(trip.origin), display(trip.destination)]
+    : [];
+  const routeSummary = lineOrder ? summarizeLineRoutes(lineRoutes) : routeColumns.join(" → ");
+  const reportRoute = lineOrder
+    ? summarizeLineRoutes(lineRoutes, " to ")
+    : `${trip?.origin || "Origin"} to ${trip?.destination || "Destination"}`;
+  const vehicleReportHeadings = [
+    "Si No",
+    "Trip",
+    "TG No",
+    "Vehicle NO",
+    "Mobile No",
+    "Vehicle Type",
+    "LR No",
+    "L/P In date",
+    "Loaded Date",
+    "U/P In date",
+    "Unloaded Date",
+    ...(showRoutes ? ["Origin", "Destination"] : []),
+    "Current Location",
+    "Status",
+  ];
   const craneReportRows = () =>
     getCurrentVehicles(trip).flatMap((item, vehicleIndex) => {
       if (!isCraneVehicleTrip(trip)) {
@@ -842,10 +932,11 @@ const VehicleDetails = ({ CraneTable } = {}) => {
       reportDate(loading.completedAt || loading.loadingDate),
       reportDate(unloading.pointInAt || unloading.pointInDate),
       reportDate(unloading.completedAt || unloading.unloadingDate),
+      ...(lineOrder ? lineEndpoints(trip, vehicle) : routeColumns),
       journey?.currentLocation ||
-      vehicle.currentLocation ||
-      vehicle.latestTracking?.currentLocation ||
-      "",
+        vehicle.currentLocation ||
+        vehicle.latestTracking?.currentLocation ||
+        "",
       journey ? reportStatus(journey) : "Not Started",
     ];
   };
@@ -866,27 +957,28 @@ const VehicleDetails = ({ CraneTable } = {}) => {
         },
         views: [{ state: "frozen", ySplit: 2 }],
       });
-      const headings = [
-        "Si No",
-        "Trip",
-        "TG No",
-        "Vehicle NO",
-        "Mobile No",
-        "Vehicle Type",
-        "LR No",
-        "L/P In date",
-        "Loaded Date",
-        "U/P In date",
-        "Unloaded Date",
-        "Current Location",
-        "Status",
+      const headings = vehicleReportHeadings;
+      const widths = [
+        8,
+        9,
+        10,
+        20,
+        17,
+        17,
+        20,
+        16,
+        16,
+        16,
+        18,
+        ...(showRoutes ? [24, 24] : []),
+        22,
+        23,
       ];
-      const widths = [8, 9, 10, 20, 17, 17, 20, 16, 16, 16, 18, 22, 23];
       widths.forEach((width, index) => {
         sheet.getColumn(index + 1).width = width;
       });
       sheet.mergeCells(1, 1, 1, headings.length);
-      const reportTitle = `${trip.customer || "Customer"} - ${trip.origin || "Origin"} to ${trip.destination || "Destination"} - Vehicle Details - ${reportDate(new Date())}`;
+      const reportTitle = `${trip.customer || "Customer"} - ${reportRoute} - Vehicle Details - ${reportDate(new Date())}`;
       const titleCell = sheet.getCell("A1");
       titleCell.value = reportTitle;
       titleCell.font = {
@@ -905,7 +997,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
         vertical: "middle",
         wrapText: true,
       };
-      sheet.getRow(1).height = 32;
+      sheet.getRow(1).height = lineOrder ? Math.max(32, 24 * Math.ceil(reportTitle.length / 115)) : 32;
       const border = {
         top: { style: "thin", color: { argb: "FF222222" } },
         bottom: { style: "thin", color: { argb: "FF222222" } },
@@ -987,34 +1079,24 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     if (!trip) return;
     try {
       setDocumentError("");
-      const headings = [
-        "Si No",
-        "Trip",
-        "TG No",
-        "Vehicle NO",
-        "Mobile No",
-        "Vehicle Type",
-        "LR No",
-        "L/P In date",
-        "Loaded Date",
-        "U/P In date",
-        "Unloaded Date",
-        "Current Location",
-        "Status",
-      ];
+      const headings = vehicleReportHeadings;
       const doc = new jsPDF({
         orientation: "landscape",
         unit: "mm",
         format: "a3",
       });
-      const title = `${trip.customer || "Customer"} - ${trip.origin || "Origin"} to ${trip.destination || "Destination"}`;
+      const title = `${trip.customer || "Customer"} - ${reportRoute}`;
       const pageWidth = doc.internal.pageSize.getWidth();
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13);
+      const titleLines = doc.splitTextToSize(title, pageWidth - 30);
+      const extraHeight = Math.max(0, titleLines.length - 1) * 5.5;
       doc.setFillColor(198, 224, 180);
-      doc.rect(10, 10, pageWidth - 20, 14, "F");
+      doc.rect(10, 10, pageWidth - 20, 14 + extraHeight, "F");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(13);
       doc.setTextColor(19, 39, 117);
-      doc.text(title, pageWidth / 2, 16, {
+      doc.text(titleLines, pageWidth / 2, 16, {
         align: "center",
         maxWidth: pageWidth - 30,
       });
@@ -1022,11 +1104,11 @@ const VehicleDetails = ({ CraneTable } = {}) => {
       doc.text(
         `Vehicle Details - ${reportDate(new Date())}`,
         pageWidth / 2,
-        21,
+        21 + extraHeight,
         { align: "center" },
       );
       autoTable(doc, {
-        startY: 26,
+        startY: 26 + extraHeight,
         head: [headings],
         body: craneReportRows().map((entry) =>
           craneReportValues(entry).map((value) => String(value ?? "")),
@@ -1076,6 +1158,9 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   };
   const vehicle =
     vehicles.find((item) => vehicleId(item) === selectedVehicle) || vehicles[0];
+  const historyRoute = lineOrder
+    ? lineEndpoints(trip, vehicle).join(" to ")
+    : `${display(trip?.origin)} to ${display(trip?.destination)}`;
   const latest = latestEntry(vehicle);
   const history = useMemo(
     () =>
@@ -1099,27 +1184,27 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     ) || {};
   const dimensionValues = [
     vehicle?.dimensions?.length ??
-    vehicle?.length ??
-    quotation.dimensions?.length ??
-    requirement.dimensions?.length ??
-    requirement.length,
+      vehicle?.length ??
+      quotation.dimensions?.length ??
+      requirement.dimensions?.length ??
+      requirement.length,
     vehicle?.dimensions?.height ??
-    vehicle?.height ??
-    quotation.dimensions?.height ??
-    requirement.dimensions?.height ??
-    requirement.height,
+      vehicle?.height ??
+      quotation.dimensions?.height ??
+      requirement.dimensions?.height ??
+      requirement.height,
     vehicle?.dimensions?.width ??
-    vehicle?.width ??
-    quotation.dimensions?.width ??
-    requirement.dimensions?.width ??
-    requirement.width,
+      vehicle?.width ??
+      quotation.dimensions?.width ??
+      requirement.dimensions?.width ??
+      requirement.width,
   ];
   const coveredKm = vehicle?._craneJourneyId
     ? vehicle._craneCoveredKm
     : array(vehicle?.dailyTracking).reduce(
-      (sum, entry) => sum + Math.max(0, number(entry.runningKm)),
-      0,
-    );
+        (sum, entry) => sum + Math.max(0, number(entry.runningKm)),
+        0,
+      );
   const configuredTotalKm = [
     trip?.totalKm,
     trip?.distance,
@@ -1238,7 +1323,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     sheet.getRow(1).height = 32;
     sheet.mergeCells(2, 1, 2, movementHistoryHeaders.length);
     const details = sheet.getCell("A2");
-    details.value = `Trip: ${display(trip.tripId)}    |    Vehicle: ${display(vehicle.vehicleNumber || vehicle.vehicleNo)}    |    Route: ${display(trip.origin)} to ${display(trip.destination)}    |    Exported: ${reportDate(new Date())}`;
+    details.value = `Trip: ${display(trip.tripId)}    |    Vehicle: ${display(vehicle.vehicleNumber || vehicle.vehicleNo)}    |    Route: ${historyRoute}    |    Exported: ${reportDate(new Date())}`;
     details.font = { name: "Aptos", size: 10, color: { argb: "FF345266" } };
     details.fill = {
       type: "pattern",
@@ -1332,7 +1417,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.text(
-      `Trip ${display(trip.tripId)}  |  Vehicle ${display(vehicle.vehicleNumber || vehicle.vehicleNo)}  |  ${display(trip.origin)} to ${display(trip.destination)}  |  Exported ${reportDate(new Date())}`,
+      `Trip ${display(trip.tripId)}  |  Vehicle ${display(vehicle.vehicleNumber || vehicle.vehicleNo)}  |  ${historyRoute}  |  Exported ${reportDate(new Date())}`,
       16,
       24,
     );
@@ -1414,7 +1499,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
         const payload = await response.json().catch(() => ({}));
         throw new Error(
           payload?.message ||
-          "The document is unavailable. Check that the file was uploaded.",
+            "The document is unavailable. Check that the file was uploaded.",
         );
       }
       const blob = await response.blob();
@@ -1441,24 +1526,26 @@ const VehicleDetails = ({ CraneTable } = {}) => {
   };
   const documentButtons = (type) =>
     hasFile(vehicle?.[type]) ? (
-      canDocumentDownload && <div className="vdt-document-actions">
-        <button
-          type="button"
-          onClick={() => openDocument(type)}
-          disabled={Boolean(documentBusy)}
-        >
-          <Eye size={14} />
-          View
-        </button>
-        <button
-          type="button"
-          onClick={() => openDocument(type, true)}
-          disabled={Boolean(documentBusy)}
-        >
-          <Download size={14} />
-          Download
-        </button>
-      </div>
+      canDocumentDownload && (
+        <div className="vdt-document-actions">
+          <button
+            type="button"
+            onClick={() => openDocument(type)}
+            disabled={Boolean(documentBusy)}
+          >
+            <Eye size={14} />
+            View
+          </button>
+          <button
+            type="button"
+            onClick={() => openDocument(type, true)}
+            disabled={Boolean(documentBusy)}
+          >
+            <Download size={14} />
+            Download
+          </button>
+        </div>
+      )
     ) : (
       <p className="vdt-no-file">No file uploaded</p>
     );
@@ -1505,12 +1592,15 @@ const VehicleDetails = ({ CraneTable } = {}) => {
 
   return (
     <main className="vdt-page">
-      <header className="vdt-page-heading">
+      <header className={showRoutes && !craneDetailOpen ? "vdt-page-heading movement-heading" : "vdt-page-heading"}>
         <button
           type="button"
           className="vdt-button vdt-back"
           onClick={() => {
-            if ((isCraneVehicleTrip(trip) || isLineVehicleTrip(trip)) && craneDetailOpen) {
+            if (
+              (isCraneVehicleTrip(trip) || isLineVehicleTrip(trip)) &&
+              craneDetailOpen
+            ) {
               setCraneDetailOpen(false);
               return;
             }
@@ -1520,13 +1610,58 @@ const VehicleDetails = ({ CraneTable } = {}) => {
           <ArrowLeft size={15} />
           Back
         </button>
-        <div className="vdt-title">
-          <h1>
-            {isCraneVehicleTrip(trip) && !craneDetailOpen
-              ? "Crane Vehicles"
-              : isLineVehicleTrip(trip) && !craneDetailOpen ? "Line Movement Vehicles" : "Vehicle Details"}
+        <div
+          className="vdt-title"
+          style={showRoutes && !craneDetailOpen ? { minWidth: 0 } : undefined}
+        >
+          <h1
+            style={
+              showRoutes && !craneDetailOpen
+                ? {
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
+                    lineHeight: 1.25,
+                  }
+                : undefined
+            }
+          >
+            {showRoutes && !craneDetailOpen ? (
+              <>
+                {trip.customer && (
+                  <strong
+                    style={{
+                      color: "#fff",
+                      fontSize: "clamp(24px, 2vw, 32px)",
+                      fontWeight: 800,
+                    }}
+                  >
+                    {display(trip.customer)}{" "}
+                  </strong>
+                )}
+                <span style={{ fontSize: 17, fontWeight: 600 }}>
+                  {trip.customer ? "· " : ""}{lineOrder ? "Line Movement Vehicles" : "Crane Vehicles"}
+                </span>
+              </>
+            ) : (
+              "Vehicle Details"
+            )}
           </h1>
-          <p>{trip ? display(trip.tripId) : "Trip vehicle information"}</p>
+          <p
+            style={
+              showRoutes && !craneDetailOpen
+                ? {
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
+                    lineHeight: 1.5,
+                  }
+                : undefined
+            }
+          >
+            {trip ? display(trip.tripId) : "Trip vehicle information"}
+            {showRoutes && !craneDetailOpen && (
+              <> · {routeSummary}</>
+            )}
+          </p>
         </div>
         <div className="vdt-heading-actions">
           {!projectDetail && canExport && (
@@ -1635,33 +1770,248 @@ const VehicleDetails = ({ CraneTable } = {}) => {
       )}
       {trip && (
         <>
-          {isLineVehicleTrip(trip) && !craneDetailOpen && (() => {
-            const rows = vehicles.map((item, index) => {
-              const latest = latestEntry(item) || {};
-              const confirmation = array(trip.vehicleConfirmations).find(c => item.confirmationId && idText(c.confirmationId) === idText(item.confirmationId));
-              const requirement = array(trip.vehicleRequirements).find(r => (item.requirementId || confirmation?.requirementId) && idText(r.requirementId || r._id) === idText(item.requirementId || confirmation?.requirementId)) || {};
-              const total = [item.totalKm, requirement.distance, trip.totalKm, trip.distance, trip.totalKM, trip.totalDistanceKm, trip.routeDistance, trip.distanceKm, trip.orderFinalization?.distance, trip.enquiryDetails?.distance].map(number).find(n => n > 0);
-              const entries = array(item.dailyTracking).filter(e => e.runningKm != null && e.runningKm !== "");
-              const running = entries.length ? entries.reduce((sum, e) => sum + Math.max(0, number(e.runningKm)), 0) : latest.runningKm != null && latest.runningKm !== "" ? number(latest.runningKm) : null;
-              const fmt = n => n == null ? "—" : Number(n.toFixed(2));
-              const unloading = String(item.unloading?.status || "").toLowerCase();
-              const loading = String(item.loading?.status || "").toLowerCase();
-              const status = unloading === "completed" ? "Unloaded" : unloading === "in progress" ? "Waiting for Unloading" : loading === "in progress" ? "Loading Point / Loading" : display(latest.status || item.status);
-              const tone = /unloaded/i.test(status) ? "complete" : /breakdown|hold/i.test(status) ? "hold" : /waiting.*unload|reached/i.test(status) ? "arrived" : /loading/i.test(status) ? "waiting" : "idle";
-              const values = [index + 1, display(item.vehicleNumber || item.vehicleNo), display(item.vehicleType || item.type || requirement.vehicleType), display(item.materialType || requirement.materialType || trip.materialType), display(getRouteLocation(trip, requirement, item, "origin")), display(getRouteLocation(trip, requirement, item, "destination")), display(latest.currentLocation || item.currentLocation), display(item.driver?.contactNumber || item.driverNumber), fmt(total), fmt(running), fmt(total != null && running != null ? Math.max(0, total - running) : null), status];
-              return { item, values, tone };
-            }).filter(row => row.values.join(" ").toLowerCase().includes(craneSearch.trim().toLowerCase()));
-            return <section className="vct-panel vct-line-panel" aria-label="Line Movement vehicle list">
-              <div className="vct-toolbar"><div><h2>Allocated vehicles <span>{vehicles.length}</span></h2><p>Select a row to view the vehicle’s details.</p></div><label className="vct-search"><span className="vdt-sr-only">Search vehicles</span><input value={craneSearch} onChange={e => setCraneSearch(e.target.value)} placeholder="Search vehicles, material, location…" /></label></div>
-              <div className="vct-scroll"><table className="vct-table"><thead><tr>{["#", "Vehicle Number", "Vehicle Type", "Material Type", "Origin", "Destination", "Current Location", "Driver No.", "Total KM", "Running KM", "Balance KM", "Current Status", "Details"].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>
-                {rows.map(({ item, values, tone }, i) => <tr key={vehicleId(item) || i} tabIndex={0} onClick={() => { setSelectedVehicle(vehicleId(item)); setDocumentError(""); setActiveTab("overview"); setCraneDetailOpen(true); }} onKeyDown={e => { if (e.target === e.currentTarget && ["Enter", " "].includes(e.key)) { e.preventDefault(); e.currentTarget.click(); } }}>{values.map((v, j) => <td key={j} className={j === 11 ? `vct-line-${tone}` : undefined}>{j === 1 ? <strong>{v}</strong> : v}</td>)}<td><button type="button" onClick={e => { e.stopPropagation(); setSelectedVehicle(vehicleId(item)); setDocumentError(""); setActiveTab("overview"); setCraneDetailOpen(true); }}>View details</button></td></tr>)}
-                {!rows.length && <tr><td colSpan={13} className="vct-empty">No matching allocated vehicles.</td></tr>}
-              </tbody></table></div><div className="vct-footer">{rows.length} of {vehicles.length} allocated vehicles · Click a row to view details</div>
-            </section>;
-          })()}
-          {isCraneVehicleTrip(trip) && !craneDetailOpen && CraneTable && <CraneTable {...{ vehicles, craneSearch, setCraneSearch, documentError, vehicleId, display, setSelectedVehicle, setDocumentError, setActiveTab, setCraneDetailOpen }} />}
-          {isCraneVehicleTrip(trip) && !craneDetailOpen && !CraneTable && <Navigate replace to={`/crane-tracking/${encodeURIComponent(tripId)}`} state={location.state} />}
-          {(!(isCraneVehicleTrip(trip) || isLineVehicleTrip(trip)) || craneDetailOpen) && (
+          {isLineVehicleTrip(trip) &&
+            !craneDetailOpen &&
+            (() => {
+              const rows = vehicles
+                .map((item, index) => {
+                  const latest = latestEntry(item) || {};
+                  const confirmation = array(trip.vehicleConfirmations).find(
+                    (c) =>
+                      item.confirmationId &&
+                      idText(c.confirmationId) === idText(item.confirmationId),
+                  );
+                  const requirement =
+                    array(trip.vehicleRequirements).find(
+                      (r) =>
+                        (item.requirementId || confirmation?.requirementId) &&
+                        idText(r.requirementId || r._id) ===
+                          idText(
+                            item.requirementId || confirmation?.requirementId,
+                          ),
+                    ) || {};
+                  const total = [
+                    item.totalKm,
+                    requirement.distance,
+                    trip.totalKm,
+                    trip.distance,
+                    trip.totalKM,
+                    trip.totalDistanceKm,
+                    trip.routeDistance,
+                    trip.distanceKm,
+                    trip.orderFinalization?.distance,
+                    trip.enquiryDetails?.distance,
+                  ]
+                    .map(number)
+                    .find((n) => n > 0);
+                  const entries = array(item.dailyTracking).filter(
+                    (e) => e.runningKm != null && e.runningKm !== "",
+                  );
+                  const running = entries.length
+                    ? entries.reduce(
+                        (sum, e) => sum + Math.max(0, number(e.runningKm)),
+                        0,
+                      )
+                    : latest.runningKm != null && latest.runningKm !== ""
+                      ? number(latest.runningKm)
+                      : null;
+                  const fmt = (n) => (n == null ? "—" : Number(n.toFixed(2)));
+                  const unloading = String(
+                    item.unloading?.status || "",
+                  ).toLowerCase();
+                  const loading = String(
+                    item.loading?.status || "",
+                  ).toLowerCase();
+                  const status =
+                    unloading === "completed"
+                      ? "Unloaded"
+                      : unloading === "in progress"
+                        ? "Waiting for Unloading"
+                        : loading === "in progress"
+                          ? "Loading Point / Loading"
+                          : display(latest.status || item.status);
+                  const tone = /unloaded/i.test(status)
+                    ? "complete"
+                    : /breakdown|hold/i.test(status)
+                      ? "hold"
+                      : /waiting.*unload|reached/i.test(status)
+                        ? "arrived"
+                        : /loading/i.test(status)
+                          ? "waiting"
+                          : "idle";
+                  const values = [
+                    index + 1,
+                    display(item.vehicleNumber || item.vehicleNo),
+                    display(
+                      item.vehicleType || item.type || requirement.vehicleType,
+                    ),
+                    display(
+                      item.materialType ||
+                        requirement.materialType ||
+                        trip.materialType,
+                    ),
+                    display(
+                      getRouteLocation(trip, requirement, item, "origin"),
+                    ),
+                    display(
+                      getRouteLocation(trip, requirement, item, "destination"),
+                    ),
+                    display(latest.currentLocation || item.currentLocation),
+                    display(item.driver?.contactNumber || item.driverNumber),
+                    fmt(total),
+                    fmt(running),
+                    fmt(
+                      total != null && running != null
+                        ? Math.max(0, total - running)
+                        : null,
+                    ),
+                    status,
+                  ];
+                  return { item, values, tone };
+                })
+                .filter((row) =>
+                  row.values
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(craneSearch.trim().toLowerCase()),
+                );
+              return (
+                <section
+                  className="vct-panel vct-line-panel"
+                  aria-label="Line Movement vehicle list"
+                >
+                  <div className="vct-toolbar">
+                    <div>
+                      <h2>
+                        Allocated vehicles <span>{vehicles.length}</span>
+                      </h2>
+                      <p>Select a row to view the vehicle’s details.</p>
+                    </div>
+                    <label className="vct-search">
+                      <span className="vdt-sr-only">Search vehicles</span>
+                      <input
+                        value={craneSearch}
+                        onChange={(e) => setCraneSearch(e.target.value)}
+                        placeholder="Search vehicles, material, location…"
+                      />
+                    </label>
+                  </div>
+                  <div className="vct-scroll">
+                    <table className="vct-table">
+                      <thead>
+                        <tr>
+                          {[
+                            "#",
+                            "Vehicle Number",
+                            "Vehicle Type",
+                            "Material Type",
+                            "Origin",
+                            "Destination",
+                            "Current Location",
+                            "Driver No.",
+                            "Total KM",
+                            "Running KM",
+                            "Balance KM",
+                            "Current Status",
+                            "Details",
+                          ].map((h) => (
+                            <th key={h} scope="col">
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map(({ item, values, tone }, i) => (
+                          <tr
+                            key={vehicleId(item) || i}
+                            tabIndex={0}
+                            onClick={() => {
+                              setSelectedVehicle(vehicleId(item));
+                              setDocumentError("");
+                              setActiveTab("overview");
+                              setCraneDetailOpen(true);
+                            }}
+                            onKeyDown={(e) => {
+                              if (
+                                e.target === e.currentTarget &&
+                                ["Enter", " "].includes(e.key)
+                              ) {
+                                e.preventDefault();
+                                e.currentTarget.click();
+                              }
+                            }}
+                          >
+                            {values.map((v, j) => (
+                              <td
+                                key={j}
+                                className={
+                                  j === 11 ? `vct-line-${tone}` : undefined
+                                }
+                              >
+                                {j === 1 ? <strong>{v}</strong> : v}
+                              </td>
+                            ))}
+                            <td>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedVehicle(vehicleId(item));
+                                  setDocumentError("");
+                                  setActiveTab("overview");
+                                  setCraneDetailOpen(true);
+                                }}
+                              >
+                                View details
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                        {!rows.length && (
+                          <tr>
+                            <td colSpan={13} className="vct-empty">
+                              No matching allocated vehicles.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="vct-footer">
+                    {rows.length} of {vehicles.length} allocated vehicles ·
+                    Click a row to view details
+                  </div>
+                </section>
+              );
+            })()}
+          {isCraneVehicleTrip(trip) && !craneDetailOpen && CraneTable && (
+            <CraneTable
+              origin={trip.origin}
+              destination={trip.destination}
+              {...{
+                vehicles,
+                craneSearch,
+                setCraneSearch,
+                documentError,
+                vehicleId,
+                display,
+                setSelectedVehicle,
+                setDocumentError,
+                setActiveTab,
+                setCraneDetailOpen,
+              }}
+            />
+          )}
+          {isCraneVehicleTrip(trip) && !craneDetailOpen && !CraneTable && (
+            <Navigate
+              replace
+              to={`/crane-tracking/${encodeURIComponent(tripId)}`}
+              state={location.state}
+            />
+          )}
+          {(!(isCraneVehicleTrip(trip) || isLineVehicleTrip(trip)) ||
+            craneDetailOpen) && (
             <>
               {isCraneVehicleTrip(trip) ? (
                 <div className="vct-selected">
@@ -1722,7 +2072,7 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                   aria-label="Select vehicle"
                 >
                   <div className="vdt-vehicle-options">
-                    {((projectDetail || isLineVehicleTrip(trip))
+                    {(projectDetail || isLineVehicleTrip(trip)
                       ? vehicle
                         ? [vehicle]
                         : []
@@ -1788,518 +2138,435 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                         </button>
                       ))}
                     </nav>
-                    {visibleTabs.some(tab => tab.id === "overview") && (<section
-                      className="vdt-tab-panel"
-                      id="vdt-panel-overview"
-                      role="tabpanel"
-                      aria-labelledby="vdt-tab-overview"
-                      hidden={selectedTab !== "overview"}
-                    >
-                      <section className="vdt-route" aria-label="Vehicle route">
-                        <div className="vdt-route-update">
-                          <span>
-                            Current position:{" "}
-                            <strong>
-                              {currentPosition || "Awaiting update"}
-                            </strong>
-                          </span>
-                        </div>
-                        <ol>
-                          {points.map((point, index) => (
-                            <li
-                              key={`${point}-${index}`}
-                              className={
-                                index === currentIndex
-                                  ? "is-current"
-                                  : index < currentIndex
-                                    ? "is-covered"
-                                    : "is-upcoming"
-                              }
-                              aria-current={
-                                index === currentIndex ? "location" : undefined
-                              }
-                            >
-                              <span className="vdt-route-icon">
-                                {index === currentIndex ||
-                                  index === points.length - 1 ? (
-                                  <Truck size={13} />
-                                ) : (
-                                  <MapPin size={13} />
-                                )}
-                              </span>
-                              <strong>{point}</strong>
-                              <small>
-                                {index === 0
-                                  ? "Origin"
-                                  : index === points.length - 1
-                                    ? "Destination"
-                                    : ""}
-                              </small>
-                            </li>
-                          ))}
-                        </ol>
-                        {!points.length && (
-                          <p className="vdt-no-file">
-                            No route locations available.
-                          </p>
-                        )}
-                      </section>
-                      <div className="vdt-distance-grid">
-                        {[
-                          ["Total KM", totalKm, "total"],
-                          ["KM Covered", coveredKm, "covered"],
-                          [
-                            "Balance",
-                            Math.max(0, totalKm - coveredKm),
-                            "balance",
-                          ],
-                        ].map(([label, value, type]) => (
-                          <div
-                            className={`vdt-distance vdt-distance-${type}`}
-                            key={type}
-                          >
-                            <span>{label}</span>
-                            <strong>{km(value)}</strong>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="vdt-two-columns">
-                        <Card
-                          title="Movement Status"
-                          icon={Navigation}
-                          right={<Badge>{status}</Badge>}
-                        >
-                          <Rows
-                            rows={[
-                              ["Current Position", display(currentPosition)],
-                              [
-                                "Yesterday Position",
-                                display(latest?.yesterdayLocation),
-                              ],
-                              ["Yesterday KM", km(latest?.yesterdayKm)],
-                              ["Today KM", km(latest?.todayKm)],
-                              ["Running KM", km(latest?.runningKm)],
-                              [
-                                "Loaded Material",
-                                display(
-                                  latest?.loadedMaterial ||
-                                  vehicle.loadedMaterial,
-                                ),
-                              ],
-                              [
-                                "Weight (tons)",
-                                (latest?.loadedWeightTons ??
-                                  vehicle.loadedWeightTons) == null
-                                  ? "—"
-                                  : `${latest?.loadedWeightTons ?? vehicle.loadedWeightTons} TON`,
-                              ],
-                              ...(isCraneVehicleTrip(trip)
-                                ? [
-                                  [
-                                    "TG No",
-                                    display(latest?.tgNo || vehicle.tgNo),
-                                  ],
-                                ]
-                                : []),
-                              [
-                                "Current Day",
-                                currentDay === null
-                                  ? "Not started"
-                                  : `Day ${currentDay}`,
-                              ],
-                              [
-                                "Last Update",
-                                dateText(latest?.updatedAt || latest?.date),
-                              ],
-                            ]}
-                          />
-                        </Card>
-                        <Card title="Vehicle & Transport Details" icon={Truck}>
-                          <Rows
-                            rows={[
-                              [
-                                "Vehicle Type",
-                                display(
-                                  vehicle.vehicleType ||
-                                  vehicle.type ||
-                                  requirement.vehicleType,
-                                ),
-                              ],
-                              [
-                                "Configuration",
-                                display(
-                                  requirement.configuration ||
-                                  vehicle.configuration,
-                                ),
-                              ],
-                              [
-                                "Vehicle Number",
-                                display(
-                                  vehicle.vehicleNumber || vehicle.vehicleNo,
-                                ),
-                              ],
-                              [
-                                "Transporter",
-                                display(
-                                  quotation.transporter ||
-                                  vehicle.transporter ||
-                                  trip.lsp,
-                                ),
-                              ],
-                              [
-                                "Dimensions (L × H × W)",
-                                dimensionValues.some(
-                                  (value) => value != null && value !== "",
-                                )
-                                  ? dimensionValues.map(display).join(" × ") +
-                                  " FT"
-                                  : "—",
-                              ],
-                              [
-                                "Allocation Source",
-                                display(vehicle.allocatedSource),
-                              ],
-                              ["Allocated On", dateText(vehicle.allocatedAt)],
-                            ]}
-                          />
-                        </Card>
-                      </div>
-                    </section>)}
-                    {visibleTabs.some(tab => tab.id === "operations") && (<section
-                      className="vdt-tab-panel"
-                      id="vdt-panel-operations"
-                      role="tabpanel"
-                      aria-labelledby="vdt-tab-operations"
-                      hidden={selectedTab !== "operations"}
-                    >
-                      <div className="vdt-two-columns">
-                        {operationsCard("loading")}
-                        {operationsCard("unloading")}
-                      </div>
-                    </section>)}
-                    {visibleTabs.some(tab => tab.id === "documents") && (<section
-                      className="vdt-tab-panel"
-                      id="vdt-panel-documents"
-                      role="tabpanel"
-                      aria-labelledby="vdt-tab-documents"
-                      hidden={selectedTab !== "documents"}
-                    >
-                      {documentError && (
-                        <div className="vdt-error" role="alert">
-                          {documentError}
-                        </div>
-                      )}
-                      <div className="vdt-three-columns">
-                        <Card
-                          title="LR Details"
-                          right={
-                            <Badge>
-                              {vehicle.lr?.number || vehicle.lr?.date
-                                ? "Completed"
-                                : "Pending"}
-                            </Badge>
-                          }
-                        >
-                          <Rows
-                            rows={[
-                              ["LR Number", display(vehicle.lr?.number)],
-                              ["LR Date", dateText(vehicle.lr?.date)],
-                              [
-                                "File Name",
-                                display(
-                                  vehicle.lr?.originalName ||
-                                  vehicle.lr?.fileName,
-                                ),
-                              ],
-                              ["Remarks", display(vehicle.lr?.remarks)],
-                            ]}
-                          />
-                          {documentButtons("lr")}
-                        </Card>
-                        <Card
-                          title="E-Way Bill"
-                          right={
-                            <Badge>{billStatus(vehicle.ewayBill, today)}</Badge>
-                          }
-                        >
-                          <Rows
-                            rows={[
-                              [
-                                "E-Way Number",
-                                display(vehicle.ewayBill?.number),
-                              ],
-                              [
-                                "Valid Upto",
-                                dateText(vehicle.ewayBill?.validUpto),
-                              ],
-                              [
-                                "File Name",
-                                display(
-                                  vehicle.ewayBill?.originalName ||
-                                  vehicle.ewayBill?.fileName,
-                                ),
-                              ],
-                              ["Remarks", display(vehicle.ewayBill?.remarks)],
-                            ]}
-                          />
-                          {documentButtons("ewayBill")}
-                        </Card>
-                        <Card
-                          title="POD Document"
-                          right={
-                            <Badge>
-                              {hasFile(vehicle.pod) ? "Uploaded" : "Pending"}
-                            </Badge>
-                          }
-                        >
-                          <Rows
-                            rows={[
-                              [
-                                "File Name",
-                                display(
-                                  vehicle.pod?.originalName ||
-                                  vehicle.pod?.fileName,
-                                ),
-                              ],
-                              [
-                                "Uploaded On",
-                                dateText(vehicle.pod?.uploadedAt),
-                              ],
-                              ["Uploaded By", display(vehicle.pod?.uploadedBy)],
-                              ["Remarks", display(vehicle.pod?.remarks)],
-                            ]}
-                          />
-                          {documentButtons("pod")}
-                        </Card>
-                      </div>
-                    </section>)}
-                    {visibleTabs.some(tab => tab.id === "contacts") && (<section
-                      className="vdt-tab-panel"
-                      id="vdt-panel-contacts"
-                      role="tabpanel"
-                      aria-labelledby="vdt-tab-contacts"
-                      hidden={selectedTab !== "contacts"}
-                    >
-                      <div className="vdt-three-columns">
-                        <Card title="Driver Details" icon={UsersRound}>
-                          <Rows
-                            rows={[
-                              [
-                                "Name",
-                                display(
-                                  vehicle.driver?.name || vehicle.driverName,
-                                ),
-                              ],
-                              [
-                                "Contact",
-                                display(
-                                  vehicle.driver?.contactNumber ||
-                                  vehicle.driverNumber,
-                                ),
-                              ],
-                            ]}
-                          />
-                        </Card>
-                        <Card title="Escort Details" icon={UsersRound}>
-                          <Rows
-                            rows={[
-                              [
-                                "Vehicle Number",
-                                display(vehicle.escort?.vehicleNumber),
-                              ],
-                              ["Name", display(vehicle.escort?.name)],
-                              [
-                                "Contact",
-                                display(vehicle.escort?.contactNumber),
-                              ],
-                            ]}
-                          />
-                        </Card>
-                        <Card title="Supervisor Details" icon={UsersRound}>
-                          <Rows
-                            rows={[
-                              ["Name", display(vehicle.supervisor?.name)],
-                              [
-                                "Contact",
-                                display(vehicle.supervisor?.contactNumber),
-                              ],
-                            ]}
-                          />
-                        </Card>
-                      </div>
-                    </section>)}
-                    {visibleTabs.some(tab => tab.id === "history") && (<section
-                      className="vdt-tab-panel"
-                      id="vdt-panel-history"
-                      role="tabpanel"
-                      aria-labelledby="vdt-tab-history"
-                      hidden={selectedTab !== "history"}
-                    >
-                      <Card
-                        title={
-                          vehicle?._craneJourneyId
-                            ? `Trip ${vehicle._craneTripNumber} Movement History`
-                            : "Daily Movement History"
-                        }
-                        icon={History}
-                        right={
-                          <div className="vdt-history-actions">
-                            <span className="vdt-count">
-                              {
-                                new Set(
-                                  history.map((entry) => dateKey(entry.date)),
-                                ).size
-                              }{" "}
-                              Days · {array(vehicle.dailyTracking).length}{" "}
-                              Updates
-                            </span>
-                            {canHistoryExport && <button
-                              type="button"
-                              className="vdt-history-download"
-                              onClick={downloadMovementHistoryExcel}
-                              disabled={!history.length}
-                            >
-                              <Download size={13} />
-                              <span>Excel</span>
-                            </button>}
-                            {canHistoryExport && <button
-                              type="button"
-                              className="vdt-history-download"
-                              onClick={downloadMovementHistoryPdf}
-                              disabled={!history.length}
-                            >
-                              <Download size={13} />
-                              <span>PDF</span>
-                            </button>}
-                          </div>
-                        }
+                    {visibleTabs.some((tab) => tab.id === "overview") && (
+                      <section
+                        className="vdt-tab-panel"
+                        id="vdt-panel-overview"
+                        role="tabpanel"
+                        aria-labelledby="vdt-tab-overview"
+                        hidden={selectedTab !== "overview"}
                       >
-                        <div className="vdt-table-wrap">
-                          <table className="vdt-table">
-                            <thead>
-                              <tr>
-                                {[
-                                  "Date",
-                                  "Day",
-                                  "Location",
-                                  "Loaded Material",
-                                  "Weight (tons)",
-                                  ...(isCraneVehicleTrip(trip)
-                                    ? ["TG No"]
-                                    : []),
-                                  "Running KM",
-                                  "Status",
-                                  "Updated By",
-                                  "Remarks",
-                                ].map((label) => (
-                                  <th scope="col" key={label}>
-                                    {label}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {history.map((entry, index) => (
-                                <tr
-                                  key={`${entry.trackingId || entry.date}-${index}`}
-                                >
-                                  <td>
-                                    {dateText(entry.date)}
-                                    {entry.tripNumber && (
-                                      <small
-                                        style={{
-                                          display: "block",
-                                          color: "#6f8797",
-                                          marginTop: "3px",
-                                        }}
-                                      >
-                                        Trip {entry.tripNumber}
-                                      </small>
-                                    )}
-                                  </td>
-                                  <td>
-                                    {entry.day == null
-                                      ? "—"
-                                      : `Day ${entry.day}`}
-                                  </td>
-                                  <td>
-                                    {entry.missing
-                                      ? "—"
-                                      : display(entry.currentLocation)}
-                                  </td>
-                                  <td>
-                                    {entry.missing
-                                      ? "—"
-                                      : display(entry.loadedMaterial)}
-                                  </td>
-                                  <td>
-                                    {entry.missing ||
-                                      entry.loadedWeightTons == null
-                                      ? "—"
-                                      : `${entry.loadedWeightTons} TON`}
-                                  </td>
-                                  {isCraneVehicleTrip(trip) && (
-                                    <td>
-                                      {entry.missing
-                                        ? "—"
-                                        : display(entry.tgNo)}
-                                    </td>
+                        <section
+                          className="vdt-route"
+                          aria-label="Vehicle route"
+                        >
+                          <div className="vdt-route-update">
+                            <span>
+                              Current position:{" "}
+                              <strong>
+                                {currentPosition || "Awaiting update"}
+                              </strong>
+                            </span>
+                          </div>
+                          <ol>
+                            {points.map((point, index) => (
+                              <li
+                                key={`${point}-${index}`}
+                                className={
+                                  index === currentIndex
+                                    ? "is-current"
+                                    : index < currentIndex
+                                      ? "is-covered"
+                                      : "is-upcoming"
+                                }
+                                aria-current={
+                                  index === currentIndex
+                                    ? "location"
+                                    : undefined
+                                }
+                              >
+                                <span className="vdt-route-icon">
+                                  {index === currentIndex ||
+                                  index === points.length - 1 ? (
+                                    <Truck size={13} />
+                                  ) : (
+                                    <MapPin size={13} />
                                   )}
-                                  <td>
-                                    {entry.missing ? "—" : km(entry.runningKm)}
-                                  </td>
-                                  <td>
-                                    {entry.missing ? (
-                                      <span className="vdt-muted">
-                                        No update
-                                      </span>
-                                    ) : (
-                                      <Badge>
-                                        {display(entry.status, "Idle")}
-                                      </Badge>
-                                    )}
-                                  </td>
-                                  <td>
-                                    {entry.missing
-                                      ? "—"
-                                      : display(entry.updatedBy)}
-                                  </td>
-                                  <td>
-                                    {entry.missing
-                                      ? "No update recorded"
-                                      : display(entry.remarks)}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          {!history.length && (
+                                </span>
+                                <strong>{point}</strong>
+                                <small>
+                                  {index === 0
+                                    ? "Origin"
+                                    : index === points.length - 1
+                                      ? "Destination"
+                                      : ""}
+                                </small>
+                              </li>
+                            ))}
+                          </ol>
+                          {!points.length && (
                             <p className="vdt-no-file">
-                              No movement history available.
+                              No route locations available.
                             </p>
                           )}
+                        </section>
+                        <div className="vdt-distance-grid">
+                          {[
+                            ["Total KM", totalKm, "total"],
+                            ["KM Covered", coveredKm, "covered"],
+                            [
+                              "Balance",
+                              Math.max(0, totalKm - coveredKm),
+                              "balance",
+                            ],
+                          ].map(([label, value, type]) => (
+                            <div
+                              className={`vdt-distance vdt-distance-${type}`}
+                              key={type}
+                            >
+                              <span>{label}</span>
+                              <strong>{km(value)}</strong>
+                            </div>
+                          ))}
                         </div>
-                      </Card>
-                      <Card
-                        title="Vehicle Replacement History"
-                        icon={Truck}
-                        right={
-                          <span className="vdt-count">
-                            {replacements.length} Replacements
-                          </span>
-                        }
+                        <div className="vdt-two-columns">
+                          <Card
+                            title="Movement Status"
+                            icon={Navigation}
+                            right={<Badge>{status}</Badge>}
+                          >
+                            <Rows
+                              rows={[
+                                ["Current Position", display(currentPosition)],
+                                [
+                                  "Yesterday Position",
+                                  display(latest?.yesterdayLocation),
+                                ],
+                                ["Yesterday KM", km(latest?.yesterdayKm)],
+                                ["Today KM", km(latest?.todayKm)],
+                                ["Running KM", km(latest?.runningKm)],
+                                [
+                                  "Loaded Material",
+                                  display(
+                                    latest?.loadedMaterial ||
+                                      vehicle.loadedMaterial,
+                                  ),
+                                ],
+                                [
+                                  "Weight (tons)",
+                                  (latest?.loadedWeightTons ??
+                                    vehicle.loadedWeightTons) == null
+                                    ? "—"
+                                    : `${latest?.loadedWeightTons ?? vehicle.loadedWeightTons} TON`,
+                                ],
+                                ...(isCraneVehicleTrip(trip)
+                                  ? [
+                                      [
+                                        "TG No",
+                                        display(latest?.tgNo || vehicle.tgNo),
+                                      ],
+                                    ]
+                                  : []),
+                                [
+                                  "Current Day",
+                                  currentDay === null
+                                    ? "Not started"
+                                    : `Day ${currentDay}`,
+                                ],
+                                [
+                                  "Last Update",
+                                  dateText(latest?.updatedAt || latest?.date),
+                                ],
+                              ]}
+                            />
+                          </Card>
+                          <Card
+                            title="Vehicle & Transport Details"
+                            icon={Truck}
+                          >
+                            <Rows
+                              rows={[
+                                [
+                                  "Vehicle Type",
+                                  display(
+                                    vehicle.vehicleType ||
+                                      vehicle.type ||
+                                      requirement.vehicleType,
+                                  ),
+                                ],
+                                [
+                                  "Configuration",
+                                  display(
+                                    requirement.configuration ||
+                                      vehicle.configuration,
+                                  ),
+                                ],
+                                [
+                                  "Vehicle Number",
+                                  display(
+                                    vehicle.vehicleNumber || vehicle.vehicleNo,
+                                  ),
+                                ],
+                                [
+                                  "Transporter",
+                                  display(
+                                    quotation.transporter ||
+                                      vehicle.transporter ||
+                                      trip.lsp,
+                                  ),
+                                ],
+                                [
+                                  "Dimensions (L × H × W)",
+                                  dimensionValues.some(
+                                    (value) => value != null && value !== "",
+                                  )
+                                    ? dimensionValues.map(display).join(" × ") +
+                                      " FT"
+                                    : "—",
+                                ],
+                                [
+                                  "Allocation Source",
+                                  display(vehicle.allocatedSource),
+                                ],
+                                ["Allocated On", dateText(vehicle.allocatedAt)],
+                              ]}
+                            />
+                          </Card>
+                        </div>
+                      </section>
+                    )}
+                    {visibleTabs.some((tab) => tab.id === "operations") && (
+                      <section
+                        className="vdt-tab-panel"
+                        id="vdt-panel-operations"
+                        role="tabpanel"
+                        aria-labelledby="vdt-tab-operations"
+                        hidden={selectedTab !== "operations"}
                       >
-                        {replacements.length ? (
+                        <div className="vdt-two-columns">
+                          {operationsCard("loading")}
+                          {operationsCard("unloading")}
+                        </div>
+                      </section>
+                    )}
+                    {visibleTabs.some((tab) => tab.id === "documents") && (
+                      <section
+                        className="vdt-tab-panel"
+                        id="vdt-panel-documents"
+                        role="tabpanel"
+                        aria-labelledby="vdt-tab-documents"
+                        hidden={selectedTab !== "documents"}
+                      >
+                        {documentError && (
+                          <div className="vdt-error" role="alert">
+                            {documentError}
+                          </div>
+                        )}
+                        <div className="vdt-three-columns">
+                          <Card
+                            title="LR Details"
+                            right={
+                              <Badge>
+                                {vehicle.lr?.number || vehicle.lr?.date
+                                  ? "Completed"
+                                  : "Pending"}
+                              </Badge>
+                            }
+                          >
+                            <Rows
+                              rows={[
+                                ["LR Number", display(vehicle.lr?.number)],
+                                ["LR Date", dateText(vehicle.lr?.date)],
+                                [
+                                  "File Name",
+                                  display(
+                                    vehicle.lr?.originalName ||
+                                      vehicle.lr?.fileName,
+                                  ),
+                                ],
+                                ["Remarks", display(vehicle.lr?.remarks)],
+                              ]}
+                            />
+                            {documentButtons("lr")}
+                          </Card>
+                          <Card
+                            title="E-Way Bill"
+                            right={
+                              <Badge>
+                                {billStatus(vehicle.ewayBill, today)}
+                              </Badge>
+                            }
+                          >
+                            <Rows
+                              rows={[
+                                [
+                                  "E-Way Number",
+                                  display(vehicle.ewayBill?.number),
+                                ],
+                                [
+                                  "Valid Upto",
+                                  dateText(vehicle.ewayBill?.validUpto),
+                                ],
+                                [
+                                  "File Name",
+                                  display(
+                                    vehicle.ewayBill?.originalName ||
+                                      vehicle.ewayBill?.fileName,
+                                  ),
+                                ],
+                                ["Remarks", display(vehicle.ewayBill?.remarks)],
+                              ]}
+                            />
+                            {documentButtons("ewayBill")}
+                          </Card>
+                          <Card
+                            title="POD Document"
+                            right={
+                              <Badge>
+                                {hasFile(vehicle.pod) ? "Uploaded" : "Pending"}
+                              </Badge>
+                            }
+                          >
+                            <Rows
+                              rows={[
+                                [
+                                  "File Name",
+                                  display(
+                                    vehicle.pod?.originalName ||
+                                      vehicle.pod?.fileName,
+                                  ),
+                                ],
+                                [
+                                  "Uploaded On",
+                                  dateText(vehicle.pod?.uploadedAt),
+                                ],
+                                [
+                                  "Uploaded By",
+                                  display(vehicle.pod?.uploadedBy),
+                                ],
+                                ["Remarks", display(vehicle.pod?.remarks)],
+                              ]}
+                            />
+                            {documentButtons("pod")}
+                          </Card>
+                        </div>
+                      </section>
+                    )}
+                    {visibleTabs.some((tab) => tab.id === "contacts") && (
+                      <section
+                        className="vdt-tab-panel"
+                        id="vdt-panel-contacts"
+                        role="tabpanel"
+                        aria-labelledby="vdt-tab-contacts"
+                        hidden={selectedTab !== "contacts"}
+                      >
+                        <div className="vdt-three-columns">
+                          <Card title="Driver Details" icon={UsersRound}>
+                            <Rows
+                              rows={[
+                                [
+                                  "Name",
+                                  display(
+                                    vehicle.driver?.name || vehicle.driverName,
+                                  ),
+                                ],
+                                [
+                                  "Contact",
+                                  display(
+                                    vehicle.driver?.contactNumber ||
+                                      vehicle.driverNumber,
+                                  ),
+                                ],
+                              ]}
+                            />
+                          </Card>
+                          <Card title="Escort Details" icon={UsersRound}>
+                            <Rows
+                              rows={[
+                                [
+                                  "Vehicle Number",
+                                  display(vehicle.escort?.vehicleNumber),
+                                ],
+                                ["Name", display(vehicle.escort?.name)],
+                                [
+                                  "Contact",
+                                  display(vehicle.escort?.contactNumber),
+                                ],
+                              ]}
+                            />
+                          </Card>
+                          <Card title="Supervisor Details" icon={UsersRound}>
+                            <Rows
+                              rows={[
+                                ["Name", display(vehicle.supervisor?.name)],
+                                [
+                                  "Contact",
+                                  display(vehicle.supervisor?.contactNumber),
+                                ],
+                              ]}
+                            />
+                          </Card>
+                        </div>
+                      </section>
+                    )}
+                    {visibleTabs.some((tab) => tab.id === "history") && (
+                      <section
+                        className="vdt-tab-panel"
+                        id="vdt-panel-history"
+                        role="tabpanel"
+                        aria-labelledby="vdt-tab-history"
+                        hidden={selectedTab !== "history"}
+                      >
+                        <Card
+                          title={
+                            vehicle?._craneJourneyId
+                              ? `Trip ${vehicle._craneTripNumber} Movement History`
+                              : "Daily Movement History"
+                          }
+                          icon={History}
+                          right={
+                            <div className="vdt-history-actions">
+                              <span className="vdt-count">
+                                {
+                                  new Set(
+                                    history.map((entry) => dateKey(entry.date)),
+                                  ).size
+                                }{" "}
+                                Days · {array(vehicle.dailyTracking).length}{" "}
+                                Updates
+                              </span>
+                              {canHistoryExport && (
+                                <button
+                                  type="button"
+                                  className="vdt-history-download"
+                                  onClick={downloadMovementHistoryExcel}
+                                  disabled={!history.length}
+                                >
+                                  <Download size={13} />
+                                  <span>Excel</span>
+                                </button>
+                              )}
+                              {canHistoryExport && (
+                                <button
+                                  type="button"
+                                  className="vdt-history-download"
+                                  onClick={downloadMovementHistoryPdf}
+                                  disabled={!history.length}
+                                >
+                                  <Download size={13} />
+                                  <span>PDF</span>
+                                </button>
+                              )}
+                            </div>
+                          }
+                        >
                           <div className="vdt-table-wrap">
                             <table className="vdt-table">
                               <thead>
                                 <tr>
                                   {[
                                     "Date",
-                                    "Previous Vehicle",
-                                    "New Vehicle",
-                                    "Source",
-                                    "Reason",
+                                    "Day",
+                                    "Location",
+                                    "Loaded Material",
+                                    "Weight (tons)",
+                                    ...(isCraneVehicleTrip(trip)
+                                      ? ["TG No"]
+                                      : []),
+                                    "Running KM",
+                                    "Status",
+                                    "Updated By",
+                                    "Remarks",
                                   ].map((label) => (
                                     <th scope="col" key={label}>
                                       {label}
@@ -2308,154 +2575,279 @@ const VehicleDetails = ({ CraneTable } = {}) => {
                                 </tr>
                               </thead>
                               <tbody>
-                                {replacements
-                                  .slice()
-                                  .reverse()
-                                  .map((entry, index) => (
-                                    <tr key={entry.replacementId || index}>
-                                      <td>{dateText(entry.replacedAt)}</td>
-                                      <td>{display(entry.oldVehicleNumber)}</td>
-                                      <td>{display(entry.newVehicleNumber)}</td>
+                                {history.map((entry, index) => (
+                                  <tr
+                                    key={`${entry.trackingId || entry.date}-${index}`}
+                                  >
+                                    <td>
+                                      {dateText(entry.date)}
+                                      {entry.tripNumber && (
+                                        <small
+                                          style={{
+                                            display: "block",
+                                            color: "#6f8797",
+                                            marginTop: "3px",
+                                          }}
+                                        >
+                                          Trip {entry.tripNumber}
+                                        </small>
+                                      )}
+                                    </td>
+                                    <td>
+                                      {entry.day == null
+                                        ? "—"
+                                        : `Day ${entry.day}`}
+                                    </td>
+                                    <td>
+                                      {entry.missing
+                                        ? "—"
+                                        : display(entry.currentLocation)}
+                                    </td>
+                                    <td>
+                                      {entry.missing
+                                        ? "—"
+                                        : display(entry.loadedMaterial)}
+                                    </td>
+                                    <td>
+                                      {entry.missing ||
+                                      entry.loadedWeightTons == null
+                                        ? "—"
+                                        : `${entry.loadedWeightTons} TON`}
+                                    </td>
+                                    {isCraneVehicleTrip(trip) && (
                                       <td>
-                                        {display(
-                                          entry.replacementSource ||
-                                          entry.source,
-                                        )}
+                                        {entry.missing
+                                          ? "—"
+                                          : display(entry.tgNo)}
                                       </td>
-                                      <td>
-                                        {display(entry.reason || entry.remarks)}
-                                      </td>
-                                    </tr>
-                                  ))}
+                                    )}
+                                    <td>
+                                      {entry.missing
+                                        ? "—"
+                                        : km(entry.runningKm)}
+                                    </td>
+                                    <td>
+                                      {entry.missing ? (
+                                        <span className="vdt-muted">
+                                          No update
+                                        </span>
+                                      ) : (
+                                        <Badge>
+                                          {display(entry.status, "Idle")}
+                                        </Badge>
+                                      )}
+                                    </td>
+                                    <td>
+                                      {entry.missing
+                                        ? "—"
+                                        : display(entry.updatedBy)}
+                                    </td>
+                                    <td>
+                                      {entry.missing
+                                        ? "No update recorded"
+                                        : display(entry.remarks)}
+                                    </td>
+                                  </tr>
+                                ))}
                               </tbody>
                             </table>
+                            {!history.length && (
+                              <p className="vdt-no-file">
+                                No movement history available.
+                              </p>
+                            )}
                           </div>
-                        ) : (
-                          <p className="vdt-no-file">
-                            No vehicle replacements.
-                          </p>
-                        )}
-                      </Card>
-                    </section>)}
-                    {visibleTabs.some(tab => tab.id === "trip") && (<section
-                      className="vdt-tab-panel"
-                      id="vdt-panel-trip"
-                      role="tabpanel"
-                      aria-labelledby="vdt-tab-trip"
-                      hidden={selectedTab !== "trip"}
-                    >
-                      <div className="vdt-two-columns">
-                        <Card title="Order Information" icon={Info}>
-                          <Rows
-                            rows={[
-                              ["Trip ID", display(trip.tripId)],
-                              ["Customer", display(trip.customer)],
-                              [
-                                "Material",
-                                display(
-                                  trip.materialType ||
-                                  trip.materialName ||
-                                  trip.material ||
-                                  trip.orderFinalization?.materialType ||
-                                  trip.enquiryDetails?.materialType ||
-                                  requirement.materialType ||
-                                  requirement.material ||
-                                  latest?.loadedMaterial ||
-                                  latest?.movementMaterial ||
-                                  vehicle.loadedMaterial,
-                                ),
-                              ],
-                              [
-                                "Origin",
-                                display(
-                                  getRouteLocation(
-                                    trip,
-                                    requirement,
-                                    vehicle,
-                                    "origin",
-                                  ),
-                                ),
-                              ],
-                              [
-                                "Destination",
-                                display(
-                                  getRouteLocation(
-                                    trip,
-                                    requirement,
-                                    vehicle,
-                                    "destination",
-                                  ),
-                                ),
-                              ],
-                              ["Total KM", km(totalKm)],
-                              [
-                                "Required Vehicles",
-                                display(
-                                  trip.totalVehicles ??
-                                  array(trip.vehicleRequirements).reduce(
-                                    (sum, item) =>
-                                      sum + number(item.quantity),
-                                    0,
-                                  ),
-                                ),
-                              ],
-                              ["Stage", display(trip.stage)],
-                              ["Created On", dateText(trip.createdAt)],
-                            ]}
-                          />
                         </Card>
-                        <Card title="Customer & Logistics" icon={UsersRound}>
-                          <Rows
-                            rows={[
-                              [
-                                "Contact Person",
-                                display(
-                                  trip.clientContactPerson ||
-                                  trip.contactPerson,
-                                ),
-                              ],
-                              [
-                                "Phone",
-                                display(trip.clientPhone || trip.contactNumber),
-                              ],
-                              ["Email", display(trip.email)],
-                              [
-                                "Transporter",
-                                display(
-                                  quotation.transporter ||
-                                  vehicle.transporter ||
-                                  trip.transporter,
-                                ),
-                              ],
-                              [
-                                "Transport Contact",
-                                display(
-                                  vehicle.transporterContactPerson ||
-                                  quotation.transporterContactPerson ||
-                                  trip.transporterContactPerson,
-                                ),
-                              ],
-                              [
-                                "Transport Phone",
-                                display(
-                                  vehicle.transporterPhone ||
-                                  quotation.transporterPhone ||
-                                  trip.transporterPhone,
-                                ),
-                              ],
-                              ["Assigned KAM", display(trip.assignedKam)],
-                              [
-                                "Estimated Transit",
-                                trip.estimatedTransitDays == null
-                                  ? "—"
-                                  : `${trip.estimatedTransitDays} Days`,
-                              ],
-                              ["Remarks", display(trip.remarks || trip.remark)],
-                            ]}
-                          />
+                        <Card
+                          title="Vehicle Replacement History"
+                          icon={Truck}
+                          right={
+                            <span className="vdt-count">
+                              {replacements.length} Replacements
+                            </span>
+                          }
+                        >
+                          {replacements.length ? (
+                            <div className="vdt-table-wrap">
+                              <table className="vdt-table">
+                                <thead>
+                                  <tr>
+                                    {[
+                                      "Date",
+                                      "Previous Vehicle",
+                                      "New Vehicle",
+                                      "Source",
+                                      "Reason",
+                                    ].map((label) => (
+                                      <th scope="col" key={label}>
+                                        {label}
+                                      </th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {replacements
+                                    .slice()
+                                    .reverse()
+                                    .map((entry, index) => (
+                                      <tr key={entry.replacementId || index}>
+                                        <td>{dateText(entry.replacedAt)}</td>
+                                        <td>
+                                          {display(entry.oldVehicleNumber)}
+                                        </td>
+                                        <td>
+                                          {display(entry.newVehicleNumber)}
+                                        </td>
+                                        <td>
+                                          {display(
+                                            entry.replacementSource ||
+                                              entry.source,
+                                          )}
+                                        </td>
+                                        <td>
+                                          {display(
+                                            entry.reason || entry.remarks,
+                                          )}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          ) : (
+                            <p className="vdt-no-file">
+                              No vehicle replacements.
+                            </p>
+                          )}
                         </Card>
-                      </div>
-                    </section>)}
+                      </section>
+                    )}
+                    {visibleTabs.some((tab) => tab.id === "trip") && (
+                      <section
+                        className="vdt-tab-panel"
+                        id="vdt-panel-trip"
+                        role="tabpanel"
+                        aria-labelledby="vdt-tab-trip"
+                        hidden={selectedTab !== "trip"}
+                      >
+                        <div className="vdt-two-columns">
+                          <Card title="Order Information" icon={Info}>
+                            <Rows
+                              rows={[
+                                ["Trip ID", display(trip.tripId)],
+                                ["Customer", display(trip.customer)],
+                                [
+                                  "Material",
+                                  display(
+                                    trip.materialType ||
+                                      trip.materialName ||
+                                      trip.material ||
+                                      trip.orderFinalization?.materialType ||
+                                      trip.enquiryDetails?.materialType ||
+                                      requirement.materialType ||
+                                      requirement.material ||
+                                      latest?.loadedMaterial ||
+                                      latest?.movementMaterial ||
+                                      vehicle.loadedMaterial,
+                                  ),
+                                ],
+                                [
+                                  "Origin",
+                                  display(
+                                    getRouteLocation(
+                                      trip,
+                                      requirement,
+                                      vehicle,
+                                      "origin",
+                                    ),
+                                  ),
+                                ],
+                                [
+                                  "Destination",
+                                  display(
+                                    getRouteLocation(
+                                      trip,
+                                      requirement,
+                                      vehicle,
+                                      "destination",
+                                    ),
+                                  ),
+                                ],
+                                ["Total KM", km(totalKm)],
+                                [
+                                  "Required Vehicles",
+                                  display(
+                                    trip.totalVehicles ??
+                                      array(trip.vehicleRequirements).reduce(
+                                        (sum, item) =>
+                                          sum + number(item.quantity),
+                                        0,
+                                      ),
+                                  ),
+                                ],
+                                ["Stage", display(trip.stage)],
+                                ["Created On", dateText(trip.createdAt)],
+                              ]}
+                            />
+                          </Card>
+                          <Card title="Customer & Logistics" icon={UsersRound}>
+                            <Rows
+                              rows={[
+                                [
+                                  "Contact Person",
+                                  display(
+                                    trip.clientContactPerson ||
+                                      trip.contactPerson,
+                                  ),
+                                ],
+                                [
+                                  "Phone",
+                                  display(
+                                    trip.clientPhone || trip.contactNumber,
+                                  ),
+                                ],
+                                ["Email", display(trip.email)],
+                                [
+                                  "Transporter",
+                                  display(
+                                    quotation.transporter ||
+                                      vehicle.transporter ||
+                                      trip.transporter,
+                                  ),
+                                ],
+                                [
+                                  "Transport Contact",
+                                  display(
+                                    vehicle.transporterContactPerson ||
+                                      quotation.transporterContactPerson ||
+                                      trip.transporterContactPerson,
+                                  ),
+                                ],
+                                [
+                                  "Transport Phone",
+                                  display(
+                                    vehicle.transporterPhone ||
+                                      quotation.transporterPhone ||
+                                      trip.transporterPhone,
+                                  ),
+                                ],
+                                ["Assigned KAM", display(trip.assignedKam)],
+                                [
+                                  "Estimated Transit",
+                                  trip.estimatedTransitDays == null
+                                    ? "—"
+                                    : `${trip.estimatedTransitDays} Days`,
+                                ],
+                                [
+                                  "Remarks",
+                                  display(trip.remarks || trip.remark),
+                                ],
+                              ]}
+                            />
+                          </Card>
+                        </div>
+                      </section>
+                    )}
                   </div>
                 </>
               )}

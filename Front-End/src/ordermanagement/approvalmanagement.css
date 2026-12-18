@@ -934,7 +934,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-
   .approval-quotation-main {
     grid-template-columns: 1fr;
   }
@@ -1350,7 +1349,6 @@
   .approval-md-expand-section .approval-order-info-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
 }
 
 @media (max-width: 700px) {
@@ -3015,7 +3013,6 @@
     gap: 10px;
   }
 
-
   .approval-qv-actions {
     justify-content: flex-end;
   }
@@ -3047,7 +3044,6 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
-
 }
 
 .approval-quotation-row-value {
@@ -5232,7 +5228,6 @@
     padding-left: 8px;
     padding-right: 8px;
   }
-
 }
 
 .approval-table-wrap {
@@ -5781,7 +5776,6 @@
     border-radius: 13px;
   }
 
-
   .approval-replacement-modal-close {
     top: 18px;
     right: 20px;
@@ -6210,7 +6204,6 @@
     align-items: stretch;
     flex-direction: column-reverse;
   }
-
 }
 
 @media (max-width: 480px) {
@@ -10669,7 +10662,11 @@
 }
 
 #approval-management-root .ae-line-modal .ae-line-table tbody tr,
-#approval-management-root .ae-line-modal .ae-line-table tbody tr:nth-child(even),
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  tbody
+  tr:nth-child(even),
 #approval-management-root .ae-line-modal .ae-line-table tbody tr:nth-child(odd),
 #approval-management-root
   .ae-line-modal
@@ -11093,7 +11090,11 @@
   line-height: 1.2;
 }
 
-#approval-management-root .ae-line-modal .ae-line-table td input[type="number"] {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  td
+  input[type="number"] {
   height: 36px;
   min-height: 36px;
   padding: 6px;
@@ -11200,25 +11201,46 @@
   max-width: none !important;
   box-sizing: border-box;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(2) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(2) {
   width: 16% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(3) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(3) {
   width: 11% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(4) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(4) {
   width: 9% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(6) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(6) {
   width: 7% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(7) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(7) {
   width: 13% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(8) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(8) {
   width: 11% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(9) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(9) {
   width: 14% !important;
 }
 #approval-management-root
@@ -11274,7 +11296,11 @@
 #approval-management-root .ae-line-modal .ae-line-table :is(th, td):last-child {
   border-right: none;
 }
-#approval-management-root .ae-line-modal .ae-line-table td input[type="number"] {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  td
+  input[type="number"] {
   width: 100%;
   height: 30px;
   min-height: 30px;
@@ -11316,31 +11342,58 @@
   table-layout: fixed !important;
   width: 100% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(1) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(1) {
   width: 3% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(2) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(2) {
   width: 15% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(3) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(3) {
   width: 10% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(4) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(4) {
   width: 8% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(5) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(5) {
   width: 6% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(6) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(6) {
   width: 15% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(7) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(7) {
   width: 10% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(8) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(8) {
   width: 10% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(9) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(9) {
   width: 12% !important;
 }
 #approval-management-root
@@ -11472,31 +11525,58 @@
 }
 
 /* Enquiry vehicle table: long Route on one line at desktop widths. */
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(1) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(1) {
   width: 3% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(2) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(2) {
   width: 13% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(3) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(3) {
   width: 9% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(4) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(4) {
   width: 7% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(5) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(5) {
   width: 6% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(6) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(6) {
   width: 22% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(7) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(7) {
   width: 9% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(8) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(8) {
   width: 8% !important;
 }
-#approval-management-root .ae-line-modal .ae-line-table :is(th, td):nth-child(9) {
+#approval-management-root
+  .ae-line-modal
+  .ae-line-table
+  :is(th, td):nth-child(9) {
   width: 12% !important;
 }
 #approval-management-root
@@ -11514,7 +11594,11 @@
   text-overflow: ellipsis;
 }
 @media (max-width: 1100px) {
-  #approval-management-root .ae-line-modal .ae-line-table tbody td:nth-child(6) {
+  #approval-management-root
+    .ae-line-modal
+    .ae-line-table
+    tbody
+    td:nth-child(6) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
@@ -11647,28 +11731,54 @@
 }
 
 /* Clear, alternating vehicle sections for quotation approval. */
-#approval-management-root .approval-quotation-vehicle-list > .approval-qv-card:nth-child(odd) .approval-qv-header,
-#approval-management-root .approval-quotation-vehicle-list > .approval-qv-card:nth-child(odd).is-approved .approval-qv-header {
+#approval-management-root
+  .approval-quotation-vehicle-list
+  > .approval-qv-card:nth-child(odd)
+  .approval-qv-header,
+#approval-management-root
+  .approval-quotation-vehicle-list
+  > .approval-qv-card:nth-child(odd).is-approved
+  .approval-qv-header {
   background: #e5edf7;
   color: #284d73;
 }
-#approval-management-root .approval-quotation-vehicle-list > .approval-qv-card:nth-child(even) .approval-qv-header,
-#approval-management-root .approval-quotation-vehicle-list > .approval-qv-card:nth-child(even).is-approved .approval-qv-header {
+#approval-management-root
+  .approval-quotation-vehicle-list
+  > .approval-qv-card:nth-child(even)
+  .approval-qv-header,
+#approval-management-root
+  .approval-quotation-vehicle-list
+  > .approval-qv-card:nth-child(even).is-approved
+  .approval-qv-header {
   background: #e8e7f5;
   color: #514777;
 }
-#approval-management-root .approval-quotation-vehicle-list > .approval-qv-card:nth-child(odd) .approval-qv-number {
+#approval-management-root
+  .approval-quotation-vehicle-list
+  > .approval-qv-card:nth-child(odd)
+  .approval-qv-number {
   background: #c9dff7;
   color: #284d73;
 }
-#approval-management-root .approval-quotation-vehicle-list > .approval-qv-card:nth-child(even) .approval-qv-number {
+#approval-management-root
+  .approval-quotation-vehicle-list
+  > .approval-qv-card:nth-child(even)
+  .approval-qv-number {
   background: #d9d3fa;
   color: #514777;
 }
-#approval-management-root .approval-qv-card .approval-qv-header .approval-qv-metric > span {
+#approval-management-root
+  .approval-qv-card
+  .approval-qv-header
+  .approval-qv-metric
+  > span {
   color: #607a8f;
 }
-#approval-management-root .approval-qv-card .approval-qv-header .approval-qv-metric > strong {
+#approval-management-root
+  .approval-qv-card
+  .approval-qv-header
+  .approval-qv-metric
+  > strong {
   color: #173b55;
 }
 #approval-management-root .approval-qv-table thead th {
@@ -11723,9 +11833,15 @@
   white-space: normal;
   line-height: 1.35;
 }
-#approval-management-root .approval-qv-table th:nth-child(4) { width: 13%; }
-#approval-management-root .approval-qv-table th:nth-child(5) { width: 12%; }
-#approval-management-root .approval-qv-table th:nth-child(6) { width: 13%; }
+#approval-management-root .approval-qv-table th:nth-child(4) {
+  width: 13%;
+}
+#approval-management-root .approval-qv-table th:nth-child(5) {
+  width: 12%;
+}
+#approval-management-root .approval-qv-table th:nth-child(6) {
+  width: 13%;
+}
 
 /* One common approval action bar for all vehicle requirements. */
 #approval-management-root .approval-qv-common-footer {
@@ -12076,14 +12192,9 @@
    TRAFFIC APPROVAL - SINGLE ROW VALUES
 ========================================== */
 
-#approval-management-root
-.approval-qv-table td:nth-child(6),
-
-#approval-management-root
-.approval-qv-table td:nth-child(7),
-
-#approval-management-root
-.approval-qv-table td:nth-child(8) {
+#approval-management-root .approval-qv-table td:nth-child(6),
+#approval-management-root .approval-qv-table td:nth-child(7),
+#approval-management-root .approval-qv-table td:nth-child(8) {
   white-space: nowrap !important;
 }
 
@@ -12100,26 +12211,22 @@
 }
 
 /* Allocated By */
-#approval-management-root
-.approval-qv-table td:nth-child(7) {
+#approval-management-root .approval-qv-table td:nth-child(7) {
   white-space: nowrap;
 }
 
 /* Quoted At */
-#approval-management-root
-.approval-qv-table td:nth-child(8) {
+#approval-management-root .approval-qv-table td:nth-child(8) {
   white-space: nowrap;
   font-size: 11px;
 }
 
 /* Give more space to Rate Margin and Date */
-#approval-management-root
-.approval-qv-table th:nth-child(6) {
+#approval-management-root .approval-qv-table th:nth-child(6) {
   width: 16%;
 }
 
-#approval-management-root
-.approval-qv-table th:nth-child(8) {
+#approval-management-root .approval-qv-table th:nth-child(8) {
   width: 13%;
 }
 
@@ -12208,8 +12315,7 @@
    ALLOCATED BY - SINGLE LINE
 ============================================= */
 
-#approval-management-root
-.approval-qv-table td:nth-child(7) {
+#approval-management-root .approval-qv-table td:nth-child(7) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -12219,8 +12325,7 @@
    QUOTED AT - SINGLE LINE
 ============================================= */
 
-#approval-management-root
-.approval-qv-table td:nth-child(8) {
+#approval-management-root .approval-qv-table td:nth-child(8) {
   white-space: nowrap !important;
   font-size: 11px;
 }
@@ -12229,14 +12334,12 @@
    CONFIRMED STATUS - NO WORD BREAK
 ============================================= */
 
-#approval-management-root
-.approval-qv-table td:nth-child(9) {
+#approval-management-root .approval-qv-table td:nth-child(9) {
   white-space: nowrap !important;
   text-align: center;
 }
 
-#approval-management-root
-.approval-qv-table td:nth-child(9) .approval-status {
+#approval-management-root .approval-qv-table td:nth-child(9) .approval-status {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -12258,24 +12361,26 @@
 ========================================== */
 
 #approval-management-root
-.approval-quotation-vehicle-list
-.approval-qv-card .approval-qv-header,
-
+  .approval-quotation-vehicle-list
+  .approval-qv-card
+  .approval-qv-header,
 #approval-management-root
-.approval-quotation-vehicle-list
-.approval-qv-card.is-approved .approval-qv-header,
-
+  .approval-quotation-vehicle-list
+  .approval-qv-card.is-approved
+  .approval-qv-header,
 #approval-management-root
-.approval-quotation-vehicle-list
-.approval-qv-card .approval-qv-header:hover {
+  .approval-quotation-vehicle-list
+  .approval-qv-card
+  .approval-qv-header:hover {
   background: #e8e7f5 !important;
 }
 
 /* Same number badge for Vehicle 01, 02, 03... */
 
 #approval-management-root
-.approval-quotation-vehicle-list
-.approval-qv-card .approval-qv-number {
+  .approval-quotation-vehicle-list
+  .approval-qv-card
+  .approval-qv-number {
   background: #d9d3fa !important;
   color: #514777 !important;
 }
@@ -12284,8 +12389,7 @@
    COMPACT CLOSE ICON
 ========================================== */
 
-#approval-management-root
-.approval-quotation-modal-close {
+#approval-management-root .approval-quotation-modal-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -12308,8 +12412,7 @@
   cursor: pointer;
 }
 
-#approval-management-root
-.approval-quotation-modal-close:hover {
+#approval-management-root .approval-quotation-modal-close:hover {
   background: rgba(255, 255, 255, 0.18);
 }
 
@@ -12318,14 +12421,12 @@
 ========================================== */
 
 /* Header positioning */
-#approval-management-root
-.approval-quotation-modal-head {
+#approval-management-root .approval-quotation-modal-head {
   position: relative !important;
 }
 
 /* Close button */
-#approval-management-root
-.approval-quotation-modal-close {
+#approval-management-root .approval-quotation-modal-close {
   position: absolute !important;
 
   top: 12px !important;
@@ -12343,7 +12444,7 @@
   margin: 0 !important;
   padding: 0 !important;
 
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 7px;
 
@@ -12358,8 +12459,7 @@
 }
 
 /* Hover */
-#approval-management-root
-.approval-quotation-modal-close:hover {
+#approval-management-root .approval-quotation-modal-close:hover {
   background: rgba(255, 255, 255, 0.22);
 }
 
@@ -12370,25 +12470,46 @@
 #approval-management-root .ae-intercarting-modal .ae-line-table {
   min-width: 900px !important;
 }
-#approval-management-root .ae-intercarting-modal .ae-line-table :is(th, td):nth-child(1) {
+#approval-management-root
+  .ae-intercarting-modal
+  .ae-line-table
+  :is(th, td):nth-child(1) {
   width: 4% !important;
 }
-#approval-management-root .ae-intercarting-modal .ae-line-table :is(th, td):nth-child(2) {
+#approval-management-root
+  .ae-intercarting-modal
+  .ae-line-table
+  :is(th, td):nth-child(2) {
   width: 20% !important;
 }
-#approval-management-root .ae-intercarting-modal .ae-line-table :is(th, td):nth-child(3) {
+#approval-management-root
+  .ae-intercarting-modal
+  .ae-line-table
+  :is(th, td):nth-child(3) {
   width: 15% !important;
 }
-#approval-management-root .ae-intercarting-modal .ae-line-table :is(th, td):nth-child(4) {
+#approval-management-root
+  .ae-intercarting-modal
+  .ae-line-table
+  :is(th, td):nth-child(4) {
   width: 17% !important;
 }
-#approval-management-root .ae-intercarting-modal .ae-line-table :is(th, td):nth-child(5) {
+#approval-management-root
+  .ae-intercarting-modal
+  .ae-line-table
+  :is(th, td):nth-child(5) {
   width: 10% !important;
 }
-#approval-management-root .ae-intercarting-modal .ae-line-table :is(th, td):nth-child(6) {
+#approval-management-root
+  .ae-intercarting-modal
+  .ae-line-table
+  :is(th, td):nth-child(6) {
   width: 18% !important;
 }
-#approval-management-root .ae-intercarting-modal .ae-line-table :is(th, td):nth-child(7) {
+#approval-management-root
+  .ae-intercarting-modal
+  .ae-line-table
+  :is(th, td):nth-child(7) {
   width: 16% !important;
 }
 
@@ -12410,7 +12531,9 @@
   border-radius: 10px;
   background: linear-gradient(110deg, #e8f8f4, #f5fbfa);
 }
-#approval-management-root .approval-order-details-rate-summary > div:last-child {
+#approval-management-root
+  .approval-order-details-rate-summary
+  > div:last-child {
   border-color: #75c9bd;
   background: linear-gradient(110deg, #dcf5ef, #eaf9f5);
 }
@@ -12431,24 +12554,44 @@
   border-color: #f1c9b4;
   background: #fff5ee;
 }
-#approval-management-root .approval-order-details-rate-summary > .is-danger span,
-#approval-management-root .approval-order-details-rate-summary > .is-danger strong {
+#approval-management-root
+  .approval-order-details-rate-summary
+  > .is-danger
+  span,
+#approval-management-root
+  .approval-order-details-rate-summary
+  > .is-danger
+  strong {
   color: #b54708;
 }
-#approval-management-root .approval-order-details-rate-summary > .is-profitable {
+#approval-management-root
+  .approval-order-details-rate-summary
+  > .is-profitable {
   border-color: #87d0a2;
   background: #e8f7ed;
 }
-#approval-management-root .approval-order-details-rate-summary > .is-profitable span,
-#approval-management-root .approval-order-details-rate-summary > .is-profitable strong {
+#approval-management-root
+  .approval-order-details-rate-summary
+  > .is-profitable
+  span,
+#approval-management-root
+  .approval-order-details-rate-summary
+  > .is-profitable
+  strong {
   color: #167543;
 }
 #approval-management-root .approval-order-details-rate-summary > .is-neutral {
   border-color: #d4e0e5;
   background: #f1f5f7;
 }
-#approval-management-root .approval-order-details-rate-summary > .is-neutral span,
-#approval-management-root .approval-order-details-rate-summary > .is-neutral strong {
+#approval-management-root
+  .approval-order-details-rate-summary
+  > .is-neutral
+  span,
+#approval-management-root
+  .approval-order-details-rate-summary
+  > .is-neutral
+  strong {
   color: #5d7180;
 }
 @media (max-width: 620px) {
@@ -12462,7 +12605,6 @@
   background: #fff0ed;
   color: #c24130;
 }
-
 
 /* =========================================================
    PROJECT MOVEMENT - MULTIPLE VENDOR QUOTATION APPROVAL
@@ -12495,7 +12637,7 @@
   color: #0f766e;
   font-size: 8px;
   font-weight: 850;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
 }
 #approval-management-root .approval-project-allocation-heading strong {
   color: #173b4b;
@@ -12577,7 +12719,10 @@
   border-radius: 10px;
   background: #fff;
   cursor: pointer;
-  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
 }
 #approval-management-root .approval-project-vendor-card:hover {
   border-color: #9bc8c2;
@@ -12585,7 +12730,7 @@
 #approval-management-root .approval-project-vendor-card.is-selected {
   border-color: #0f8b80;
   background: #f0faf8;
-  box-shadow: 0 0 0 2px rgba(15, 118, 110, .08);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.08);
 }
 #approval-management-root .approval-project-vendor-card input {
   flex: 0 0 auto;
@@ -12661,13 +12806,15 @@
   font-weight: 850;
   cursor: pointer;
 }
-#approval-management-root .approval-project-allocation-actions button.approval-project-allocation-reject {
+#approval-management-root
+  .approval-project-allocation-actions
+  button.approval-project-allocation-reject {
   border-color: #ebbbb7;
   background: #fff2f1;
   color: #bd4039;
 }
 #approval-management-root .approval-project-allocation-actions button:disabled {
-  opacity: .5;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 #approval-management-root .approval-project-allocation-rejection {
@@ -12695,69 +12842,297 @@
 }
 
 /* Project Movement quotation comparison table only */
-.approval-project-table-wrap { overflow-x: auto; width: 100%; }
-.approval-project-table { width: 100%; min-width: 1100px; border-collapse: collapse; table-layout: auto; text-align: left; font-size: 13px; color: #173c4e; }
-.approval-project-table th, .approval-project-table td { padding: 12px 10px; border-bottom: 1px solid #dce8eb; text-align: left; vertical-align: middle; }
-.approval-project-table th { background: #e6f3f3; font-size: 12px; white-space: nowrap; }
-.approval-project-table td { background: #fff; }
-.approval-project-table small { display: block; color: #668697; font-size: 10px; margin-top: 4px; overflow-wrap: anywhere; }
-.approval-project-table .approval-project-table-vendors { padding: 6px; min-width: 360px; }
-.approval-project-table-vendor { display: grid; grid-template-columns: minmax(140px, 1.5fr) minmax(90px, 1fr) 60px; align-items: center; gap: 10px; padding: 9px; border: 1px solid #dce8eb; border-radius: 6px; margin: 3px 0; cursor: pointer; text-align: left; }
-.approval-project-table-vendor.is-selected { background: #ecfaf7; border-color: #0d8f87; }
-.approval-project-table-vendor input { accent-color: #0d8f87; width: 16px; height: 16px; }
-.approval-project-table .approval-project-allocation-actions { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; }
-.approval-project-table .approval-project-allocation-actions button { width: 100%; white-space: nowrap; }
+.approval-project-table-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+.approval-project-table {
+  width: 100%;
+  min-width: 1100px;
+  border-collapse: collapse;
+  table-layout: auto;
+  text-align: left;
+  font-size: 13px;
+  color: #173c4e;
+}
+.approval-project-table th,
+.approval-project-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #dce8eb;
+  text-align: left;
+  vertical-align: middle;
+}
+.approval-project-table th {
+  background: #e6f3f3;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.approval-project-table td {
+  background: #fff;
+}
+.approval-project-table small {
+  display: block;
+  color: #668697;
+  font-size: 10px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.approval-project-table .approval-project-table-vendors {
+  padding: 6px;
+  min-width: 360px;
+}
+.approval-project-table-vendor {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.5fr) minmax(90px, 1fr) 60px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border: 1px solid #dce8eb;
+  border-radius: 6px;
+  margin: 3px 0;
+  cursor: pointer;
+  text-align: left;
+}
+.approval-project-table-vendor.is-selected {
+  background: #ecfaf7;
+  border-color: #0d8f87;
+}
+.approval-project-table-vendor input {
+  accent-color: #0d8f87;
+  width: 16px;
+  height: 16px;
+}
+.approval-project-table .approval-project-allocation-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.approval-project-table .approval-project-allocation-actions button {
+  width: 100%;
+  white-space: nowrap;
+}
 
 /* Project Movement common decision controls */
-.approval-project-common-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 14px; border-top: 1px solid #dce8eb; }
+.approval-project-common-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px;
+  border-top: 1px solid #dce8eb;
+}
 
 /* Compact Project Movement vendor selection only */
-.approval-project-table { min-width: 850px; table-layout: auto; }
-.approval-project-table th, .approval-project-table td { padding: 8px 12px; }
-.approval-project-table .approval-project-table-vendors { min-width: 280px; padding: 4px 12px; }
-.approval-project-table-vendor { grid-template-columns: minmax(100px, 1fr) minmax(85px, auto) 24px; border: 0; border-radius: 4px; margin: 0; padding: 6px 8px; gap: 12px; background: transparent; }
-.approval-project-table-vendor + .approval-project-table-vendor { border-top: 1px solid #e1eaed; }
-.approval-project-table-vendor.is-selected { background: #e5f5f1; }
-.approval-project-table-vendor small:empty { display: none; }
-.approval-project-table-vendor small { margin-top: 2px; }
-.approval-project-common-actions { position: sticky; bottom: 0; z-index: 2; background: #fff; }
+.approval-project-table {
+  min-width: 850px;
+  table-layout: auto;
+}
+.approval-project-table th,
+.approval-project-table td {
+  padding: 8px 12px;
+}
+.approval-project-table .approval-project-table-vendors {
+  min-width: 280px;
+  padding: 4px 12px;
+}
+.approval-project-table-vendor {
+  grid-template-columns: minmax(100px, 1fr) minmax(85px, auto) 24px;
+  border: 0;
+  border-radius: 4px;
+  margin: 0;
+  padding: 6px 8px;
+  gap: 12px;
+  background: transparent;
+}
+.approval-project-table-vendor + .approval-project-table-vendor {
+  border-top: 1px solid #e1eaed;
+}
+.approval-project-table-vendor.is-selected {
+  background: #e5f5f1;
+}
+.approval-project-table-vendor small:empty {
+  display: none;
+}
+.approval-project-table-vendor small {
+  margin-top: 2px;
+}
+.approval-project-common-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: #fff;
+}
 
 /* Project Movement batch approval only */
-#approval-management-root .approval-project-batch-modal-body {display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:10px;}
-#approval-management-root .approval-project-batch-section {display:flex;flex-direction:column;min-height:0;min-width:0;flex:1;gap:8px;}
-#approval-management-root .approval-project-batch-scroll {flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px;}
-#approval-management-root .approval-project-batch-heading {display:grid;gap:3px;text-align:left;color:#173e50;}
-#approval-management-root .approval-project-batch-heading small,#approval-management-root .approval-project-batch-name small {font-size:12px;color:#668697;font-weight:400;}
-#approval-management-root .approval-project-batch-stats {display:flex;flex-wrap:wrap;gap:8px 24px;padding:9px 12px;background:#f0f7f7;border:1px solid #dce8eb;border-radius:8px;font-size:12px;}
-#approval-management-root .approval-project-batch-card {flex-shrink:0;border:1px solid #d4e4e7;border-radius:9px;overflow:hidden;background:white;}
-#approval-management-root .approval-project-batch-toggle {width:100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;border:0;background:#eaf4f4;color:#173e50;text-align:left;font:inherit;font-size:12px;cursor:pointer;}
-#approval-management-root .approval-project-batch-name {flex:1;min-width:160px;display:grid;gap:3px;}
-#approval-management-root .approval-project-batch-toggle .is-pending {color:#946200;font-weight:700;}
-#approval-management-root .approval-project-batch-card .approval-project-table-wrap {padding:8px;}
-#approval-management-root .approval-project-batch-card .approval-project-table {min-width:1000px;table-layout:fixed;}
-#approval-management-root .approval-project-batch-card th,#approval-management-root .approval-project-batch-card td {padding:7px 9px;overflow-wrap:anywhere;text-align:left;}
-#approval-management-root .approval-project-batch-card th {white-space:normal;}
-#approval-management-root .approval-project-batch-card th:nth-child(1){width:5%;} 
-#approval-management-root .approval-project-batch-card th:nth-child(2){width:14%;}
-#approval-management-root .approval-project-batch-card th:nth-child(3){width:6%;}
-#approval-management-root .approval-project-batch-card th:nth-child(4){width:9%;}
-#approval-management-root .approval-project-batch-card th:nth-child(5){width:11%;}
-#approval-management-root .approval-project-batch-card th:nth-child(6){width:27%;}
-#approval-management-root .approval-project-batch-card th:nth-child(7){width:14%;}
-#approval-management-root .approval-project-batch-card th:nth-child(8){width:14%;}
-#approval-management-root .approval-project-batch-card .approval-project-table-vendor {grid-template-columns:minmax(0,1fr) minmax(70px,auto) 24px;gap:8px;}
-#approval-management-root .approval-project-batch-card .approval-project-selected-summary {margin:0;padding:6px;font-size:11px;}
-#approval-management-root .approval-project-batch-footer {flex-shrink:0;position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:8px;margin:0;padding:9px 12px;background:#0d535b;border-radius:8px;color:white;}
-#approval-management-root .approval-project-batch-total {margin-right:auto;display:grid;gap:3px;font-size:12px;text-align:left;}
-#approval-management-root .approval-project-batch-footer button {font-size:12px;min-height:36px;}
-
+#approval-management-root .approval-project-batch-modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 10px;
+}
+#approval-management-root .approval-project-batch-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+}
+#approval-management-root .approval-project-batch-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px;
+}
+#approval-management-root .approval-project-batch-heading {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  color: #173e50;
+}
+#approval-management-root .approval-project-batch-heading small,
+#approval-management-root .approval-project-batch-name small {
+  font-size: 12px;
+  color: #668697;
+  font-weight: 400;
+}
+#approval-management-root .approval-project-batch-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 9px 12px;
+  background: #f0f7f7;
+  border: 1px solid #dce8eb;
+  border-radius: 8px;
+  font-size: 12px;
+}
+#approval-management-root .approval-project-batch-card {
+  flex-shrink: 0;
+  border: 1px solid #d4e4e7;
+  border-radius: 9px;
+  overflow: hidden;
+  background: white;
+}
+#approval-management-root .approval-project-batch-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border: 0;
+  background: #eaf4f4;
+  color: #173e50;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+#approval-management-root .approval-project-batch-name {
+  flex: 1;
+  min-width: 160px;
+  display: grid;
+  gap: 3px;
+}
+#approval-management-root .approval-project-batch-toggle .is-pending {
+  color: #946200;
+  font-weight: 700;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table-wrap {
+  padding: 8px;
+}
+#approval-management-root .approval-project-batch-card .approval-project-table {
+  min-width: 1000px;
+  table-layout: fixed;
+}
+#approval-management-root .approval-project-batch-card th,
+#approval-management-root .approval-project-batch-card td {
+  padding: 7px 9px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#approval-management-root .approval-project-batch-card th {
+  white-space: normal;
+}
+#approval-management-root .approval-project-batch-card th:nth-child(1) {
+  width: 5%;
+}
+#approval-management-root .approval-project-batch-card th:nth-child(2) {
+  width: 14%;
+}
+#approval-management-root .approval-project-batch-card th:nth-child(3) {
+  width: 6%;
+}
+#approval-management-root .approval-project-batch-card th:nth-child(4) {
+  width: 9%;
+}
+#approval-management-root .approval-project-batch-card th:nth-child(5) {
+  width: 11%;
+}
+#approval-management-root .approval-project-batch-card th:nth-child(6) {
+  width: 27%;
+}
+#approval-management-root .approval-project-batch-card th:nth-child(7) {
+  width: 14%;
+}
+#approval-management-root .approval-project-batch-card th:nth-child(8) {
+  width: 14%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table-vendor {
+  grid-template-columns: minmax(0, 1fr) minmax(70px, auto) 24px;
+  gap: 8px;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-selected-summary {
+  margin: 0;
+  padding: 6px;
+  font-size: 11px;
+}
+#approval-management-root .approval-project-batch-footer {
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 12px;
+  background: #0d535b;
+  border-radius: 8px;
+  color: white;
+}
+#approval-management-root .approval-project-batch-total {
+  margin-right: auto;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  text-align: left;
+}
+#approval-management-root .approval-project-batch-footer button {
+  font-size: 12px;
+  min-height: 36px;
+}
 
 /* Project Movement batch table spacing only */
 #approval-management-root .approval-project-batch-scroll {
   padding: 4px 6px 8px;
   gap: 12px;
 }
-#approval-management-root .approval-project-batch-card .approval-project-table-wrap {
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table-wrap {
   box-sizing: border-box;
   width: calc(100% - 20px);
   margin: 10px;
@@ -12769,69 +13144,261 @@
 #approval-management-root .approval-project-batch-card .approval-project-table {
   margin: 0;
 }
-#approval-management-root .approval-project-batch-card .approval-project-table th,
-#approval-management-root .approval-project-batch-card .approval-project-table td {
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th,
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  td {
   padding: 8px 10px;
 }
-#approval-management-root .approval-project-batch-card .approval-project-table-vendor {
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table-vendor {
   margin: 3px 0;
   padding: 5px 8px;
   border: 1px solid #dce8eb;
   border-radius: 6px;
 }
-#approval-management-root .approval-project-batch-card .approval-project-table-vendor.is-selected {
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table-vendor.is-selected {
   border-color: #0d8f87;
 }
 
 /* Project batch separate quotation columns */
-#approval-management-root .approval-project-batch-card .approval-project-table { min-width: 1250px; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(1) { width: 4%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(2) { width: 13%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(3) { width: 5%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(4) { width: 8%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(5) { width: 10%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(6) { width: 14%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(7) { width: 12%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(8) { width: 10%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(9) { width: 5%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(10) { width: 10%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(11) { width: 9%; }
-#approval-management-root .approval-project-batch-card .approval-project-table td { border-right: 1px solid #e5edef; }
-#approval-management-root .approval-project-batch-card .approval-project-table .approval-project-quote-first td { border-top: 1px solid #cbdde1; }
-#approval-management-root .approval-project-batch-card .approval-project-table td.approval-project-quote-selected { background: #e1f3ed; }
-#approval-management-root .approval-project-batch-card .approval-project-table input[type="checkbox"] { width: 16px; height: 16px; accent-color: #087e76; }
+#approval-management-root .approval-project-batch-card .approval-project-table {
+  min-width: 1250px;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(1) {
+  width: 4%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(2) {
+  width: 13%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(3) {
+  width: 5%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(4) {
+  width: 8%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(5) {
+  width: 10%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(6) {
+  width: 14%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(7) {
+  width: 12%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(8) {
+  width: 10%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(9) {
+  width: 5%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(10) {
+  width: 10%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(11) {
+  width: 9%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  td {
+  border-right: 1px solid #e5edef;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  .approval-project-quote-first
+  td {
+  border-top: 1px solid #cbdde1;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  td.approval-project-quote-selected {
+  background: #e1f3ed;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #087e76;
+}
 
 /* Project Movement estimated quotation margin */
-#approval-management-root .approval-project-batch-card .approval-project-table { min-width: 1400px; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(1) { width: 4%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(2) { width: 11%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(3) { width: 5%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(4) { width: 7%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(5) { width: 9%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(6) { width: 11%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(7) { width: 9%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(8) { width: 11%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(9) { width: 9%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(10) { width: 10%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(11) { width: 5%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(12) { width: 9%; }
-#approval-management-root .approval-project-batch-card .approval-project-margin { white-space: nowrap; font-variant-numeric: tabular-nums; }
-#approval-management-root .approval-project-batch-card .approval-project-margin.is-positive { color: #087653; }
-#approval-management-root .approval-project-batch-card .approval-project-margin.is-negative { color: #b42318; }
+#approval-management-root .approval-project-batch-card .approval-project-table {
+  min-width: 1400px;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(1) {
+  width: 4%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(2) {
+  width: 11%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(3) {
+  width: 5%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(4) {
+  width: 7%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(5) {
+  width: 9%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(6) {
+  width: 11%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(7) {
+  width: 9%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(8) {
+  width: 11%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(9) {
+  width: 9%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(10) {
+  width: 10%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(11) {
+  width: 5%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(12) {
+  width: 9%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-margin {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-margin.is-positive {
+  color: #087653;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-margin.is-negative {
+  color: #b42318;
+}
 
-#approval-management-root .approval-project-batch-card .approval-project-customer-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-customer-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 
 /* Project Movement compact summary only */
 #approval-management-root .approval-project-compact-summary {
-  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
-  gap:8px 20px; padding:9px 12px; background:#f0f7f7;
-  border:1px solid #dce8eb; border-radius:8px; color:#173e50; flex-shrink:0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 9px 12px;
+  background: #f0f7f7;
+  border: 1px solid #dce8eb;
+  border-radius: 8px;
+  color: #173e50;
+  flex-shrink: 0;
 }
-#approval-management-root .approval-project-compact-summary > strong {font-size:13px; text-align:left;}
-#approval-management-root .approval-project-compact-summary .approval-project-batch-stats {
-  padding:0; border:0; background:transparent; gap:6px 20px; align-items:center;
+#approval-management-root .approval-project-compact-summary > strong {
+  font-size: 13px;
+  text-align: left;
 }
-#approval-management-root .approval-project-compact-summary .approval-project-batch-stats span {white-space:nowrap;}
+#approval-management-root
+  .approval-project-compact-summary
+  .approval-project-batch-stats {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 6px 20px;
+  align-items: center;
+}
+#approval-management-root
+  .approval-project-compact-summary
+  .approval-project-batch-stats
+  span {
+  white-space: nowrap;
+}
 
 /* Project Movement only: contain the table and keep decision controls visible. */
 #approval-management-root .approval-project-quotation-panel {
@@ -12849,113 +13416,738 @@
   max-width: 100%;
   box-sizing: border-box;
 }
-#approval-management-root .approval-project-batch-scroll { overflow-x: hidden; overflow-y: auto; }
-#approval-management-root .approval-project-batch-card .approval-project-table-wrap {
-  width: auto; max-width: calc(100% - 20px); min-width: 0; overflow-x: auto;
+#approval-management-root .approval-project-batch-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table-wrap {
+  width: auto;
+  max-width: calc(100% - 20px);
+  min-width: 0;
+  overflow-x: auto;
 }
 #approval-management-root .approval-project-batch-card .approval-project-table {
-  width: 100%; min-width: 1180px; table-layout: fixed; font-size: 12px;
+  width: 100%;
+  min-width: 1180px;
+  table-layout: fixed;
+  font-size: 12px;
 }
-#approval-management-root .approval-project-batch-card .approval-project-table th,
-#approval-management-root .approval-project-batch-card .approval-project-table td {
-  padding: 8px 7px; white-space: normal; overflow-wrap: anywhere;
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th,
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  td {
+  padding: 8px 7px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(1) { width: 4%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(2) { width: 11%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(3) { width: 5%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(4) { width: 7%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(5) { width: 9%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(6) { width: 10%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(7) { width: 8%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(8) { width: 11%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(9) { width: 9%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(10) { width: 10%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(11) { width: 5%; }
-#approval-management-root .approval-project-batch-card .approval-project-table th:nth-child(12) { width: 11%; }
-#approval-management-root .approval-project-batch-card .approval-project-allocation-status {
-  max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere;
-  text-align: center; font-size: 10px; line-height: 1.3; padding: 4px 6px;
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(1) {
+  width: 4%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(2) {
+  width: 11%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(3) {
+  width: 5%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(4) {
+  width: 7%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(5) {
+  width: 9%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(6) {
+  width: 10%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(7) {
+  width: 8%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(8) {
+  width: 11%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(9) {
+  width: 9%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(10) {
+  width: 10%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(11) {
+  width: 5%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-table
+  th:nth-child(12) {
+  width: 11%;
+}
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-allocation-status {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.3;
+  padding: 4px 6px;
 }
 #approval-management-root .approval-project-batch-card .approval-project-margin,
-#approval-management-root .approval-project-batch-card .approval-project-customer-amount {
-  white-space: normal; overflow-wrap: anywhere;
+#approval-management-root
+  .approval-project-batch-card
+  .approval-project-customer-amount {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 #approval-management-root .approval-project-batch-footer {
-  width: 100%; min-width: 0; max-width: 100%; flex-wrap: wrap; box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  box-sizing: border-box;
 }
 #approval-management-root .approval-project-select-all {
-  display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
-  font-size: 12px; font-weight: 700; color: #fff; cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
 }
 #approval-management-root .approval-project-select-all input[type="checkbox"] {
-  width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: #0d8f87;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: #0d8f87;
 }
 @media (max-width: 760px) {
-  #approval-management-root .approval-project-batch-total { flex-basis: 100%; }
+  #approval-management-root .approval-project-batch-total {
+    flex-basis: 100%;
+  }
 }
-
 
 /* Responsive eight-column Transport Approval summary (scoped to this table). */
 #approval-management-root .approval-quotation-table-card {
-  width: 100%; min-width: 0; max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
-#approval-management-root .approval-quotation-table-card > .approval-quotation-main-wrap {
-  width: 100%; min-width: 0; max-width: 100%; overflow-x: auto;
+#approval-management-root
+  .approval-quotation-table-card
+  > .approval-quotation-main-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
 }
 #approval-management-root .approval-quotation-main-table {
-  width: 100%; min-width: 680px; table-layout: fixed;
+  width: 100%;
+  min-width: 680px;
+  table-layout: fixed;
 }
-#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(1),
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(1) { width: 5%; min-width: 0; text-align: center; }
-#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(2),
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(2) { width: 13%; min-width: 0; text-align: left; }
-#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(3),
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(3) { width: 17%; min-width: 0; text-align: left; }
-#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(4),
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(4) { width: 17%; min-width: 0; text-align: left; }
-#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(5),
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(5) { width: 12%; min-width: 0; text-align: center; }
-#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(6),
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(6) { width: 11%; min-width: 0; text-align: center; }
-#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(7),
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(7) { width: 11%; min-width: 0; text-align: center; }
-#approval-management-root .approval-quotation-main-table > thead > tr > th:nth-child(8),
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td:nth-child(8) { width: 14%; min-width: 0; text-align: center; }
+#approval-management-root
+  .approval-quotation-main-table
+  > thead
+  > tr
+  > th:nth-child(1),
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td:nth-child(1) {
+  width: 5%;
+  min-width: 0;
+  text-align: center;
+}
+#approval-management-root
+  .approval-quotation-main-table
+  > thead
+  > tr
+  > th:nth-child(2),
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td:nth-child(2) {
+  width: 13%;
+  min-width: 0;
+  text-align: left;
+}
+#approval-management-root
+  .approval-quotation-main-table
+  > thead
+  > tr
+  > th:nth-child(3),
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td:nth-child(3) {
+  width: 17%;
+  min-width: 0;
+  text-align: left;
+}
+#approval-management-root
+  .approval-quotation-main-table
+  > thead
+  > tr
+  > th:nth-child(4),
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td:nth-child(4) {
+  width: 17%;
+  min-width: 0;
+  text-align: left;
+}
+#approval-management-root
+  .approval-quotation-main-table
+  > thead
+  > tr
+  > th:nth-child(5),
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td:nth-child(5) {
+  width: 12%;
+  min-width: 0;
+  text-align: center;
+}
+#approval-management-root
+  .approval-quotation-main-table
+  > thead
+  > tr
+  > th:nth-child(6),
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td:nth-child(6) {
+  width: 11%;
+  min-width: 0;
+  text-align: center;
+}
+#approval-management-root
+  .approval-quotation-main-table
+  > thead
+  > tr
+  > th:nth-child(7),
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td:nth-child(7) {
+  width: 11%;
+  min-width: 0;
+  text-align: center;
+}
+#approval-management-root
+  .approval-quotation-main-table
+  > thead
+  > tr
+  > th:nth-child(8),
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td:nth-child(8) {
+  width: 14%;
+  min-width: 0;
+  text-align: center;
+}
 #approval-management-root .approval-quotation-main-table > thead > tr > th,
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td {
-  padding: 9px 8px; white-space: normal; overflow-wrap: anywhere;
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td {
+  padding: 9px 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-#approval-management-root .approval-quotation-main-table > tbody > .approval-quotation-order-row > td {
+#approval-management-root
+  .approval-quotation-main-table
+  > tbody
+  > .approval-quotation-order-row
+  > td {
   height: 54px;
 }
-#approval-management-root .approval-quotation-main-table :is(.approval-quotation-movement, .approval-quotation-requirement-count, .approval-status) {
-  min-width: 0; max-width: 100%; width: auto; height: auto;
-  padding: 5px 8px; white-space: normal; overflow-wrap: anywhere;
-  text-align: center; line-height: 1.25;
+#approval-management-root
+  .approval-quotation-main-table
+  :is(
+    .approval-quotation-movement,
+    .approval-quotation-requirement-count,
+    .approval-status
+  ) {
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  padding: 5px 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.25;
 }
-#approval-management-root .approval-quotation-main-table .approval-quotation-order-toggle {
-  min-width: 0; max-width: 100%; gap: 5px;
+#approval-management-root
+  .approval-quotation-main-table
+  .approval-quotation-order-toggle {
+  min-width: 0;
+  max-width: 100%;
+  gap: 5px;
 }
-#approval-management-root .approval-quotation-main-table .approval-quotation-order-toggle strong,
-#approval-management-root .approval-quotation-main-table .approval-quotation-customer {
-  white-space: normal; overflow-wrap: anywhere;
+#approval-management-root
+  .approval-quotation-main-table
+  .approval-quotation-order-toggle
+  strong,
+#approval-management-root
+  .approval-quotation-main-table
+  .approval-quotation-customer {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 #approval-management-root .approval-quotation-table-card > .approval-table-head,
-#approval-management-root .approval-quotation-table-card .approval-section-head-actions,
-#approval-management-root .approval-quotation-table-card .approval-section-filters {
-  min-width: 0; max-width: 100%; flex-wrap: wrap;
+#approval-management-root
+  .approval-quotation-table-card
+  .approval-section-head-actions,
+#approval-management-root
+  .approval-quotation-table-card
+  .approval-section-filters {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
 }
-#approval-management-root .approval-quotation-table-card .approval-filter-field {
-  min-width: 0; max-width: 100%;
+#approval-management-root
+  .approval-quotation-table-card
+  .approval-filter-field {
+  min-width: 0;
+  max-width: 100%;
 }
-#approval-management-root .approval-quotation-table-card .approval-filter-field select {
-  max-width: 100%; min-width: 0;
+#approval-management-root
+  .approval-quotation-table-card
+  .approval-filter-field
+  select {
+  max-width: 100%;
+  min-width: 0;
 }
 @media (max-width: 760px) {
-  #approval-management-root .approval-quotation-table-card .approval-section-filters {
-    display: flex; width: 100%;
+  #approval-management-root
+    .approval-quotation-table-card
+    .approval-section-filters {
+    display: flex;
+    width: 100%;
   }
-  #approval-management-root .approval-quotation-table-card .approval-filter-field {
+  #approval-management-root
+    .approval-quotation-table-card
+    .approval-filter-field {
     flex: 1 1 130px;
+  }
+}
+
+/* Movement-specific vehicle requirements: match the actual rendered fields.
+   Higher specificity here resolves the earlier fixed-column modal rules. */
+#approval-management-root
+  .approval-order-details-modal
+  .approval-vehicle-grid-intercarting {
+  --approval-vehicle-columns: 48px minmax(0, 1.5fr) minmax(0, 1.1fr)
+    minmax(0, 0.75fr) minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 1.3fr)
+    minmax(0, 1.2fr);
+}
+#approval-management-root
+  .approval-order-details-modal
+  .approval-vehicle-grid-project {
+  --approval-vehicle-columns: 48px minmax(0, 1.1fr) minmax(0, 1.1fr)
+    minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.2fr)
+    minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr);
+}
+#approval-management-root
+  .approval-order-details-modal
+  .approval-vehicle-grid-line {
+  --approval-vehicle-columns: 38px minmax(0, 1.25fr) minmax(0, 0.9fr)
+    minmax(0, 0.8fr) minmax(0, 0.65fr) minmax(0, 1.7fr) minmax(0, 1fr)
+    minmax(0, 0.9fr) minmax(0, 0.95fr) minmax(0, 1.1fr) minmax(0, 1.05fr);
+}
+#approval-management-root
+  .approval-order-details-modal
+  .approval-vehicle-readonly-list:is(
+    .approval-vehicle-grid-intercarting,
+    .approval-vehicle-grid-project,
+    .approval-vehicle-grid-line
+  )
+  > :is(.approval-vehicle-readonly-header, .approval-vehicle-readonly-row) {
+  grid-template-columns: var(--approval-vehicle-columns) !important;
+  grid-auto-flow: row;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#approval-management-root
+  .approval-order-details-modal
+  .approval-vehicle-readonly-list:is(
+    .approval-vehicle-grid-intercarting,
+    .approval-vehicle-grid-project,
+    .approval-vehicle-grid-line
+  )
+  > :is(.approval-vehicle-readonly-header, .approval-vehicle-readonly-row)
+  > div {
+  grid-column: auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  box-sizing: border-box;
+  padding: 8px 7px;
+}
+#approval-management-root
+  .approval-order-details-modal
+  .approval-vehicle-readonly-list
+  .approval-vehicle-readonly-field
+  > strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#approval-management-root
+  .approval-order-details-modal
+  .approval-vehicle-readonly-list
+  .approval-vehicle-amount-difference {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  #approval-management-root
+    .approval-order-details-modal
+    .approval-vehicle-readonly-list:is(
+      .approval-vehicle-grid-intercarting,
+      .approval-vehicle-grid-project,
+      .approval-vehicle-grid-line
+    )
+    > .approval-vehicle-readonly-header {
+    display: none !important;
+  }
+  #approval-management-root
+    .approval-order-details-modal
+    .approval-vehicle-readonly-list:is(
+      .approval-vehicle-grid-intercarting,
+      .approval-vehicle-grid-project,
+      .approval-vehicle-grid-line
+    )
+    > .approval-vehicle-readonly-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    margin-bottom: 8px;
+  }
+  #approval-management-root
+    .approval-order-details-modal
+    .approval-vehicle-readonly-list:is(
+      .approval-vehicle-grid-intercarting,
+      .approval-vehicle-grid-project,
+      .approval-vehicle-grid-line
+    )
+    > .approval-vehicle-readonly-row
+    > .approval-vehicle-row-number {
+    grid-row: auto;
+    grid-column: 1 / -1 !important;
+  }
+  #approval-management-root
+    .approval-order-details-modal
+    .approval-vehicle-readonly-list
+    .approval-vehicle-readonly-field
+    > span {
+    display: block;
+    color: #54717d;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table:is(
+    .ae-vehicle-table-crane,
+    .ae-vehicle-table-intercarting,
+    .ae-vehicle-table-line,
+    .ae-vehicle-table-project
+  ) {
+  width: 100% !important;
+  min-width: 0 !important;
+  table-layout: fixed !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table:is(
+    .ae-vehicle-table-crane,
+    .ae-vehicle-table-intercarting,
+    .ae-vehicle-table-line,
+    .ae-vehicle-table-project
+  )
+  :is(th, td) {
+  min-width: 0 !important;
+  max-width: none !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  padding: 8px 6px;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table:is(
+    .ae-vehicle-table-crane,
+    .ae-vehicle-table-intercarting,
+    .ae-vehicle-table-line,
+    .ae-vehicle-table-project
+  )
+  input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-crane
+  :is(th, td):nth-child(1) {
+  width: 4% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-crane
+  :is(th, td):nth-child(2) {
+  width: 29% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-crane
+  :is(th, td):nth-child(3) {
+  width: 15% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-crane
+  :is(th, td):nth-child(4) {
+  width: 17% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-crane
+  :is(th, td):nth-child(5) {
+  width: 35% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-intercarting
+  :is(th, td):nth-child(1) {
+  width: 4% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-intercarting
+  :is(th, td):nth-child(2) {
+  width: 20% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-intercarting
+  :is(th, td):nth-child(3) {
+  width: 16% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-intercarting
+  :is(th, td):nth-child(4) {
+  width: 16% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-intercarting
+  :is(th, td):nth-child(5) {
+  width: 10% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-intercarting
+  :is(th, td):nth-child(6) {
+  width: 17% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-intercarting
+  :is(th, td):nth-child(7) {
+  width: 17% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-line
+  :is(th, td):nth-child(1) {
+  width: 4% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-line
+  :is(th, td):nth-child(2) {
+  width: 13% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-line
+  :is(th, td):nth-child(3) {
+  width: 10% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-line
+  :is(th, td):nth-child(4) {
+  width: 10% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-line
+  :is(th, td):nth-child(5) {
+  width: 7% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-line
+  :is(th, td):nth-child(6) {
+  width: 21% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-line
+  :is(th, td):nth-child(7) {
+  width: 10% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-line
+  :is(th, td):nth-child(8) {
+  width: 10% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-line
+  :is(th, td):nth-child(9) {
+  width: 15% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-project
+  :is(th, td):nth-child(1) {
+  width: 4% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-project
+  :is(th, td):nth-child(2) {
+  width: 15% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-project
+  :is(th, td):nth-child(3) {
+  width: 12% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-project
+  :is(th, td):nth-child(4) {
+  width: 12% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-project
+  :is(th, td):nth-child(5) {
+  width: 13% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-project
+  :is(th, td):nth-child(6) {
+  width: 6% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-project
+  :is(th, td):nth-child(7) {
+  width: 8% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-project
+  :is(th, td):nth-child(8) {
+  width: 13% !important;
+}
+#approval-management-root
+  :is(.ae-crane-modal, .ae-line-modal)
+  .ae-line-table.ae-vehicle-table-project
+  :is(th, td):nth-child(9) {
+  width: 17% !important;
+}
+
+/* Narrow enquiry screens retain every input and column with a local table scroll. */
+@media (max-width: 760px) {
+  #approval-management-root
+    :is(.ae-crane-modal, .ae-line-modal)
+    .ae-line-table-wrap {
+    max-width: 100%;
+    overflow-x: auto !important;
+  }
+  #approval-management-root
+    :is(.ae-crane-modal, .ae-line-modal)
+    .ae-line-table.ae-vehicle-table-crane {
+    min-width: 540px !important;
+  }
+  #approval-management-root
+    :is(.ae-crane-modal, .ae-line-modal)
+    .ae-line-table.ae-vehicle-table-intercarting {
+    min-width: 670px !important;
+  }
+  #approval-management-root
+    :is(.ae-crane-modal, .ae-line-modal)
+    .ae-line-table:is(.ae-vehicle-table-line, .ae-vehicle-table-project) {
+    min-width: 850px !important;
   }
 }

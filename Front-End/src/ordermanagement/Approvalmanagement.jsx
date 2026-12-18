@@ -683,7 +683,7 @@ const Approvalmanagement = () => {
           body: JSON.stringify({
             requirementId: entry.requirement.requirementId,
             quotationId: ids[0], quotationIds: ids, selectedQuantity: entry.quantity,
-            status: action, confirmedBy: "Approval Management", remarks,
+            status: action, confirmedBy: getVerifiedEmployee()?.employeeName || "Approval Management", remarks,
             rejectionReason: action === "Rejected" ? remarks : "",
           }),
         });
@@ -1204,7 +1204,7 @@ const Approvalmanagement = () => {
           {
             method: "PUT",
             headers: { ...getAdminAuthHeaders(), "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({ status, confirmedBy: "Approval Management", remarks: "",
+            body: JSON.stringify({ status, confirmedBy: getVerifiedEmployee()?.employeeName || "Approval Management", remarks: "",
               rejectionReason: String(rejectionReason || "").trim(),
               ...(status === "Approved" && selectedVendor ? { selectedVendorQuotationId: selectedVendor } : {}),
             }),
@@ -1328,7 +1328,7 @@ const Approvalmanagement = () => {
             quotationIds: selectedQuotationIds,
             selectedQuantity,
             status,
-            confirmedBy: "Approval Management",
+            confirmedBy: getVerifiedEmployee()?.employeeName || "Approval Management",
             remarks,
             rejectionReason: status === "Rejected" ? rejectionReason : "",
           }),
@@ -1399,6 +1399,8 @@ const Approvalmanagement = () => {
       );
     }
     const isProjectMovement = isProjectMovementOrder(order);
+    const isIntercarting = isIntercartingOrder(order);
+    const vehicleGridType = isIntercarting ? "intercarting" : isProjectMovement ? "project" : "line";
     const getVehicleDimension = (vehicle) => {
       const dimensions = vehicle?.dimensions || {};
       const length =
@@ -1416,28 +1418,27 @@ const Approvalmanagement = () => {
       return `${length || "—"} × ${height || "—"} × ${width || "—"}`;
     };
     return (
-      <div className="approval-vehicle-readonly-list">
+      <div className={`approval-vehicle-readonly-list approval-vehicle-grid-${vehicleGridType}`}>
         <div
           className="approval-vehicle-readonly-header"
-          style={isProjectMovement ? { gridTemplateColumns: "48px 1.1fr 1.1fr 1fr .8fr 1fr 1.2fr 1.2fr 1.2fr 1fr" } : undefined}
         >
           <div>No.</div>
           <div>Vehicle Type</div>
           <div>Configuration Model</div>
-          <div>Material</div>
+          {!isIntercarting && <div>Material</div>}
           <div>Weight</div>
           {isProjectMovement ? (
             <div>Classification</div>
           ) : (
             <>
-              <div>Route</div>
-              <div>Placement Date</div>
+              {!isIntercarting && <div>Route</div>}
+              {!isIntercarting && <div>Placement Date</div>}
             </>
           )}
           <div>Dimensions (L × H × W)</div>
           <div>Quoted Amount</div>
           <div>Customer Final Amount</div>
-          <div>Margin</div>
+          <div>Rate difference</div>
         </div>
         {requirements.map((vehicle, index) => {
           const requirementId =
@@ -1466,7 +1467,6 @@ const Approvalmanagement = () => {
           return (
             <div
               className="approval-vehicle-readonly-row"
-              style={isProjectMovement ? { gridTemplateColumns: "48px 1.1fr 1.1fr 1fr .8fr 1fr 1.2fr 1.2fr 1.2fr 1fr" } : undefined}
               key={
                 vehicle?._id ||
                 vehicle?.vehicleSubId ||
@@ -1485,10 +1485,12 @@ const Approvalmanagement = () => {
                 <span>Configuration Model</span>
                 <strong>{configuration}</strong>
               </div>
-              <div className="approval-vehicle-readonly-field">
-                <span>Material</span>
-                <strong>{material}</strong>
-              </div>
+              {!isIntercarting && (
+                <div className="approval-vehicle-readonly-field">
+                  <span>Material</span>
+                  <strong>{material}</strong>
+                </div>
+              )}
               <div className="approval-vehicle-readonly-field approval-vehicle-center-field">
                 <span>Weight</span>
                 <strong>
@@ -1503,14 +1505,18 @@ const Approvalmanagement = () => {
                 </div>
               ) : (
                 <>
-                  <div className="approval-vehicle-readonly-field">
-                    <span>Route</span>
-                    <strong className="approval-vehicle-route-value">{route}</strong>
-                  </div>
-                  <div className="approval-vehicle-readonly-field">
-                    <span>Placement Date</span>
-                    <strong>{placementDate ? formatDate(placementDate) : "—"}</strong>
-                  </div>
+                  {!isIntercarting && (
+                    <div className="approval-vehicle-readonly-field">
+                      <span>Route</span>
+                      <strong className="approval-vehicle-route-value">{route}</strong>
+                    </div>
+                  )}
+                  {!isIntercarting && (
+                    <div className="approval-vehicle-readonly-field">
+                      <span>Placement Date</span>
+                      <strong>{placementDate ? formatDate(placementDate) : "—"}</strong>
+                    </div>
+                  )}
                 </>
               )}
               <div className="approval-vehicle-readonly-field approval-vehicle-dimension-field">
@@ -1526,7 +1532,7 @@ const Approvalmanagement = () => {
                 <strong>{customerFinalAmount !== "" && customerFinalAmount != null ? formatAmount(customerFinalAmount) : "—"}</strong>
               </div>
               <div className="approval-vehicle-readonly-field approval-vehicle-center-field approval-vehicle-difference-field">
-                <span>Margin</span>
+                <span>Rate difference</span>
                 {(() => {
                   const quoted = Number(String(amount ?? "").replace(/[^0-9.-]/g, ""));
                   const finalValue = Number(String(customerFinalAmount ?? "").replace(/[^0-9.-]/g, ""));
@@ -1534,7 +1540,7 @@ const Approvalmanagement = () => {
                   const difference = finalValue - quoted;
                   return (
                     <small className={`approval-vehicle-amount-difference ${difference < 0 ? "is-danger" : difference > 0 ? "is-higher" : "is-equal"}`}>
-                      {difference === 0 ? "No margin" : `${difference > 0 ? "+" : "-"}${formatAmount(Math.abs(difference))} ${difference > 0 ? "Profit" : "Loss"}`}
+                      {difference === 0 ? "No rate difference" : `${difference > 0 ? "+" : "-"}${formatAmount(Math.abs(difference))} ${difference > 0 ? "Profit" : "Loss"}`}
                     </small>
                   );
                 })()}
@@ -1576,7 +1582,7 @@ const Approvalmanagement = () => {
           },
           body: JSON.stringify({
             status,
-            reviewedBy: "Approval Management",
+            reviewedBy: getVerifiedEmployee()?.employeeName || "Approval Management",
             reviewRemarks,
           }),
         },
@@ -2207,10 +2213,10 @@ const Approvalmanagement = () => {
                               <span>{requirements.length} Requirements</span>
                             </header>
                             <div className="ae-line-table-wrap">
-                              <table className="ae-line-table">
+                              <table className="ae-line-table ae-vehicle-table-crane">
                                 <thead>
                                   <tr>
-                                    {["#", "CRANE REQUIREMENT", "QUANTITY", "WEIGHT", "L × H × W", "QUOTED AMOUNT (₹)"].map((heading) => (
+                                    {["#", "CRANE REQUIREMENT", "QUANTITY", "WEIGHT", "QUOTED AMOUNT (₹)"].map((heading) => (
                                       <th key={heading}>{heading}</th>
                                     ))}
                                   </tr>
@@ -2224,7 +2230,6 @@ const Approvalmanagement = () => {
                                         <td>{requirement.classification || "Crane Movement"}</td>
                                         <td>{requirement.quantity ?? order.totalVehicles ?? 1} Nos</td>
                                         <td>{requirement.weight ?? order.weight ?? 0} TON</td>
-                                        <td>—</td>
                                         <td>
                                           <input
                                             aria-label={`Crane quoted amount ${index + 1} in rupees`}
@@ -2262,7 +2267,7 @@ const Approvalmanagement = () => {
                     </header>
                     {isLineEnquiry || isIntercartingEnquiry || isProjectMovementEnquiry ? (
                       <div className="ae-line-table-wrap">
-                        <table className="ae-line-table">
+                        <table className={`ae-line-table ae-vehicle-table-${isProjectMovementEnquiry ? "project" : isIntercartingEnquiry ? "intercarting" : "line"}`}>
                           <thead><tr>
                             {(isProjectMovementEnquiry
                               ? ["#", "VEHICLE TYPE", "CONFIGURATION MODEL", "CLASSIFICATION", "MATERIAL TYPE", "NOS", "WEIGHT", "DIMENSIONS (L × H × W)", "QUOTED AMOUNT (₹)"]
@@ -4102,7 +4107,7 @@ const Approvalmanagement = () => {
                           <strong>{agreedRate == null || agreedRate === "" ? "—" : formatAmount(agreedRate)}</strong>
                         </div>
                         <div className={rateMargin > 0 ? "is-profitable" : rateMargin < 0 ? "is-danger" : rateMargin === 0 ? "is-neutral" : ""}>
-                          <span>MARGIN (FINAL − QUOTED)</span>
+                          <span>Rate difference</span>
                           <strong>{rateMargin == null ? "—" : `${rateMargin > 0 ? "+" : ""}${formatAmount(rateMargin)}`}</strong>
                         </div>
                       </div>

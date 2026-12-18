@@ -1410,7 +1410,9 @@ const confirmVehicleQuotation = async (req, res) => {
     }
     const requirementId = cleanString(req.body.requirementId);
     const status = cleanString(req.body.status);
-    const confirmedBy = cleanString(req.body.confirmedBy);
+    const confirmedBy =
+      cleanString(req.employeeIdentity?.employeeName) ||
+      cleanString(req.user?.username);
     const remarks = cleanString(req.body.remarks);
     const rejectionReason = cleanString(req.body.rejectionReason);
     const incomingQuotationIds = Array.isArray(req.body.quotationIds)
@@ -2183,7 +2185,9 @@ const reviewTransportReplacement = async (req, res) => {
     const requestId = cleanString(req.params.requestId);
     const status = cleanString(req.body.status);
     const reviewedBy =
-      cleanString(req.body.reviewedBy) || "Approval Management";
+      cleanString(req.employeeIdentity?.employeeName) ||
+      cleanString(req.user?.username) ||
+      "Approval Management";
     const reviewRemarks = cleanString(req.body.reviewRemarks);
     if (!["Approved", "Rejected"].includes(status)) {
       return sendError(
@@ -5677,7 +5681,7 @@ const decideProjectVehicleAllocationRequest = async (req, res) => {
 
     const status = cleanString(req.body.status);
     const confirmedBy =
-      cleanString(req.body.confirmedBy) ||
+      cleanString(req.employeeIdentity?.employeeName) ||
       cleanString(req.user?.username) ||
       "Approval Management";
     const remarks = cleanString(req.body.remarks);

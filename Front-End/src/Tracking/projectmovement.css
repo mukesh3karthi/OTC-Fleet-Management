@@ -946,3 +946,56 @@
   border-color: #82cbc4;
   color: #00645f;
 }
+/* Compact project header: order and customer appear once, with route underneath. */
+.pm-page .pm-header.pm-header-compact {
+  gap: 14px;
+  min-height: 72px;
+  padding: 10px 14px;
+  flex-wrap: wrap;
+}
+.pm-page .pm-header.pm-header-compact .pm-header-left {
+  flex: 1 1 340px;
+  min-width: 0;
+  gap: 12px;
+}
+.pm-page .pm-header.pm-header-compact .pm-header-title {
+  flex: 1;
+  min-width: 0;
+}
+.pm-page .pm-header.pm-header-compact .pm-header-title p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.pm-page .pm-header.pm-header-compact .pm-summary {
+  display: flex;
+  flex: 0 0 auto;
+  grid-template-columns: none;
+  margin-left: auto;
+}
+.pm-page .pm-header.pm-header-compact .pm-summary > div {
+  padding: 2px 14px;
+}
+.pm-page .pm-header.pm-header-compact .pm-summary strong {
+  margin-top: 2px;
+  font-size: 18px;
+}
+.pm-page .pm-header.pm-header-compact .pm-summary-button {
+  min-height: 34px;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .pm-page .pm-header.pm-header-compact .pm-header-left {
+    flex: 1 1 100%;
+  }
+  .pm-page .pm-header.pm-header-compact .pm-summary {
+    margin-left: 0;
+  }
+  .pm-page .pm-header.pm-header-compact .pm-summary > div {
+    border-left: 0;
+    padding: 0;
+  }
+  .pm-page .pm-header.pm-header-compact .pm-summary-button {
+    margin-left: auto;
+  }
+}

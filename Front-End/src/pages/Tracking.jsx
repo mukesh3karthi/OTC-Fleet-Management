@@ -259,6 +259,63 @@ const registerText = (...values) => {
   }
   return "—";
 };
+const trackingRouteRows = (trip, movement, allocated) => {
+  const kind = text(movement).trim().toLowerCase().replace(/[\s_-]+/g, "");
+  if (["crane", "cranemovement"].includes(kind)) {
+    return [registerText(trip.origin, trip.siteLocation) + " → " + registerText(trip.destination)];
+  }
+  if (["projectmovement", "project", "other"].includes(kind)) {
+    // Project routes may exist on a requirement or allocation request before a vehicle is placed.
+    const places = new Map();
+    const addDestination = (value) => {
+      const name = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+      if (name && name !== "—" && name !== "-" && !places.has(name.toLowerCase())) {
+        places.set(name.toLowerCase(), name);
+      }
+    };
+    for (const requirement of list(trip.vehicleRequirements)) addDestination(requirement?.destination);
+    for (const request of list(trip.projectVehicleAllocationRequests)) {
+      if (!/^(rejected|cancelled|canceled|replaced)$/i.test(text(request?.status).trim())) {
+        addDestination(request?.destination);
+      }
+    }
+    for (const vehicle of allocated) addDestination(vehicle?.destination);
+    if (!places.size) {
+      for (const candidate of [trip.destination, trip.orderFinalization?.destination, trip.enquiryDetails?.destination]) {
+        addDestination(candidate);
+        if (places.size) break;
+      }
+    }
+    return [...places.values()];
+  }
+  if (!["linemovement", "line", "wtgmovement", "wtg"].includes(kind)) return [];
+  const destinations = new Map();
+  for (const requirement of list(trip.vehicleRequirements)) {
+    const id = text(requirement?.requirementId).trim();
+    if (id) destinations.set(id, requirement.destination);
+  }
+  const unique = new Map();
+  for (const vehicle of allocated) {
+    const place = registerText(
+      vehicle.destination,
+      destinations.get(text(vehicle.requirementId).trim()),
+    ).replace(/\s+/g, " ");
+    if (place === "—" || place === "-") continue;
+    const key = place.toLowerCase();
+    if (!unique.has(key)) unique.set(key, place);
+  }
+  return [...unique.values()];
+};
+
+const TrackingRoute = ({ trip, movement, allocated }) => {
+  const places = trackingRouteRows(trip, movement, allocated);
+  return (
+    <div style={{ whiteSpace: "normal", overflowWrap: "anywhere", fontSize: 13, lineHeight: 1.4 }}>
+      {places.join(", ") || "—"}
+    </div>
+  );
+};
+
 const registerKm = (...values) => {
   for (const raw of values) {
     if (raw === "" || raw == null) continue;
@@ -888,11 +945,17 @@ const Tracking = () => {
           </div>
           <div className="td-trip-list" aria-busy={loading} tabIndex={0} aria-label="Scrollable trip records">
             <table className="td-table">
+              <colgroup>
+                {[12, 15, 16, 24, 12, 21].map((width, i) => (
+                  <col key={i} style={{ width: width + "%" }} />
+                ))}
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Trip</th>
                   <th scope="col">Customer</th>
                   <th scope="col">Movement</th>
+                  <th scope="col">Route / Destination</th>
                   <th scope="col">Status</th>
                   <th scope="col">Vehicle Progress</th>
                 </tr>
@@ -936,7 +999,7 @@ const Tracking = () => {
                           if (id) openTrip(trip);
                         }}
                       >
-                        <td>
+                        <td data-label="Trip">
                           {id && (!employee || canEmployeeAccessPath(employee, movementPath(trip))) ? (
                             <Link
                               to={movementPath(trip)}
@@ -955,22 +1018,25 @@ const Tracking = () => {
                             {allocated.length === 1 ? "vehicle" : "vehicles"}
                           </small>
                         </td>
-                        <td>
+                        <td data-label="Customer">
                           <strong className="td-customer">
                             {text(trip.customer) || "—"}
                           </strong>
                         </td>
-                        <td>
+                        <td data-label="Movement">
                           {movement ? (
                             <span className="td-movement-badge">{text(movement)}</span>
                           ) : (
                             <span className="td-movement-empty">—</span>
                           )}
                         </td>
-                        <td>
+                        <td data-label="Route / Destination">
+                          <TrackingRoute trip={trip} movement={movement} allocated={allocated} />
+                        </td>
+                        <td data-label="Status">
                           <StatusBadge status={status} />
                         </td>
-                        <td>
+                        <td data-label="Vehicle Progress">
                           {allocated.length > 0 && (
                             <small className="td-vehicle-status-count">
                               {reachedVehicles}/{allocated.length} reached

@@ -1,16 +1,38 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { ArrowLeft, Search, RefreshCw, Truck, Navigation, X, Save, Plus, Route, FileText, Upload, Eye } from "lucide-react";
+import {
+  ArrowLeft,
+  Search,
+  RefreshCw,
+  Truck,
+  Navigation,
+  X,
+  Save,
+  Plus,
+  Route,
+  FileText,
+  Upload,
+  Eye,
+} from "lucide-react";
 import "./cranevehicles.css";
-import { trackingDocumentFetch, trackingModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
-import { EmployeeAccessContext, canEmployeeAction, trackingModuleForPath } from "../administration/administrationAccess";
+import {
+  trackingDocumentFetch,
+  trackingModuleFetch,
+  getVerifiedEmployee,
+} from "../administration/employeeSessionApi";
+import {
+  EmployeeAccessContext,
+  canEmployeeAction,
+  trackingModuleForPath,
+} from "../administration/administrationAccess";
 
 const BASE = (
   import.meta.env.VITE_API_URL ||
   import.meta.env.VITE_API_BASE_URL ||
   "http://localhost:5000"
 ).replace(/\/+$/, "");
-const fetch = (url, options) => trackingModuleFetch(window.location.pathname, url, options);
+const fetch = (url, options) =>
+  trackingModuleFetch(window.location.pathname, url, options);
 const text = (value) =>
   value === undefined || value === null || value === "" ? "—" : String(value);
 const items = (value) => (Array.isArray(value) ? value : []);
@@ -27,7 +49,10 @@ const dimensions = (value) =>
     ? `${text(value?.length)} × ${text(value?.height)} × ${text(value?.width)} FT`
     : "—";
 const firstFilled = (...values) =>
-  values.find((value) => value !== undefined && value !== null && String(value).trim() !== "") ?? "";
+  values.find(
+    (value) =>
+      value !== undefined && value !== null && String(value).trim() !== "",
+  ) ?? "";
 const latestTracking = (vehicle) => {
   const history = items(vehicle?.dailyTracking);
   return history[history.length - 1] || {};
@@ -108,10 +133,17 @@ const CraneVehicles = () => {
             latestMovement.ewayBill?.number,
             vehicle.ewayBill?.number,
           ),
-          displayWeight: latestMovement.loadedWeightTons ?? vehicle.weight ?? null,
+          displayWeight:
+            latestMovement.loadedWeightTons ?? vehicle.weight ?? null,
           displayTripCount: savedMovements.length,
-          displayLoading: firstFilled(latestMovement.loading?.status, vehicle.loading?.status),
-          displayUnloading: firstFilled(latestMovement.unloading?.status, vehicle.unloading?.status),
+          displayLoading: firstFilled(
+            latestMovement.loading?.status,
+            vehicle.loading?.status,
+          ),
+          displayUnloading: firstFilled(
+            latestMovement.unloading?.status,
+            vehicle.unloading?.status,
+          ),
           // Show what was actually loaded on the latest saved Crane journey.
           // Never fall back to the order's separate materialType field.
           displayLoadedMaterial: firstFilled(
@@ -120,10 +152,16 @@ const CraneVehicles = () => {
             savedMovements[0]?.material,
           ),
           displayTg: firstFilled(
-            savedMovements.find((record) => record.tgNo || record.tgNumber)?.tgNo,
-            savedMovements.find((record) => record.tgNo || record.tgNumber)?.tgNumber,
-            vehicle.tgNo, vehicle.tgNumber, vehicle.TGNo,
-            trip?.tgNo, trip?.tgNumber, trip?.TGNo,
+            savedMovements.find((record) => record.tgNo || record.tgNumber)
+              ?.tgNo,
+            savedMovements.find((record) => record.tgNo || record.tgNumber)
+              ?.tgNumber,
+            vehicle.tgNo,
+            vehicle.tgNumber,
+            vehicle.TGNo,
+            trip?.tgNo,
+            trip?.tgNumber,
+            trip?.TGNo,
             trip?.orderFinalization?.tgNo,
           ),
           displayLocation: firstFilled(
@@ -134,10 +172,26 @@ const CraneVehicles = () => {
             vehicle.location,
           ),
           displayStatus: (() => {
-            const loading = String(latestMovement.loading?.status || vehicle.loading?.status || "").toLowerCase();
-            const unloading = String(latestMovement.unloading?.status || vehicle.unloading?.status || "").toLowerCase();
-            const status = firstFilled(latestMovement.history?.at(-1)?.status, latestMovement.status, latestMovement.movementStatus, latestTracking(vehicle).status, latestTracking(vehicle).movementStatus, vehicle.status, vehicle.vehicleStatus, "Idle");
-            if (String(vehicle.vehicleStatus).toLowerCase() === "replaced") return "Replaced";
+            const loading = String(
+              latestMovement.loading?.status || vehicle.loading?.status || "",
+            ).toLowerCase();
+            const unloading = String(
+              latestMovement.unloading?.status ||
+                vehicle.unloading?.status ||
+                "",
+            ).toLowerCase();
+            const status = firstFilled(
+              latestMovement.history?.at(-1)?.status,
+              latestMovement.status,
+              latestMovement.movementStatus,
+              latestTracking(vehicle).status,
+              latestTracking(vehicle).movementStatus,
+              vehicle.status,
+              vehicle.vehicleStatus,
+              "Idle",
+            );
+            if (String(vehicle.vehicleStatus).toLowerCase() === "replaced")
+              return "Replaced";
             if (unloading === "completed") return "Unloaded";
             if (unloading === "in progress") return "Unloading";
             if (/breakdown|hold|stopped/i.test(status)) return status;
@@ -153,6 +207,8 @@ const CraneVehicles = () => {
       vehicle.vehicleNumber,
       vehicle.displayType,
       vehicle.displayTg,
+      trip?.origin,
+      trip?.destination,
       vehicle.displayLocation,
       vehicle.displayStatus,
       vehicle.displayLsp,
@@ -186,9 +242,29 @@ const CraneVehicles = () => {
           </button>
           <div>
             <span className="crane-eyebrow">CRANE OPERATIONS</span>
-            <h1>Crane Vehicles</h1>
+            <h1
+              style={{
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                lineHeight: 1.25,
+              }}
+            >
+              {trip?.customer && (
+                <strong
+                  style={{
+                    fontSize: "clamp(24px, 2vw, 32px)",
+                    fontWeight: 800,
+                  }}
+                >
+                  {text(trip.customer)}{" "}
+                </strong>
+              )}
+              <span style={{ fontSize: 17, fontWeight: 600 }}>
+                {trip?.customer ? "· " : ""}Crane Vehicles
+              </span>
+            </h1>
             <p>
-              {text(trip?.tripId)} <span>·</span> {text(trip?.customer)}{" "}
+              {text(trip?.tripId)}
               <span>·</span> {text(trip?.origin)} → {text(trip?.destination)}
             </p>
           </div>
@@ -212,7 +288,10 @@ const CraneVehicles = () => {
       <section className="crane-vehicles-panel">
         <div className="crane-table-toolbar">
           <div>
-            <h2>Allocated vehicles <span className="crane-allocated-count">{visible.length}</span></h2>
+            <h2>
+              Allocated vehicles{" "}
+              <span className="crane-allocated-count">{visible.length}</span>
+            </h2>
             <p>Select a row to view the vehicle’s details.</p>
           </div>
           <label className="crane-search">
@@ -247,6 +326,8 @@ const CraneVehicles = () => {
                     "LSP",
                     "Loaded Material",
                     "TG No",
+                    "Origin",
+                    "Destination",
                     "Current Location",
                     "Trip",
                     "Loading",
@@ -267,38 +348,82 @@ const CraneVehicles = () => {
                       String(
                         vehicle.vehicleStatus || "Active",
                       ).toLowerCase() === "replaced";
-                    const openDetails = () => navigate(`/crane-vehicles/${encodeURIComponent(trip._id || id)}/movement/${encodeURIComponent(allocationId)}`, { state: { returnTo: location.state?.returnTo } });
-                    const tone = /unloaded|delivered/i.test(vehicle.displayStatus) ? "complete" : /breakdown|hold/i.test(vehicle.displayStatus) ? "hold" : /unloading|reached/i.test(vehicle.displayStatus) ? "arrived" : /loading/i.test(vehicle.displayStatus) ? "waiting" : "idle";
+                    const openDetails = () =>
+                      navigate(
+                        `/crane-vehicles/${encodeURIComponent(trip._id || id)}/movement/${encodeURIComponent(allocationId)}`,
+                        { state: { returnTo: location.state?.returnTo } },
+                      );
+                    const tone = /unloaded|delivered/i.test(
+                      vehicle.displayStatus,
+                    )
+                      ? "complete"
+                      : /breakdown|hold/i.test(vehicle.displayStatus)
+                        ? "hold"
+                        : /unloading|reached/i.test(vehicle.displayStatus)
+                          ? "arrived"
+                          : /loading/i.test(vehicle.displayStatus)
+                            ? "waiting"
+                            : "idle";
                     return (
                       <tr
                         tabIndex={allocationId && !replaced ? 0 : undefined}
-                        onClick={() => allocationId && !replaced && openDetails()}
-                        onKeyDown={e => { if (e.target === e.currentTarget && allocationId && !replaced && ["Enter", " "].includes(e.key)) { e.preventDefault(); openDetails(); } }}
+                        onClick={() =>
+                          allocationId && !replaced && openDetails()
+                        }
+                        onKeyDown={(e) => {
+                          if (
+                            e.target === e.currentTarget &&
+                            allocationId &&
+                            !replaced &&
+                            ["Enter", " "].includes(e.key)
+                          ) {
+                            e.preventDefault();
+                            openDetails();
+                          }
+                        }}
                         key={
                           allocationId || `${vehicle.vehicleNumber}-${index}`
                         }
                       >
-                        <td>
+                        <td data-label="Vehicle Number">
                           <strong className="crane-vehicle-number">
                             {text(vehicle.vehicleNumber)}
                           </strong>
                         </td>
-                        <td>{text(vehicle.displayType)}</td>
-                        <td>{text(vehicle.displayLsp)}</td>
-                        <td>{text(vehicle.displayLoadedMaterial)}</td>
-                        <td className="crane-mono">{text(vehicle.displayTg)}</td>
-                        <td>{text(vehicle.displayLocation)}</td>
-                        <td>{vehicle.displayTripCount > 0 ? vehicle.displayTripCount : "—"}</td>
-                        <td>{text(vehicle.displayLoading)}</td>
-                        <td>{text(vehicle.displayUnloading)}</td>
-                        <td>{vehicle.displayWeight == null || vehicle.displayWeight === "" ? "—" : vehicle.displayWeight}</td>
-                        <td className={`crane-status-${tone}`}>{text(vehicle.displayStatus)}</td>
-                        <td>
+                        <td data-label="Type">{text(vehicle.displayType)}</td>
+                        <td data-label="LSP">{text(vehicle.displayLsp)}</td>
+                        <td data-label="Loaded Material">{text(vehicle.displayLoadedMaterial)}</td>
+                        <td data-label="TG No" className="crane-mono">
+                          {text(vehicle.displayTg)}
+                        </td>
+                        <td data-label="Origin">{text(trip?.origin)}</td>
+                        <td data-label="Destination">{text(trip?.destination)}</td>
+                        <td data-label="Current Location">{text(vehicle.displayLocation)}</td>
+                        <td data-label="Trip">
+                          {vehicle.displayTripCount > 0
+                            ? vehicle.displayTripCount
+                            : "—"}
+                        </td>
+                        <td data-label="Loading">{text(vehicle.displayLoading)}</td>
+                        <td data-label="Unloading">{text(vehicle.displayUnloading)}</td>
+                        <td data-label="Weight (Tons)">
+                          {vehicle.displayWeight == null ||
+                          vehicle.displayWeight === ""
+                            ? "—"
+                            : vehicle.displayWeight}
+                        </td>
+                        <td data-label="Current Status" className={`crane-status-${tone}`}>
+                          {text(vehicle.displayStatus)}
+                        </td>
+                        <td data-label="Details">
                           <button
                             type="button"
                             className="crane-movement-btn"
                             disabled={!allocationId || replaced}
-                            onClick={e => { e.stopPropagation(); openDetails(); }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDetails();
+                            }}
                           >
                             View details
                           </button>
@@ -308,7 +433,7 @@ const CraneVehicles = () => {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={12} className="crane-empty">
+                    <td colSpan={14} className="crane-empty">
                       {vehicles.length
                         ? "No vehicles match your search."
                         : "No vehicles have been allocated to this Crane order."}
@@ -464,7 +589,10 @@ const cjlist = (value) => (Array.isArray(value) ? value : []);
 const cjdisplay = (value) =>
   value == null || value === "" ? "—" : String(value);
 const cjfirstValue = (...values) =>
-  values.find((value) => value !== undefined && value !== null && String(value).trim() !== "") ?? "";
+  values.find(
+    (value) =>
+      value !== undefined && value !== null && String(value).trim() !== "",
+  ) ?? "";
 const cjtoday = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -495,7 +623,11 @@ const cjoperation = (raw = {}) => ({
   remarks: raw.remarks || "",
 });
 const cjoperationStatus = (operation) =>
-  operation.pointOutAt ? "Completed" : operation.pointInAt ? "In Progress" : "Pending";
+  operation.pointOutAt
+    ? "Completed"
+    : operation.pointInAt
+      ? "In Progress"
+      : "Pending";
 const cjformFor = (record, trip, vehicle) => ({
   journeyId: record?.journeyId || cjnewId(),
   revision: record?.revision,
@@ -569,16 +701,18 @@ const cjDailyHistory = (journey) => {
     if (!previous || cjSavedTime(entry) >= cjSavedTime(previous))
       byDate.set(date, { ...entry, date });
   }
-  const entries = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const entries = [...byDate.values()].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
   const tripStart = cjkm(journey.startKm) ?? cjkm(entries[0]?.startKm);
   let previousClosing = tripStart;
   return entries.map((entry) => {
     const endKm = cjkm(entry.endKm);
     const dailyStartKm = previousClosing;
-    const dailyKm = endKm !== null && dailyStartKm !== null
-      ? endKm - dailyStartKm : null;
-    const runningKm = endKm !== null && tripStart !== null
-      ? endKm - tripStart : null;
+    const dailyKm =
+      endKm !== null && dailyStartKm !== null ? endKm - dailyStartKm : null;
+    const runningKm =
+      endKm !== null && tripStart !== null ? endKm - tripStart : null;
     if (endKm !== null) previousClosing = endKm;
     return { ...entry, dailyStartKm, dailyKm, runningKm };
   });
@@ -588,7 +722,11 @@ const cjDailyFields = (entry) => ({
   destination: entry.destination || "",
   currentLocation: entry.currentLocation || "",
   endKm: entry.endKm ?? "",
-  loadedMaterial: cjfirstValue(entry.loadedMaterial, entry.movementMaterial, entry.material),
+  loadedMaterial: cjfirstValue(
+    entry.loadedMaterial,
+    entry.movementMaterial,
+    entry.material,
+  ),
   loadedWeightTons: entry.loadedWeightTons ?? "",
   tgNo: cjfirstValue(entry.tgNo, entry.tgNumber),
   status: entry.status || "Idle",
@@ -603,21 +741,17 @@ const cjFormForDay = (record, trip, vehicle, date) => {
   const entry = cjDailyHistory(record).find((item) => item.date === date);
   return { ...next, ...(entry ? cjDailyFields(entry) : {}), date };
 };
-const cjstatuses = [
-  "Idle",
-  "Moving",
-  "Stopped",
-  "Breakdown",
-  "Reached",
-];
+const cjstatuses = ["Idle", "Moving", "Stopped", "Breakdown", "Reached"];
 
 const CraneJourneyPopup = () => {
   const employee = useContext(EmployeeAccessContext);
   const pageModule = trackingModuleForPath(window.location.pathname);
   const canAdd = !employee || canEmployeeAction(employee, pageModule, "add");
   const canEdit = !employee || canEmployeeAction(employee, pageModule, "edit");
-  const canUpload = !employee || canEmployeeAction(employee, "tracking.documents", "upload");
-  const canDownload = !employee || canEmployeeAction(employee, "tracking.documents", "download");
+  const canUpload =
+    !employee || canEmployeeAction(employee, "tracking.documents", "upload");
+  const canDownload =
+    !employee || canEmployeeAction(employee, "tracking.documents", "download");
 
   const { id, allocationId } = useParams();
   const navigate = useNavigate();
@@ -647,14 +781,18 @@ const CraneJourneyPopup = () => {
     [vehicle],
   );
   const current = journeys.find((j) => j.journeyId === selectedId);
-  const totalHistory = journeys.flatMap((journey, tripIndex) =>
-    cjDailyHistory(journey).map((entry) => ({
-      ...entry,
-      journeyId: journey.journeyId,
-      tripNumber: tripIndex + 1,
-      rowKey: `${journey.journeyId}-${entry.date}`,
-    })),
-  ).sort((a, b) => a.date.localeCompare(b.date) || cjSavedTime(a) - cjSavedTime(b));
+  const totalHistory = journeys
+    .flatMap((journey, tripIndex) =>
+      cjDailyHistory(journey).map((entry) => ({
+        ...entry,
+        journeyId: journey.journeyId,
+        tripNumber: tripIndex + 1,
+        rowKey: `${journey.journeyId}-${entry.date}`,
+      })),
+    )
+    .sort(
+      (a, b) => a.date.localeCompare(b.date) || cjSavedTime(a) - cjSavedTime(b),
+    );
 
   const day = form
     ? tripDaysThroughPointOut(
@@ -670,12 +808,17 @@ const CraneJourneyPopup = () => {
     form?.unloading?.pointOutAt,
     cjtoday(),
   );
-  const earlierUpdates = currentDailyHistory.filter((entry) => entry.date < (form?.date || ""));
+  const earlierUpdates = currentDailyHistory.filter(
+    (entry) => entry.date < (form?.date || ""),
+  );
   const previousUpdate = earlierUpdates.at(-1);
-  const previousReading = [...earlierUpdates].reverse().find((entry) => cjkm(entry.endKm) !== null);
+  const previousReading = [...earlierUpdates]
+    .reverse()
+    .find((entry) => cjkm(entry.endKm) !== null);
   const dailyStartKm = cjkm(previousReading?.endKm) ?? cjkm(form?.startKm);
-  const nextReading = currentDailyHistory.find((entry) =>
-    entry.date > (form?.date || "") && cjkm(entry.endKm) !== null);
+  const nextReading = currentDailyHistory.find(
+    (entry) => entry.date > (form?.date || "") && cjkm(entry.endKm) !== null,
+  );
   const unloadingCompleted = form?.unloading?.status === "Completed";
   const replaced =
     String(vehicle?.vehicleStatus || "").toLowerCase() === "replaced";
@@ -788,7 +931,8 @@ const CraneJourneyPopup = () => {
     }
     if (
       form.loadedWeightTons !== "" &&
-      (!Number.isFinite(Number(form.loadedWeightTons)) || Number(form.loadedWeightTons) < 0)
+      (!Number.isFinite(Number(form.loadedWeightTons)) ||
+        Number(form.loadedWeightTons) < 0)
     ) {
       setError("Enter a valid loaded weight in tons (zero or greater).");
       return;
@@ -796,7 +940,9 @@ const CraneJourneyPopup = () => {
     const parseKm = (value) => (value === "" ? null : Number(value));
     // Keep the original trip odometer in startKm for cumulative Running KM.
     // Submit it separately from the derived daily starting reading.
-    const startKm = parseKm(previousUpdate ? (current?.startKm ?? form.startKm) : form.startKm),
+    const startKm = parseKm(
+        previousUpdate ? (current?.startKm ?? form.startKm) : form.startKm,
+      ),
       endKm = parseKm(form.endKm);
     if (
       [startKm, endKm].some(
@@ -807,8 +953,13 @@ const CraneJourneyPopup = () => {
       setError("End KM must be at least Start KM.");
       return;
     }
-    if ((startKm === null || endKm === null) && !currentDailyHistory.some((row) =>
-      row.date === form.date && cjkm(row.endKm) === null && endKm === null)) {
+    if (
+      (startKm === null || endKm === null) &&
+      !currentDailyHistory.some(
+        (row) =>
+          row.date === form.date && cjkm(row.endKm) === null && endKm === null,
+      )
+    ) {
       setError("Enter Starting KM and Today KM for this movement.");
       return;
     }
@@ -825,7 +976,9 @@ const CraneJourneyPopup = () => {
       return;
     }
     if (endKm !== null && nextReading && endKm > cjkm(nextReading.endKm)) {
-      setError("Today KM cannot be greater than the next saved movement's Today KM.");
+      setError(
+        "Today KM cannot be greater than the next saved movement's Today KM.",
+      );
       return;
     }
     savingRef.current = true;
@@ -840,7 +993,11 @@ const CraneJourneyPopup = () => {
           ["pointInAt", "completedAt", "pointOutAt"].map((key) => [
             key,
             raw[key]
-              ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw[key]) ? `${raw[key]}T00:00:00` : raw[key]).toISOString()
+              ? new Date(
+                  /^\d{4}-\d{2}-\d{2}$/.test(raw[key])
+                    ? `${raw[key]}T00:00:00`
+                    : raw[key],
+                ).toISOString()
               : null,
           ]),
         ),
@@ -851,9 +1008,8 @@ const CraneJourneyPopup = () => {
         headers: { ...headers(), "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          loadedWeightTons: form.loadedWeightTons === ""
-            ? null
-            : Number(form.loadedWeightTons),
+          loadedWeightTons:
+            form.loadedWeightTons === "" ? null : Number(form.loadedWeightTons),
           podFile: undefined,
           lrFile: undefined,
           ewayBillFile: undefined,
@@ -889,11 +1045,27 @@ const CraneJourneyPopup = () => {
       let updatedOrder = order;
       let updatedVehicle = target;
       let updatedJourney = saved;
-      const pendingFiles = { lrFile: form.lrFile, ewayBillFile: form.ewayBillFile, podFile: form.podFile };
+      const pendingFiles = {
+        lrFile: form.lrFile,
+        ewayBillFile: form.ewayBillFile,
+        podFile: form.podFile,
+      };
       setTrip(updatedOrder);
       setSelectedId(saved.journeyId);
-      setForm({ ...cjFormForDay(updatedJourney, updatedOrder, updatedVehicle, form.date), ...pendingFiles });
-      for (const [type, field, label] of [["lr", "lrFile", "LR"], ["ewayBill", "ewayBillFile", "E-Way Bill"], ["pod", "podFile", "POD"]]) {
+      setForm({
+        ...cjFormForDay(
+          updatedJourney,
+          updatedOrder,
+          updatedVehicle,
+          form.date,
+        ),
+        ...pendingFiles,
+      });
+      for (const [type, field, label] of [
+        ["lr", "lrFile", "LR"],
+        ["ewayBill", "ewayBillFile", "E-Way Bill"],
+        ["pod", "podFile", "POD"],
+      ]) {
         if (!pendingFiles[field]) continue;
         const upload = new FormData();
         upload.append("document", pendingFiles[field]);
@@ -904,16 +1076,39 @@ const CraneJourneyPopup = () => {
           { method: "PUT", headers: headers(), body: upload },
         );
         let uploadedResult;
-        try { uploadedResult = await uploaded.json(); }
-        catch { throw new Error(`Movement saved, but ${label} upload could not be confirmed. Your remaining selected files are kept. Refresh to verify before retrying.`); }
-        if (!uploaded.ok) throw new Error(`Movement saved, but ${label} upload failed: ${uploadedResult.message || "Please retry"}. Remaining selected files are kept.`);
+        try {
+          uploadedResult = await uploaded.json();
+        } catch {
+          throw new Error(
+            `Movement saved, but ${label} upload could not be confirmed. Your remaining selected files are kept. Refresh to verify before retrying.`,
+          );
+        }
+        if (!uploaded.ok)
+          throw new Error(
+            `Movement saved, but ${label} upload failed: ${uploadedResult.message || "Please retry"}. Remaining selected files are kept.`,
+          );
         updatedOrder = cjunwrap(uploadedResult);
-        updatedVehicle = cjlist(updatedOrder.allocatedVehicles).find(v => v.allocationId === vehicle.allocationId);
-        updatedJourney = cjlist(updatedVehicle?.craneTrips).find(j => j.journeyId === saved.journeyId);
-        if (!updatedJourney) throw new Error("Movement saved, but uploaded document could not be confirmed. Refresh to verify.");
+        updatedVehicle = cjlist(updatedOrder.allocatedVehicles).find(
+          (v) => v.allocationId === vehicle.allocationId,
+        );
+        updatedJourney = cjlist(updatedVehicle?.craneTrips).find(
+          (j) => j.journeyId === saved.journeyId,
+        );
+        if (!updatedJourney)
+          throw new Error(
+            "Movement saved, but uploaded document could not be confirmed. Refresh to verify.",
+          );
         pendingFiles[field] = null;
         setTrip(updatedOrder);
-        setForm({ ...cjFormForDay(updatedJourney, updatedOrder, updatedVehicle, form.date), ...pendingFiles });
+        setForm({
+          ...cjFormForDay(
+            updatedJourney,
+            updatedOrder,
+            updatedVehicle,
+            form.date,
+          ),
+          ...pendingFiles,
+        });
       }
       setNotice(
         "Movement saved for this trip. Use Add Trip for another journey on the same date.",
@@ -951,10 +1146,57 @@ const CraneJourneyPopup = () => {
   };
   const documentUpload = (type, field, label) => (
     <div className="trip-pod-upload-row">
-      <div className="trip-pod-file-info"><span className="trip-pod-file-icon"><FileText size={16} /></span><div><small>{label} FILE</small><strong>{form[field]?.name || current?.[type]?.fileName || "No file selected"}</strong></div></div>
-      <div className="trip-pod-actions"><label className={`trip-document-upload-button ${locked || !canUpload ? "disabled" : ""}`}><Upload size={13} />{current?.[type]?.fileName ? "Replace" : "Upload"}<input key={`${selectedId}-${field}-${form[field] ? "chosen" : "empty"}`} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" disabled={locked || !canUpload} onChange={event => setField(field, event.target.files?.[0] || null)} /></label>
-      {form[field] && <button type="button" className="trip-document-view-button" disabled={locked} onClick={() => setField(field, null)}>Clear selected</button>}
-      {current?.[type]?.fileName && <button type="button" className="trip-document-view-button" disabled={!canDownload} onClick={() => viewPod(type)}><Eye size={13} />View</button>}</div>
+      <div className="trip-pod-file-info">
+        <span className="trip-pod-file-icon">
+          <FileText size={16} />
+        </span>
+        <div>
+          <small>{label} FILE</small>
+          <strong>
+            {form[field]?.name ||
+              current?.[type]?.fileName ||
+              "No file selected"}
+          </strong>
+        </div>
+      </div>
+      <div className="trip-pod-actions">
+        <label
+          className={`trip-document-upload-button ${locked || !canUpload ? "disabled" : ""}`}
+        >
+          <Upload size={13} />
+          {current?.[type]?.fileName ? "Replace" : "Upload"}
+          <input
+            key={`${selectedId}-${field}-${form[field] ? "chosen" : "empty"}`}
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            disabled={locked || !canUpload}
+            onChange={(event) =>
+              setField(field, event.target.files?.[0] || null)
+            }
+          />
+        </label>
+        {form[field] && (
+          <button
+            type="button"
+            className="trip-document-view-button"
+            disabled={locked}
+            onClick={() => setField(field, null)}
+          >
+            Clear selected
+          </button>
+        )}
+        {current?.[type]?.fileName && (
+          <button
+            type="button"
+            className="trip-document-view-button"
+            disabled={!canDownload}
+            onClick={() => viewPod(type)}
+          >
+            <Eye size={13} />
+            View
+          </button>
+        )}
+      </div>
     </div>
   );
   const input = (name, label, type = "text") => (
@@ -1125,8 +1367,16 @@ const CraneJourneyPopup = () => {
                           type="number"
                           min="0"
                           step="0.01"
-                          value={previousUpdate && current?.startKm != null ? dailyStartKm ?? "" : form.startKm}
-                          readOnly={!!previousUpdate && dailyStartKm !== null && current?.startKm != null}
+                          value={
+                            previousUpdate && current?.startKm != null
+                              ? (dailyStartKm ?? "")
+                              : form.startKm
+                          }
+                          readOnly={
+                            !!previousUpdate &&
+                            dailyStartKm !== null &&
+                            current?.startKm != null
+                          }
                           onChange={(e) => setField("startKm", e.target.value)}
                         />
                       </label>
@@ -1431,13 +1681,93 @@ const CraneJourneyPopup = () => {
                       {totalHistory.length} updates · {journeys.length} trips
                     </span>
                   </div>
-                  <div style={{ overflowX: "auto", maxHeight: "380px" }}><table style={{ width: "100%", minWidth: "1100px", borderCollapse: "collapse", fontSize: "11px", textAlign: "left" }}><thead><tr>{["Trip", "Date", "From", "To", "Location", "Start KM", "Today KM", "Daily KM", "Running KM", "Status", "Updated by", "Saved at", "Remarks"].map(label => <th key={label} scope="col" style={{ padding: "11px 12px", background: "#edf6f8", color: "#42677b", position: "sticky", top: 0 }}>{label}</th>)}</tr></thead><tbody>
-                    {totalHistory.map(entry => <tr key={entry.rowKey}>{[
-                      `Trip ${entry.tripNumber}`, entry.date, entry.origin, entry.destination, entry.currentLocation, entry.dailyStartKm, entry.endKm, entry.dailyKm, entry.runningKm,
-                      entry.status, entry.updatedBy, cjformatTime(entry.savedAt || entry.updatedAt), entry.remarks,
-                    ].map((value, index) => <td key={index} style={{ padding: "10px 12px", borderBottom: "1px solid #e5edf2", color: "#254b5e" }}>{cjdisplay(value)}</td>)}</tr>)}
-                    {!totalHistory.length && <tr><td colSpan={13} style={{ padding: "24px", textAlign: "center" }}>No saved movement history yet.</td></tr>}
-                  </tbody></table></div>
+                  <div style={{ overflowX: "auto", maxHeight: "380px" }}>
+                    <table
+                      style={{
+                        width: "100%",
+                        minWidth: "1100px",
+                        borderCollapse: "collapse",
+                        fontSize: "11px",
+                        textAlign: "left",
+                      }}
+                    >
+                      <thead>
+                        <tr>
+                          {[
+                            "Trip",
+                            "Date",
+                            "From",
+                            "To",
+                            "Location",
+                            "Start KM",
+                            "Today KM",
+                            "Daily KM",
+                            "Running KM",
+                            "Status",
+                            "Updated by",
+                            "Saved at",
+                            "Remarks",
+                          ].map((label) => (
+                            <th
+                              key={label}
+                              scope="col"
+                              style={{
+                                padding: "11px 12px",
+                                background: "#edf6f8",
+                                color: "#42677b",
+                                position: "sticky",
+                                top: 0,
+                              }}
+                            >
+                              {label}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {totalHistory.map((entry) => (
+                          <tr key={entry.rowKey}>
+                            {[
+                              `Trip ${entry.tripNumber}`,
+                              entry.date,
+                              entry.origin,
+                              entry.destination,
+                              entry.currentLocation,
+                              entry.dailyStartKm,
+                              entry.endKm,
+                              entry.dailyKm,
+                              entry.runningKm,
+                              entry.status,
+                              entry.updatedBy,
+                              cjformatTime(entry.savedAt || entry.updatedAt),
+                              entry.remarks,
+                            ].map((value, index) => (
+                              <td
+                                key={index}
+                                style={{
+                                  padding: "10px 12px",
+                                  borderBottom: "1px solid #e5edf2",
+                                  color: "#254b5e",
+                                }}
+                              >
+                                {cjdisplay(value)}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                        {!totalHistory.length && (
+                          <tr>
+                            <td
+                              colSpan={13}
+                              style={{ padding: "24px", textAlign: "center" }}
+                            >
+                              No saved movement history yet.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </section>
               </>
             )}
@@ -1456,7 +1786,12 @@ const CraneJourneyPopup = () => {
               <button
                 type="submit"
                 className="trip-movement-save"
-                disabled={locked || loading || !vehicle || (selectedId ? !canEdit : !canAdd)}
+                disabled={
+                  locked ||
+                  loading ||
+                  !vehicle ||
+                  (selectedId ? !canEdit : !canAdd)
+                }
               >
                 <Save size={15} />
                 {saving ? "Saving..." : "Save Movement"}
@@ -1474,196 +1809,223 @@ export default CraneVehicles;
 
 // Read-only tracking list: owned by CraneVehicles, independent of the operations page.
 const craneTableStatus = (item) => {
-  const saved = String(item.status || item.movementStatus || item.vehicleStatus || "Idle");
+  const saved = String(
+    item.status || item.movementStatus || item.vehicleStatus || "Idle",
+  );
   const unloading = String(item.unloading?.status || "").toLowerCase();
   const loading = String(item.loading?.status || "").toLowerCase();
-  if (unloading === "completed") return {label:"Unloaded",tone:"complete"};
-  if (/breakdown|hold/i.test(saved)) return {label:saved,tone:"hold"};
-  if (unloading === "in progress") return {label:"Unloading",tone:"arrived"};
-  if (/waiting for unloading|reached/i.test(saved)) return {label:"Waiting for Unloading",tone:"arrived"};
-  if (loading === "in progress" || /loading point|^loading$/i.test(saved)) return {label:"Loading Point / Loading",tone:"waiting"};
-  return {label:saved,tone:"idle"};
+  if (unloading === "completed") return { label: "Unloaded", tone: "complete" };
+  if (/breakdown|hold/i.test(saved)) return { label: saved, tone: "hold" };
+  if (unloading === "in progress")
+    return { label: "Unloading", tone: "arrived" };
+  if (/waiting for unloading|reached/i.test(saved))
+    return { label: "Waiting for Unloading", tone: "arrived" };
+  if (loading === "in progress" || /loading point|^loading$/i.test(saved))
+    return { label: "Loading Point / Loading", tone: "waiting" };
+  return { label: saved, tone: "idle" };
 };
-export function CraneTrackingTable({vehicles, craneSearch, setCraneSearch, documentError, vehicleId, display, setSelectedVehicle, setDocumentError, setActiveTab, setCraneDetailOpen}) {
- return (
-<section className="crt-panel" aria-label="Crane vehicle list">
-              <div className="crt-toolbar">
-                <div>
-                  <h2>
-                    Allocated vehicles <span>{vehicles.length}</span>
-                  </h2>
-                  <p>Select a row to view the vehicle’s details.</p>
-                </div>
-                <div className="crt-toolbar-actions">
-                  <label className="crt-search">
-                    <span className="vdt-sr-only">Search vehicles</span>
-                    <input
-                      value={craneSearch}
-                      onChange={(event) => setCraneSearch(event.target.value)}
-                      placeholder="Search vehicle, LSP, loaded material, TG…"
-                    />
-                  </label>
-                </div>
-              </div>
-              {documentError && (
-                <p className="vdt-error" role="alert">
-                  {documentError}
-                </p>
-              )}
-              <div className="crt-scroll">
-                <table className="crt-table">
-                  <thead>
-                    <tr>
-                      {[
-                        "Vehicle number",
-                        "Type",
-                        "LSP",
-                        "Loaded Material",
-                        "TG No",
-                        "Current Location",
-                        "Trip",
-                        "Loading",
-                        "Unloading",
-                        "Weight (tons)",
-                        "Current Status",
-                        "Details",
-                      ].map((label) => (
-                        <th key={label} scope="col">
-                          {label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {vehicles
-                      .filter((item) =>
-                        [
-                          item.vehicleNumber,
-                          item.vehicleNo,
-                          item.vehicleType,
-                          item.type,
-                          item.lsp,
-                          item.loadedMaterial,
-                          item.tgNo,
-                          item.currentLocation,
-                          item._craneTripNumber,
-                          item.loading?.status,
-                          item.unloading?.status,
-                          craneTableStatus(item).label,
-                        ]
-                          .filter(Boolean)
-                          .join(" ")
-                          .toLowerCase()
-                          .includes(craneSearch.trim().toLowerCase()),
-                      )
-                      .map((item, index) => {
-                        const openDetails = () => {
-                          setSelectedVehicle(vehicleId(item));
-                          setDocumentError("");
-                          setActiveTab("overview");
-                          setCraneDetailOpen(true);
-                        };
-                        const status = craneTableStatus(item);
-                        return (
-                          <tr
-                            key={vehicleId(item) || index}
-                            tabIndex={0}
-                            aria-label={`View ${display(item.vehicleNumber || item.vehicleNo)}`}
-                            onClick={openDetails}
-                            onKeyDown={(event) => {
-                              if (
-                                event.target === event.currentTarget &&
-                                (event.key === "Enter" || event.key === " ")
-                              ) {
-                                event.preventDefault();
-                                openDetails();
-                              }
-                            }}
-                          >
-                            <td>
-                              <strong>
-                                {display(item.vehicleNumber || item.vehicleNo)}
-                              </strong>
-                            </td>
-                            <td>{display(item.vehicleType || item.type)}</td>
-                            <td>{display(item.lsp)}</td>
-                            <td>{display(item.loadedMaterial)}</td>
-                            <td>{display(item.tgNo)}</td>
-                            <td>{display(item.currentLocation)}</td>
-                            <td>
-                              {item._craneTripNumber
-                                ? `Trip ${item._craneTripNumber}`
-                                : "—"}
-                            </td>
-                            <td>
-                              {item._craneJourneyId
-                                ? display(item.loading?.status)
-                                : "—"}
-                            </td>
-                            <td>
-                              {item._craneJourneyId
-                                ? display(item.unloading?.status)
-                                : "—"}
-                            </td>
-                            <td>
-                              {(item.loadedWeightTons ?? item.weight) == null ||
-                              (item.loadedWeightTons ?? item.weight) === ""
-                                ? "—"
-                                : `${item.loadedWeightTons ?? item.weight} TON`}
-                            </td>
-                            <td className={`crt-status crt-${status.tone}`}>{status.label}</td>
-                            <td>
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  openDetails();
-                                }}
-                              >
-                                View details
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    {!vehicles.some((item) =>
-                      [
-                        item.vehicleNumber,
-                        item.vehicleNo,
-                        item.vehicleType,
-                        item.type,
-                        item.lsp,
-                        item.loadedMaterial,
-                        item.tgNo,
-                        item.currentLocation,
-                        item._craneTripNumber,
-                        item.loading?.status,
-                        item.unloading?.status,
-                          craneTableStatus(item).label,
-                      ]
-                        .filter(Boolean)
-                        .join(" ")
-                        .toLowerCase()
-                        .includes(craneSearch.trim().toLowerCase()),
-                    ) && (
-                      <tr>
-                        <td colSpan={12} className="crt-empty">
-                          {vehicles.length
-                            ? "No matching vehicles."
-                            : "No vehicles allocated to this trip."}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <div className="crt-footer">
-                {vehicles.length} allocated vehicles · Click a row to view
-                details
-              </div>
-            </section>
- );
+export function CraneTrackingTable({
+  origin,
+  destination,
+  vehicles,
+  craneSearch,
+  setCraneSearch,
+  documentError,
+  vehicleId,
+  display,
+  setSelectedVehicle,
+  setDocumentError,
+  setActiveTab,
+  setCraneDetailOpen,
+}) {
+  return (
+    <section className="crt-panel" aria-label="Crane vehicle list">
+      <div className="crt-toolbar">
+        <div>
+          <h2>
+            Allocated vehicles <span>{vehicles.length}</span>
+          </h2>
+          <p>Select a row to view the vehicle’s details.</p>
+        </div>
+        <div className="crt-toolbar-actions">
+          <label className="crt-search">
+            <span className="vdt-sr-only">Search vehicles</span>
+            <input
+              value={craneSearch}
+              onChange={(event) => setCraneSearch(event.target.value)}
+              placeholder="Search vehicle, LSP, loaded material, TG…"
+            />
+          </label>
+        </div>
+      </div>
+      {documentError && (
+        <p className="vdt-error" role="alert">
+          {documentError}
+        </p>
+      )}
+      <div className="crt-scroll">
+        <table className="crt-table">
+          <thead>
+            <tr>
+              {[
+                "Vehicle number",
+                "Type",
+                "LSP",
+                "Loaded Material",
+                "TG No",
+                "Origin",
+                "Destination",
+                "Current Location",
+                "Trip",
+                "Loading",
+                "Unloading",
+                "Weight (tons)",
+                "Current Status",
+                "Details",
+              ].map((label) => (
+                <th key={label} scope="col">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {vehicles
+              .filter((item) =>
+                [
+                  item.vehicleNumber,
+                  item.vehicleNo,
+                  item.vehicleType,
+                  item.type,
+                  item.lsp,
+                  item.loadedMaterial,
+                  item.tgNo,
+                  origin,
+                  destination,
+                  item.currentLocation,
+                  item._craneTripNumber,
+                  item.loading?.status,
+                  item.unloading?.status,
+                  craneTableStatus(item).label,
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(craneSearch.trim().toLowerCase()),
+              )
+              .map((item, index) => {
+                const openDetails = () => {
+                  setSelectedVehicle(vehicleId(item));
+                  setDocumentError("");
+                  setActiveTab("overview");
+                  setCraneDetailOpen(true);
+                };
+                const status = craneTableStatus(item);
+                return (
+                  <tr
+                    key={vehicleId(item) || index}
+                    tabIndex={0}
+                    aria-label={`View ${display(item.vehicleNumber || item.vehicleNo)}`}
+                    onClick={openDetails}
+                    onKeyDown={(event) => {
+                      if (
+                        event.target === event.currentTarget &&
+                        (event.key === "Enter" || event.key === " ")
+                      ) {
+                        event.preventDefault();
+                        openDetails();
+                      }
+                    }}
+                  >
+                    <td data-label="Vehicle Number">
+                      <strong>
+                        {display(item.vehicleNumber || item.vehicleNo)}
+                      </strong>
+                    </td>
+                    <td data-label="Type">{display(item.vehicleType || item.type)}</td>
+                    <td data-label="LSP">{display(item.lsp)}</td>
+                    <td data-label="Loaded Material">{display(item.loadedMaterial)}</td>
+                    <td data-label="TG No">{display(item.tgNo)}</td>
+                    <td data-label="Origin">{display(origin)}</td>
+                    <td data-label="Destination">{display(destination)}</td>
+                    <td data-label="Current Location">{display(item.currentLocation)}</td>
+                    <td data-label="Trip">
+                      {item._craneTripNumber
+                        ? `Trip ${item._craneTripNumber}`
+                        : "—"}
+                    </td>
+                    <td data-label="Loading">
+                      {item._craneJourneyId
+                        ? display(item.loading?.status)
+                        : "—"}
+                    </td>
+                    <td data-label="Unloading">
+                      {item._craneJourneyId
+                        ? display(item.unloading?.status)
+                        : "—"}
+                    </td>
+                    <td data-label="Weight (Tons)">
+                      {(item.loadedWeightTons ?? item.weight) == null ||
+                      (item.loadedWeightTons ?? item.weight) === ""
+                        ? "—"
+                        : `${item.loadedWeightTons ?? item.weight} TON`}
+                    </td>
+                    <td data-label="Current Status" className={`crt-status crt-${status.tone}`}>
+                      {status.label}
+                    </td>
+                    <td data-label="Details">
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openDetails();
+                        }}
+                      >
+                        View details
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            {!vehicles.some((item) =>
+              [
+                item.vehicleNumber,
+                item.vehicleNo,
+                item.vehicleType,
+                item.type,
+                item.lsp,
+                item.loadedMaterial,
+                item.tgNo,
+                origin,
+                destination,
+                item.currentLocation,
+                item._craneTripNumber,
+                item.loading?.status,
+                item.unloading?.status,
+                craneTableStatus(item).label,
+              ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase()
+                .includes(craneSearch.trim().toLowerCase()),
+            ) && (
+              <tr>
+                <td colSpan={14} className="crt-empty">
+                  {vehicles.length
+                    ? "No matching vehicles."
+                    : "No vehicles allocated to this trip."}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className="crt-footer">
+        {vehicles.length} allocated vehicles · Click a row to view details
+      </div>
+    </section>
+  );
 }
-export function CraneTrackingPage({DetailsPage}) {
- return <DetailsPage CraneTable={CraneTrackingTable} />;
+export function CraneTrackingPage({ DetailsPage }) {
+  return <DetailsPage CraneTable={CraneTrackingTable} />;
 }

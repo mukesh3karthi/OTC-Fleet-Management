@@ -16,8 +16,14 @@ import "./projectmovement.css";
 import ExcelJS from "exceljs/dist/exceljs.min.js";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { trackingModuleFetch, getVerifiedEmployee } from "../administration/employeeSessionApi";
-import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
+import {
+  trackingModuleFetch,
+  getVerifiedEmployee,
+} from "../administration/employeeSessionApi";
+import {
+  EmployeeAccessContext,
+  canEmployeeAction,
+} from "../administration/administrationAccess";
 const reportDate = (value) => {
   if (!value) return "";
   const date = new Date(value);
@@ -39,7 +45,8 @@ const API =
     import.meta.env.VITE_API_BASE_URL ||
     "http://localhost:5000"
   ).replace(/\/+$/, "") + "/api/triporders";
-const fetch = (url, options) => trackingModuleFetch(window.location.pathname, url, options);
+const fetch = (url, options) =>
+  trackingModuleFetch(window.location.pathname, url, options);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => String(v?.$oid ?? v ?? "");
 const materialOf = (order, vehicle) => {
@@ -58,14 +65,47 @@ const linkedRecord = (records, id, field) => {
   const key = str(id).trim();
   return key
     ? arr(records).find((record) =>
-      [record[field], record._id].some((value) => str(value).trim() === key),
-    )
+        [record[field], record._id].some((value) => str(value).trim() === key),
+      )
     : undefined;
 };
 const firstText = (...values) =>
   values
     .map((value) => (typeof value === "string" ? value.trim() : ""))
     .find((value) => value && value !== "—" && value !== "-") || "—";
+// Show each saved project route once, including requirements awaiting allocation.
+const projectHeaderRoute = (order, groups) => {
+  if (!order) return "";
+  const origins = new Map();
+  const fallback = (field) => firstText(
+    order[field], order.orderFinalization?.[field], order.enquiryDetails?.[field],
+  );
+  const add = (source, requirement) => {
+    const from = firstText(source?.origin, requirement?.origin, fallback("origin"));
+    const to = firstText(source?.destination, requirement?.destination, fallback("destination"));
+    if (to === "—") return;
+    const key = from.toLowerCase().replace(/\s+/g, " ");
+    if (!origins.has(key)) origins.set(key, { from, destinations: new Map() });
+    const destinations = origins.get(key).destinations;
+    const destinationKey = to.toLowerCase().replace(/\s+/g, " ");
+    if (!destinations.has(destinationKey)) destinations.set(destinationKey, to);
+  };
+  arr(order.vehicleRequirements).forEach((requirement) => add(requirement));
+  arr(order.projectVehicleAllocationRequests).forEach((request) => {
+    if (!/^(rejected|cancelled|canceled|replaced)$/i.test(str(request.status).trim())) {
+      add(request, linkedRecord(order.vehicleRequirements, request.requirementId, "requirementId"));
+    }
+  });
+  groups.flatMap((group) => group.vehicles).forEach((vehicle) => {
+    const confirmation = linkedRecord(order.vehicleConfirmations, vehicle.confirmationId, "confirmationId");
+    add(vehicle, linkedRecord(order.vehicleRequirements, vehicle.requirementId || confirmation?.requirementId, "requirementId"));
+  });
+  if (!origins.size) add(order);
+  return [...origins.values()].map(({ from, destinations }) =>
+    (from === "—" ? "" : from + " → ") + [...destinations.values()].join(", "),
+  ).join("  |  ");
+};
+
 const vehicleDetailsOf = (order, vehicle) => {
   const confirmation = linkedRecord(
     order.vehicleConfirmations,
@@ -156,9 +196,9 @@ function groupsFor(order) {
       const matches = exact.length
         ? exact
         : requests.filter(
-          (r) =>
-            v.requirementId && str(r.requirementId) === str(v.requirementId),
-        );
+            (r) =>
+              v.requirementId && str(r.requirementId) === str(v.requirementId),
+          );
       const keys = new Set(matches.map(batch).filter(Boolean));
       const key = keys.size === 1 ? [...keys][0] : "unassigned";
       if (!groups.has(key))
@@ -176,64 +216,182 @@ const movementStatus = (v) =>
   "Idle";
 // Current Movement sheet: use saved vehicle tracking, never sample values.
 const movementSheetDetails = (order, v) => {
-  const confirmation = linkedRecord(order.vehicleConfirmations, v.confirmationId, "confirmationId");
-  const requirement = linkedRecord(order.vehicleRequirements, v.requirementId || confirmation?.requirementId, "requirementId");
-  const entries = [...arr(v.dailyTracking)].sort((a, b) => (Date.parse(a.date || a.updatedAt) || 0) - (Date.parse(b.date || b.updatedAt) || 0));
+  const confirmation = linkedRecord(
+    order.vehicleConfirmations,
+    v.confirmationId,
+    "confirmationId",
+  );
+  const requirement = linkedRecord(
+    order.vehicleRequirements,
+    v.requirementId || confirmation?.requirementId,
+    "requirementId",
+  );
+  const entries = [...arr(v.dailyTracking)].sort(
+    (a, b) =>
+      (Date.parse(a.date || a.updatedAt) || 0) -
+      (Date.parse(b.date || b.updatedAt) || 0),
+  );
   const latest = entries.at(-1) || v.latestTracking || {};
   const km = (value) => {
     if (value == null || String(value).trim() === "") return null;
     const n = Number(value);
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
-  const request = linkedRecord(order.projectVehicleAllocationRequests, v.confirmationId, "confirmationId");
+  const request = linkedRecord(
+    order.projectVehicleAllocationRequests,
+    v.confirmationId,
+    "confirmationId",
+  );
   const total = km(request?.totalKm) ?? km(v.totalKm);
-  const distances = entries.map(e => km(e.runningKm)).filter(n => n !== null);
-  const running = distances.length ? distances.reduce((sum, n) => sum + n, 0) : km(latest.runningKm);
-  const format = n => n == null ? "—" : Number(n.toFixed(2));
+  const distances = entries
+    .map((e) => km(e.runningKm))
+    .filter((n) => n !== null);
+  const running = distances.length
+    ? distances.reduce((sum, n) => sum + n, 0)
+    : km(latest.runningKm);
+  const format = (n) => (n == null ? "—" : Number(n.toFixed(2)));
   const stage = movementStage(v);
-  const status = stage === 1 ? "Loading Point / Loading" : stage === 4 ? "Waiting for Unloading" : stage === 5 ? "Unloaded" : firstText(latest.status, movementStatus(v));
+  const status =
+    stage === 1
+      ? "Loading Point / Loading"
+      : stage === 4
+        ? "Waiting for Unloading"
+        : stage === 5
+          ? "Unloaded"
+          : firstText(latest.status, movementStatus(v));
   const normalized = status.toLowerCase();
-  const tone = /unloaded|delivered|unloading completed/.test(normalized) ? "complete" : /hold|breakdown|delay/.test(normalized) ? "hold" : /waiting.*unload|reached/.test(normalized) ? "arrived" : /running|enroute|en route|in transit/.test(normalized) ? "running" : /waiting.*load|loading/.test(normalized) ? "waiting" : "idle";
+  const tone = /unloaded|delivered|unloading completed/.test(normalized)
+    ? "complete"
+    : /hold|breakdown|delay/.test(normalized)
+      ? "hold"
+      : /waiting.*unload|reached/.test(normalized)
+        ? "arrived"
+        : /running|enroute|en route|in transit/.test(normalized)
+          ? "running"
+          : /waiting.*load|loading/.test(normalized)
+            ? "waiting"
+            : "idle";
   return {
-    origin: firstText(v.origin, requirement?.origin, order.origin, order.orderFinalization?.origin, order.enquiryDetails?.origin),
-    destination: firstText(v.destination, requirement?.destination, order.destination, order.orderFinalization?.destination, order.enquiryDetails?.destination),
+    origin: firstText(
+      v.origin,
+      requirement?.origin,
+      order.origin,
+      order.orderFinalization?.origin,
+      order.enquiryDetails?.origin,
+    ),
+    destination: firstText(
+      v.destination,
+      requirement?.destination,
+      order.destination,
+      order.orderFinalization?.destination,
+      order.enquiryDetails?.destination,
+    ),
     location: firstText(latest.currentLocation, v.currentLocation),
-    total: format(total), running: format(running), balance: format(total != null && running != null ? Math.max(0, total - running) : null), status, tone,
+    total: format(total),
+    running: format(running),
+    balance: format(
+      total != null && running != null ? Math.max(0, total - running) : null,
+    ),
+    status,
+    tone,
   };
 };
 // Mutually exclusive stages; unknown or idle vehicles are not assumed placed.
 function movementStage(v) {
-  const status = str(arr(v.dailyTracking).at(-1)?.status || v.latestTracking?.status || v.status).toLowerCase();
-  const l = v.loading || {}, u = v.unloading || {};
-  const ls = str(l.status).toLowerCase(), us = str(u.status).toLowerCase();
-  if (us === "completed" || u.completedAt || /delivered|unloaded|unloading completed/.test(status)) return 5;
-  if (us === "in progress" || u.pointInAt || /waiting.*unload|unloading process|unloading point/.test(status)) return 4;
-  if (/en.?route.*(?:u\/p|unload|destination)/.test(status) || l.pointOutAt || ((ls === "completed" || l.completedAt) && /running|en.?route|in transit/.test(status))) return 3;
-  if (ls === "completed" || l.completedAt || /\bloaded\b/.test(status)) return 2;
-  if (ls === "in progress" || l.pointInAt || /loading point|waiting.*load|loading process|^loading$/.test(status)) return 1;
-  if (/en.?route.*(?:l\/p|load|origin)|running|in transit/.test(status)) return 0;
+  const status = str(
+    arr(v.dailyTracking).at(-1)?.status || v.latestTracking?.status || v.status,
+  ).toLowerCase();
+  const l = v.loading || {},
+    u = v.unloading || {};
+  const ls = str(l.status).toLowerCase(),
+    us = str(u.status).toLowerCase();
+  if (
+    us === "completed" ||
+    u.completedAt ||
+    /delivered|unloaded|unloading completed/.test(status)
+  )
+    return 5;
+  if (
+    us === "in progress" ||
+    u.pointInAt ||
+    /waiting.*unload|unloading process|unloading point/.test(status)
+  )
+    return 4;
+  if (
+    /en.?route.*(?:u\/p|unload|destination)/.test(status) ||
+    l.pointOutAt ||
+    ((ls === "completed" || l.completedAt) &&
+      /running|en.?route|in transit/.test(status))
+  )
+    return 3;
+  if (ls === "completed" || l.completedAt || /\bloaded\b/.test(status))
+    return 2;
+  if (
+    ls === "in progress" ||
+    l.pointInAt ||
+    /loading point|waiting.*load|loading process|^loading$/.test(status)
+  )
+    return 1;
+  if (/en.?route.*(?:l\/p|load|origin)|running|in transit/.test(status))
+    return 0;
   return -1;
 }
 function movementSummary(order, groups) {
   const rows = new Map();
   const route = (v) => movementSheetDetails(order, v);
   const rowFor = (material, origin, destination) => {
-    const key = JSON.stringify([material.toLowerCase(), origin.toLowerCase(), destination.toLowerCase()]);
-    if (!rows.has(key)) rows.set(key, { material, origin, destination, total: 0, stages: [0, 0, 0, 0, 0, 0], allocated: 0, placed: 0 });
+    const key = JSON.stringify([
+      material.toLowerCase(),
+      origin.toLowerCase(),
+      destination.toLowerCase(),
+    ]);
+    if (!rows.has(key))
+      rows.set(key, {
+        material,
+        origin,
+        destination,
+        total: 0,
+        stages: [0, 0, 0, 0, 0, 0],
+        allocated: 0,
+        placed: 0,
+      });
     return rows.get(key);
   };
-  arr(order.vehicleRequirements).forEach(r => {
-    const row = rowFor(firstText(r.materialType, "Not specified"), firstText(r.origin, order.origin, order.orderFinalization?.origin, order.enquiryDetails?.origin), firstText(r.destination, order.destination, order.orderFinalization?.destination, order.enquiryDetails?.destination));
+  arr(order.vehicleRequirements).forEach((r) => {
+    const row = rowFor(
+      firstText(r.materialType, "Not specified"),
+      firstText(
+        r.origin,
+        order.origin,
+        order.orderFinalization?.origin,
+        order.enquiryDetails?.origin,
+      ),
+      firstText(
+        r.destination,
+        order.destination,
+        order.orderFinalization?.destination,
+        order.enquiryDetails?.destination,
+      ),
+    );
     const qty = Number(r.quantity);
     if (Number.isFinite(qty) && qty > 0) row.total += qty;
   });
-  groups.flatMap(g => g.vehicles).forEach(v => {
-    const d = route(v), row = rowFor(materialOf(order, v), d.origin, d.destination);
-    row.allocated++;
-    const stage = movementStage(v);
-    if (stage >= 0) { row.stages[stage]++; row.placed++; }
-  });
-  return [...rows.values()].map(r => ({ ...r, pending: Math.max(0, r.total - r.placed) }));
+  groups
+    .flatMap((g) => g.vehicles)
+    .forEach((v) => {
+      const d = route(v),
+        row = rowFor(materialOf(order, v), d.origin, d.destination);
+      row.allocated++;
+      const stage = movementStage(v);
+      if (stage >= 0) {
+        row.stages[stage]++;
+        row.placed++;
+      }
+    });
+  return [...rows.values()].map((r) => ({
+    ...r,
+    pending: Math.max(0, r.total - r.placed),
+  }));
 }
 const isDelivered = (v) => movementStatus(v).toLowerCase() === "delivered";
 function viewGroupsFor(order, batches, viewBy) {
@@ -283,7 +441,8 @@ function viewGroupsFor(order, batches, viewBy) {
 export default function ProjectMovement() {
   const employee = useContext(EmployeeAccessContext);
   const canDownload =
-    !employee || canEmployeeAction(employee, "tracking.projectMovement", "export");
+    !employee ||
+    canEmployeeAction(employee, "tracking.projectMovement", "export");
   const navigate = useNavigate();
   const { id } = useParams();
   const [order, setOrder] = useState(null);
@@ -314,7 +473,8 @@ export default function ProjectMovement() {
     (async () => {
       try {
         const token = localStorage.getItem("token");
-        if (!token && !getVerifiedEmployee()) throw new Error("Please sign in again.");
+        if (!token && !getVerifiedEmployee())
+          throw new Error("Please sign in again.");
         const response = await fetch(
           `${API}/${/^[a-f0-9]{24}$/i.test(id) ? "" : "trip/"}${encodeURIComponent(id)}`,
           {
@@ -342,6 +502,7 @@ export default function ProjectMovement() {
     return () => controller.abort();
   }, [id, retry]);
   const groups = order ? groupsFor(order) : [];
+  const headerRoute = projectHeaderRoute(order, groups);
   const materials = [
     ...new Map(
       groups
@@ -364,21 +525,38 @@ export default function ProjectMovement() {
   const visibleGroups =
     material || selectedSet
       ? viewGroups
-        .map((g) => ({
-          ...g,
-          vehicles: g.vehicles.filter(
-            (v) =>
-              (!material || materialKey(materialOf(order, v)) === material) &&
-              (!selectedSet || setNumberOf(order, v) === selectedSet),
-          ),
-        }))
-        .filter((g) => g.vehicles.length)
+          .map((g) => ({
+            ...g,
+            vehicles: g.vehicles.filter(
+              (v) =>
+                (!material || materialKey(materialOf(order, v)) === material) &&
+                (!selectedSet || setNumberOf(order, v) === selectedSet),
+            ),
+          }))
+          .filter((g) => g.vehicles.length)
       : viewGroups;
   const visibleCount = visibleGroups.reduce((n, g) => n + g.vehicles.length, 0);
-  const summaryRows = summaryOpen && order ? movementSummary(order, groups) : [];
-  const summaryHeadings = ["Materials", "Origin", "Destination", "Total Move Order", "En-Route (L/P)", "Loading Point", "Loaded", "En-Route (U/P)", "W-U/P", "Unloaded", "As on Date Total Placed", "Pending for Vehicle Placing"];
-  const summaryValues = r => [r.total, ...r.stages, r.placed, r.pending];
-  const summaryTotals = summaryRows.reduce((a, r) => summaryValues(r).map((n, i) => n + a[i]), Array(9).fill(0));
+  const summaryRows =
+    summaryOpen && order ? movementSummary(order, groups) : [];
+  const summaryHeadings = [
+    "Materials",
+    "Origin",
+    "Destination",
+    "Total Move Order",
+    "En-Route (L/P)",
+    "Loading Point",
+    "Loaded",
+    "En-Route (U/P)",
+    "W-U/P",
+    "Unloaded",
+    "As on Date Total Placed",
+    "Pending for Vehicle Placing",
+  ];
+  const summaryValues = (r) => [r.total, ...r.stages, r.placed, r.pending];
+  const summaryTotals = summaryRows.reduce(
+    (a, r) => summaryValues(r).map((n, i) => n + a[i]),
+    Array(9).fill(0),
+  );
   const downloadSummary = async (format) => {
     if (!canDownload) return;
     if (!order || summaryBusy) return;
@@ -388,38 +566,77 @@ export default function ProjectMovement() {
       const title = `OTC Groups - Movement Summary - ${order.tripId || id} - ${order.customer || ""}`;
       const date = reportDate(new Date());
       const filename = `Movement_Summary_${String(order.tripId || id).replace(/[^a-z0-9_-]/gi, "_")}_${date}`;
-      const rows = summaryRows.map(r => [r.material, r.origin, r.destination, ...summaryValues(r)]);
+      const rows = summaryRows.map((r) => [
+        r.material,
+        r.origin,
+        r.destination,
+        ...summaryValues(r),
+      ]);
       if (format === "excel") {
         const workbook = new ExcelJS.Workbook();
         workbook.creator = "OTC Groups";
         const sheet = workbook.addWorksheet("Movement Summary", {
           views: [{ state: "frozen", ySplit: 2 }],
-          pageSetup: { orientation: "landscape", paperSize: 8, fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+          pageSetup: {
+            orientation: "landscape",
+            paperSize: 8,
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+          },
         });
-        sheet.columns = [22, 24, 24, 15, 15, 15, 12, 15, 12, 12, 18, 20].map(width => ({ width }));
+        sheet.columns = [22, 24, 24, 15, 15, 15, 12, 15, 12, 12, 18, 20].map(
+          (width) => ({ width }),
+        );
         sheet.mergeCells(1, 1, 1, summaryHeadings.length);
         sheet.getCell(1, 1).value = `${title} | ${date}`;
-        sheet.getCell(1, 1).font = { bold: true, size: 15, color: { argb: "FF10465E" } };
-        sheet.getCell(1, 1).alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+        sheet.getCell(1, 1).font = {
+          bold: true,
+          size: 15,
+          color: { argb: "FF10465E" },
+        };
+        sheet.getCell(1, 1).alignment = {
+          horizontal: "center",
+          vertical: "middle",
+          wrapText: true,
+        };
         sheet.getRow(1).height = 30;
-        const border = Object.fromEntries(["top", "bottom", "left", "right"].map(side => [side, { style: "thin", color: { argb: "FF333333" } }]));
+        const border = Object.fromEntries(
+          ["top", "bottom", "left", "right"].map((side) => [
+            side,
+            { style: "thin", color: { argb: "FF333333" } },
+          ]),
+        );
         const addRow = (values, highlight = false) => {
           const row = sheet.addRow(values);
           row.height = highlight ? 34 : 23;
-          row.eachCell({ includeEmpty: true }, cell => {
+          row.eachCell({ includeEmpty: true }, (cell) => {
             cell.border = border;
             cell.font = { name: "Calibri", size: 11, bold: highlight };
-            cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-            if (highlight) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } };
+            cell.alignment = {
+              horizontal: "center",
+              vertical: "middle",
+              wrapText: true,
+            };
+            if (highlight)
+              cell.fill = {
+                type: "pattern",
+                pattern: "solid",
+                fgColor: { argb: "FFFFFF00" },
+              };
           });
           return row;
         };
         addRow(summaryHeadings, true);
-        rows.forEach(row => addRow(row));
+        rows.forEach((row) => addRow(row));
         const total = addRow(["Grand Total", "", "", ...summaryTotals], true);
         sheet.mergeCells(total.number, 1, total.number, 3);
         const bytes = await workbook.xlsx.writeBuffer();
-        const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+        const url = URL.createObjectURL(
+          new Blob([bytes], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          }),
+        );
         const link = document.createElement("a");
         link.href = url;
         link.download = `${filename}.xlsx`;
@@ -428,19 +645,43 @@ export default function ProjectMovement() {
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 30000);
       } else {
-        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a3" });
+        const doc = new jsPDF({
+          orientation: "landscape",
+          unit: "mm",
+          format: "a3",
+        });
         doc.setFontSize(15);
         doc.setTextColor(16, 70, 94);
         doc.text(title, 12, 13, { maxWidth: 396 });
         doc.setFontSize(10);
         doc.text(date, 12, 24);
         autoTable(doc, {
-          startY: 29, head: [summaryHeadings], body: rows,
+          startY: 29,
+          head: [summaryHeadings],
+          body: rows,
           foot: [[{ content: "Grand Total", colSpan: 3 }, ...summaryTotals]],
-          showFoot: "lastPage", theme: "grid",
-          styles: { fontSize: 9, cellPadding: 2, halign: "center", valign: "middle", lineWidth: 0.15, lineColor: [51, 51, 51], textColor: [17, 17, 17], fillColor: [255, 255, 255] },
-          headStyles: { fillColor: [255, 255, 0], textColor: [17, 17, 17], fontStyle: "bold" },
-          footStyles: { fillColor: [255, 255, 0], textColor: [17, 17, 17], fontStyle: "bold" },
+          showFoot: "lastPage",
+          theme: "grid",
+          styles: {
+            fontSize: 9,
+            cellPadding: 2,
+            halign: "center",
+            valign: "middle",
+            lineWidth: 0.15,
+            lineColor: [51, 51, 51],
+            textColor: [17, 17, 17],
+            fillColor: [255, 255, 255],
+          },
+          headStyles: {
+            fillColor: [255, 255, 0],
+            textColor: [17, 17, 17],
+            fontStyle: "bold",
+          },
+          footStyles: {
+            fillColor: [255, 255, 0],
+            textColor: [17, 17, 17],
+            fontStyle: "bold",
+          },
           alternateRowStyles: { fillColor: [255, 255, 255] },
           margin: { top: 12, right: 12, bottom: 12, left: 12 },
         });
@@ -504,9 +745,9 @@ export default function ProjectMovement() {
       reportDate(unloading.pointInAt || unloading.pointInDate),
       reportDate(unloading.completedAt || unloading.unloadingDate),
       journey?.currentLocation ||
-      vehicle.currentLocation ||
-      vehicle.latestTracking?.currentLocation ||
-      "",
+        vehicle.currentLocation ||
+        vehicle.latestTracking?.currentLocation ||
+        "",
       journey ? reportStatus(journey) : "Not Started",
     ];
   };
@@ -733,19 +974,19 @@ export default function ProjectMovement() {
           startY,
           head: grouped
             ? [
-              [
-                {
-                  content: section.label,
-                  colSpan: headings.length,
-                  styles: {
-                    fillColor: [45, 81, 71],
-                    textColor: [255, 255, 255],
-                    halign: "left",
+                [
+                  {
+                    content: section.label,
+                    colSpan: headings.length,
+                    styles: {
+                      fillColor: [45, 81, 71],
+                      textColor: [255, 255, 255],
+                      halign: "left",
+                    },
                   },
-                },
-              ],
-              headings,
-            ]
+                ],
+                headings,
+              ]
             : [headings],
           body: section.rows.map((entry) =>
             reportValues(entry).map((value) => String(value ?? "")),
@@ -800,28 +1041,42 @@ export default function ProjectMovement() {
 
   return (
     <main className="pm-page">
-      <header className="pm-header">
+      <header className="pm-header pm-header-compact">
         <div className="pm-header-left">
           <Link className="pm-back-button" to="/tracking">
             <ArrowLeft size={16} /> Back
           </Link>
-          <div className="pm-header-title">
-            <h1>Project Movement</h1>
+          <div className="pm-header-title" style={{ minWidth: 0 }}>
+            <h1
+              style={{
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                lineHeight: 1.25,
+              }}
+            >
+              {order?.customer && (
+                <strong
+                  style={{
+                    fontSize: "clamp(24px, 2vw, 32px)",
+                    fontWeight: 800,
+                  }}
+                >
+                  {order.customer}{" "}
+                </strong>
+              )}
+              <span style={{ fontSize: 17, fontWeight: 600 }}>
+                {order?.customer ? "· " : ""}Project Movement
+              </span>
+            </h1>
             <p>
-              {order
-                ? `${order.tripId || id} · ${order.customer || "—"}`
-                : "Batch-wise vehicle overview"}
+              {order ? (
+                <>{order.tripId || id}{headerRoute && <> · {headerRoute}</>}</>
+              ) : "Batch-wise vehicle overview"}
             </p>
           </div>
         </div>
         {order && (
           <section className="pm-summary">
-            <div>
-              Order ID<strong>{order.tripId || id}</strong>
-            </div>
-            <div>
-              Customer<strong>{order.customer || "—"}</strong>
-            </div>
             <div>
               Allocated vehicles
               <strong>
@@ -830,7 +1085,18 @@ export default function ProjectMovement() {
             </div>
           </section>
         )}
-        {order && <button type="button" className="pm-summary-button" onClick={() => { setSummaryError(""); setSummaryOpen(true); }}><BarChart3 size={14} /> Movement Summary</button>}
+        {order && (
+          <button
+            type="button"
+            className="pm-summary-button"
+            onClick={() => {
+              setSummaryError("");
+              setSummaryOpen(true);
+            }}
+          >
+            <BarChart3 size={14} /> Movement Summary
+          </button>
+        )}
       </header>
       {error ? (
         <section className="pm-panel" role="alert">
@@ -907,17 +1173,19 @@ export default function ProjectMovement() {
               {groups.reduce((n, g) => n + g.vehicles.length, 0)} allocated
               vehicles
             </span>
-            {canDownload && <button
-              type="button"
-              className="pm-button pm-export-button"
-              disabled={!visibleCount}
-              onClick={() => {
-                setDocumentError("");
-                setExportChoiceOpen(true);
-              }}
-            >
-              <Download size={14} /> Export Report
-            </button>}
+            {canDownload && (
+              <button
+                type="button"
+                className="pm-button pm-export-button"
+                disabled={!visibleCount}
+                onClick={() => {
+                  setDocumentError("");
+                  setExportChoiceOpen(true);
+                }}
+              >
+                <Download size={14} /> Export Report
+              </button>
+            )}
           </section>
           {(material || selectedSet) && !visibleCount && (
             <section className="pm-panel">
@@ -928,8 +1196,16 @@ export default function ProjectMovement() {
             <section className="pm-panel">No vehicles allocated yet.</section>
           )}
           {visibleGroups.map((g) => (
-            <GroupContainer className="pm-batch" key={`${id}-${g.key}`} {...(viewBy !== "currentMovement" ? { open: true } : {})}>
-              <GroupHeading className={viewBy === "currentMovement" ? "pm-static-heading" : undefined}>
+            <GroupContainer
+              className="pm-batch"
+              key={`${id}-${g.key}`}
+              {...(viewBy !== "currentMovement" ? { open: true } : {})}
+            >
+              <GroupHeading
+                className={
+                  viewBy === "currentMovement" ? "pm-static-heading" : undefined
+                }
+              >
                 {viewBy !== "currentMovement" && <ChevronDown size={16} />}
                 {g.label}
                 <span>
@@ -938,20 +1214,44 @@ export default function ProjectMovement() {
                 </span>
               </GroupHeading>
               <div className="pm-scroll">
-                <table className={viewBy === "currentMovement" ? "pm-movement-sheet" : undefined}>
+                <table
+                  className={
+                    viewBy === "currentMovement"
+                      ? "pm-movement-sheet"
+                      : undefined
+                  }
+                >
                   <thead>
                     <tr>
-                      {(viewBy === "currentMovement" ? ["#", "Vehicle Number", "Vehicle Type", "Material Type", "Set", "Origin", "Destination", "Current Location", "Driver No.", "Total KM", "Running KM", "Balance KM", "Current Status", "Details"] : [
-                        "#",
-                        "Vehicle Number",
-                        "Vehicle Type",
-                        "Material Type",
-                        "Set",
-                        "Transporter",
-                        "Driver",
-                        "Status",
-                        "Details",
-                      ]).map((h) => (
+                      {(viewBy === "currentMovement"
+                        ? [
+                            "#",
+                            "Vehicle Number",
+                            "Vehicle Type",
+                            "Material Type",
+                            "Set",
+                            "Origin",
+                            "Destination",
+                            "Current Location",
+                            "Driver No.",
+                            "Total KM",
+                            "Running KM",
+                            "Balance KM",
+                            "Current Status",
+                            "Details",
+                          ]
+                        : [
+                            "#",
+                            "Vehicle Number",
+                            "Vehicle Type",
+                            "Material Type",
+                            "Set",
+                            "Transporter",
+                            "Driver",
+                            "Status",
+                            "Details",
+                          ]
+                      ).map((h) => (
                         <th key={h}>{h}</th>
                       ))}
                     </tr>
@@ -962,13 +1262,40 @@ export default function ProjectMovement() {
                       const allocationId = str(
                         v.allocationId || v._id || v.id || v.vehicleNumber,
                       );
-                      const sheet = viewBy === "currentMovement" ? movementSheetDetails(order, v) : null;
+                      const sheet =
+                        viewBy === "currentMovement"
+                          ? movementSheetDetails(order, v)
+                          : null;
                       return (
-                        <tr key={allocationId || i} className={allocationId ? "pm-clickable-row" : undefined}
+                        <tr
+                          key={allocationId || i}
+                          className={
+                            allocationId ? "pm-clickable-row" : undefined
+                          }
                           tabIndex={allocationId ? 0 : undefined}
-                          onClick={() => allocationId && navigate(`/vehicle-details/${encodeURIComponent(id)}?allocationId=${encodeURIComponent(allocationId)}`, { state: { allocationId, returnTo: `/project-movement/${encodeURIComponent(id)}` } })}
-                          onKeyDown={event => { if (event.target === event.currentTarget && allocationId && ["Enter", " "].includes(event.key)) { event.preventDefault(); event.currentTarget.click(); } }}>
-
+                          onClick={() =>
+                            allocationId &&
+                            navigate(
+                              `/vehicle-details/${encodeURIComponent(id)}?allocationId=${encodeURIComponent(allocationId)}`,
+                              {
+                                state: {
+                                  allocationId,
+                                  returnTo: `/project-movement/${encodeURIComponent(id)}`,
+                                },
+                              },
+                            )
+                          }
+                          onKeyDown={(event) => {
+                            if (
+                              event.target === event.currentTarget &&
+                              allocationId &&
+                              ["Enter", " "].includes(event.key)
+                            ) {
+                              event.preventDefault();
+                              event.currentTarget.click();
+                            }
+                          }}
+                        >
                           <td>{i + 1}</td>
                           <td>{v.vehicleNumber || v.vehicleNo || "—"}</td>
                           <td>{details.vehicleType}</td>
@@ -978,27 +1305,61 @@ export default function ProjectMovement() {
                               ? `Set ${setNumberOf(order, v).padStart(2, "0")}`
                               : "—"}
                           </td>
-                          {sheet ? <>
-                            <td>{sheet.origin}</td>
-                            <td>{sheet.destination}</td>
-                            <td>{sheet.location}</td>
-                            <td>{v.driver?.contactNumber || v.driverNumber || "—"}</td>
-                            <td>{sheet.total}</td>
-                            <td>{sheet.running}</td>
-                            <td>{sheet.balance}</td>
-                            <td className={`pm-sheet-status pm-sheet-${sheet.tone}`}>{sheet.status}</td>
-                          </> : <>
-                            <td>{details.transporter}</td>
-                            <td>{v.driver?.name || "—"}</td>
-                            <td>{movementStatus(v)}</td>
-                          </>}
-                          <td><button type="button" className="pm-button pm-view-details" disabled={!allocationId} onClick={event => { event.stopPropagation(); navigate(`/vehicle-details/${encodeURIComponent(id)}?allocationId=${encodeURIComponent(allocationId)}`, { state: { allocationId, returnTo: `/project-movement/${encodeURIComponent(id)}` } }); }}>View details</button></td>
+                          {sheet ? (
+                            <>
+                              <td>{sheet.origin}</td>
+                              <td>{sheet.destination}</td>
+                              <td>{sheet.location}</td>
+                              <td>
+                                {v.driver?.contactNumber ||
+                                  v.driverNumber ||
+                                  "—"}
+                              </td>
+                              <td>{sheet.total}</td>
+                              <td>{sheet.running}</td>
+                              <td>{sheet.balance}</td>
+                              <td
+                                className={`pm-sheet-status pm-sheet-${sheet.tone}`}
+                              >
+                                {sheet.status}
+                              </td>
+                            </>
+                          ) : (
+                            <>
+                              <td>{details.transporter}</td>
+                              <td>{v.driver?.name || "—"}</td>
+                              <td>{movementStatus(v)}</td>
+                            </>
+                          )}
+                          <td>
+                            <button
+                              type="button"
+                              className="pm-button pm-view-details"
+                              disabled={!allocationId}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                navigate(
+                                  `/vehicle-details/${encodeURIComponent(id)}?allocationId=${encodeURIComponent(allocationId)}`,
+                                  {
+                                    state: {
+                                      allocationId,
+                                      returnTo: `/project-movement/${encodeURIComponent(id)}`,
+                                    },
+                                  },
+                                );
+                              }}
+                            >
+                              View details
+                            </button>
+                          </td>
                         </tr>
                       );
                     })}
                     {!g.vehicles.length && (
                       <tr>
-                        <td colSpan={viewBy === "currentMovement" ? 14 : 9}>No allocated vehicles in this view.</td>
+                        <td colSpan={viewBy === "currentMovement" ? 14 : 9}>
+                          No allocated vehicles in this view.
+                        </td>
                       </tr>
                     )}
                   </tbody>
@@ -1009,21 +1370,103 @@ export default function ProjectMovement() {
         </>
       )}
       {summaryOpen && order && (
-        <div className="pm-export-overlay" onClick={() => setSummaryOpen(false)}>
-          <section className="pm-movement-summary-dialog" role="dialog" aria-modal="true" aria-label="Movement Summary" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Escape") setSummaryOpen(false); }}>
+        <div
+          className="pm-export-overlay"
+          onClick={() => setSummaryOpen(false)}
+        >
+          <section
+            className="pm-movement-summary-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Movement Summary"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSummaryOpen(false);
+            }}
+          >
             <header className="pm-summary-header">
-              <div><h2>Movement Summary</h2><p>{order.tripId || id} · {order.customer || "—"}</p></div>
+              <div>
+                <h2>Movement Summary</h2>
+                <p>
+                  {order.tripId || id} · {order.customer || "—"}
+                </p>
+              </div>
               <div className="pm-summary-downloads">
-                {canDownload && <button type="button" className="pm-summary-download pm-summary-excel" disabled={summaryBusy} onClick={() => downloadSummary("excel")} title="Download Excel"><FileSpreadsheet size={13} /> Excel</button>}
-                {canDownload && <button type="button" className="pm-summary-download pm-summary-pdf" disabled={summaryBusy} onClick={() => downloadSummary("pdf")} title="Download PDF"><FileText size={13} /> PDF</button>}
-                <button autoFocus type="button" className="pm-summary-close" aria-label="Close summary" title="Close" onClick={() => setSummaryOpen(false)}><X size={15} /></button>
+                {canDownload && (
+                  <button
+                    type="button"
+                    className="pm-summary-download pm-summary-excel"
+                    disabled={summaryBusy}
+                    onClick={() => downloadSummary("excel")}
+                    title="Download Excel"
+                  >
+                    <FileSpreadsheet size={13} /> Excel
+                  </button>
+                )}
+                {canDownload && (
+                  <button
+                    type="button"
+                    className="pm-summary-download pm-summary-pdf"
+                    disabled={summaryBusy}
+                    onClick={() => downloadSummary("pdf")}
+                    title="Download PDF"
+                  >
+                    <FileText size={13} /> PDF
+                  </button>
+                )}
+                <button
+                  autoFocus
+                  type="button"
+                  className="pm-summary-close"
+                  aria-label="Close summary"
+                  title="Close"
+                  onClick={() => setSummaryOpen(false)}
+                >
+                  <X size={15} />
+                </button>
               </div>
             </header>
-            {summaryError && <p role="alert" className="pm-summary-error">{summaryError}</p>}
-            <div className="pm-scroll"><table className="pm-summary-sheet"><thead><tr>{summaryHeadings.map(h => <th key={h}>{h}</th>)}</tr></thead>
-              <tbody>{summaryRows.map((r, i) => <tr key={i}><td>{r.material}</td><td>{r.origin}</td><td>{r.destination}</td>{summaryValues(r).map((n, j) => <td key={j}>{n}</td>)}</tr>)}</tbody>
-              <tfoot><tr><td colSpan={3}>Grand Total</td>{summaryTotals.map((n, i) => <td key={i}>{n}</td>)}</tr></tfoot></table></div>
-            <p className="pm-summary-note">Whole order · Placed counts vehicles with a recorded movement stage; idle or unknown vehicles are excluded. Order quantities come from saved vehicle requirements.</p>
+            {summaryError && (
+              <p role="alert" className="pm-summary-error">
+                {summaryError}
+              </p>
+            )}
+            <div className="pm-scroll">
+              <table className="pm-summary-sheet">
+                <thead>
+                  <tr>
+                    {summaryHeadings.map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {summaryRows.map((r, i) => (
+                    <tr key={i}>
+                      <td>{r.material}</td>
+                      <td>{r.origin}</td>
+                      <td>{r.destination}</td>
+                      {summaryValues(r).map((n, j) => (
+                        <td key={j}>{n}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colSpan={3}>Grand Total</td>
+                    {summaryTotals.map((n, i) => (
+                      <td key={i}>{n}</td>
+                    ))}
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p className="pm-summary-note">
+              Whole order · Placed counts vehicles with a recorded movement
+              stage; idle or unknown vehicles are excluded. Order quantities
+              come from saved vehicle requirements.
+            </p>
           </section>
         </div>
       )}
