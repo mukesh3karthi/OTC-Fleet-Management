@@ -43,7 +43,7 @@ export default function Assetsmodal({
   formatDate,
   deleteReplacementHistory,
 }) {
-  const allowed = useEmployeeAction("ownVehicle");
+  const allowed = useEmployeeAction("ownVehicle.fleetAssets");
   const readOnly = !allowed("edit");
   if (!selectedVehicle || !currentRecord) return null;
 
