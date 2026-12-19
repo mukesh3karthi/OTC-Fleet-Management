@@ -25,6 +25,7 @@ import KeyaccountProtectedRoute from "./Protectedroute/KeyaccountProtectedRoute"
 import TrafficProtectedRoute from "./Protectedroute/TrafficProtectedRoute";
 import ApprovalProtectedRoute from "./Protectedroute/ApprovalProtectedRoute";
 
+const AdminProfile = lazy(() => import("./administration/AdminProfile"));
 const EmployeeLogin = lazy(() => import("./administration/EmployeeLogin"));
 const EmployeeMaster = lazy(() => import("./administration/EmployeeMaster"));
 const EmployeePermissions = lazy(
@@ -125,6 +126,12 @@ function App() {
           <Routes>
             {/* MAIN LOGIN */}
             <Route path="/" element={<Login />} />
+            <Route
+              path="/admin/profile"
+              element={<ProtectedRoute><Dashboard /></ProtectedRoute>}
+            >
+              <Route index element={<AdminProfile />} />
+            </Route>
             <Route path="/employee/profile" element={<EmployeeSession />} />
             <Route
               path="/employee/welcome"

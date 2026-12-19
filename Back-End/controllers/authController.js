@@ -1,8 +1,14 @@
 "use strict";
 
 const jwt = require("jsonwebtoken");
+const {
+  readCredential,
+  matchesPassword,
+  reserveAttempt,
+  serviceUnavailable,
+} = require("./adminCredentials");
 
-const login = (req, res, next) => {
+const login = async (req, res, next) => {
   try {
     const username = String(req.body?.username || "").trim();
     const password = String(req.body?.password || "");
@@ -24,10 +30,9 @@ const login = (req, res, next) => {
         .json({ success: false, message: "Please enter password." });
 
     const validUsername = process.env.ADMIN_USERNAME;
-    const validPassword = process.env.ADMIN_PASSWORD;
     const jwtSecret = process.env.JWT_SECRET;
 
-    if (!validUsername || !validPassword || !jwtSecret) {
+    if (!validUsername || !jwtSecret) {
       console.error("Admin authentication environment variables are missing.");
       return res
         .status(503)
@@ -38,22 +43,40 @@ const login = (req, res, next) => {
         });
     }
 
-    if (username !== validUsername || password !== validPassword) {
-      if (username !== validUsername) {
-        const employeeAuth = require("./administration/employeeAuthController");
-        return employeeAuth.security(req, res, () =>
-          employeeAuth.login(req, res, (error) =>
-            employeeAuth.error(error, req, res, next),
-          ),
-        );
-      }
-      return res
-        .status(401)
-        .json({ success: false, message: "Invalid username or password." });
+    // Keep the existing employee sign-in path separate.
+    if (username !== validUsername) {
+      const employeeAuth = require("./administration/employeeAuthController");
+      return employeeAuth.security(req, res, () =>
+        employeeAuth.login(req, res, (error) =>
+          employeeAuth.error(error, req, res, next),
+        ),
+      );
     }
 
+    res.set("Cache-Control", "no-store, private");
+    const invalid = () => res.status(401).json({
+      success: false, message: "Invalid username or password.",
+    });
+    if (typeof req.body?.password !== "string" || password.length > 1024)
+      return invalid();
+    const clearAttempt = reserveAttempt(req, res, "login", validUsername);
+    if (!clearAttempt) return;
+
+    let credential;
+    try {
+      credential = await readCredential(validUsername, true);
+      if (!await matchesPassword(password, credential)) return invalid();
+    } catch {
+      return serviceUnavailable(res);
+    }
+
+    clearAttempt();
     const token = jwt.sign(
-      { username: validUsername, role: "admin" },
+      {
+        username: validUsername,
+        role: "admin",
+        ...(credential ? { adminCredentialVersion: credential.version } : {}),
+      },
       jwtSecret,
       { expiresIn: "1d" },
     );

@@ -2,12 +2,15 @@
 
 const express = require("express");
 const { login, loginTracking, verifyAdminSession, getAdministrationAccess } = require("../controllers/authController");
+const { getAdminProfile, changeAdminPassword } = require("../controllers/adminCredentials");
 const tripAccess = require("../middleware/tripAccess");
 const employeeAuth = require("../controllers/administration/employeeAuthController");
 
 const router = express.Router();
 
 router.post("/login", login);
+router.get("/admin/profile", getAdminProfile);
+router.post("/admin/change-password", changeAdminPassword);
 router.use("/employee", employeeAuth.security);
 router.get("/employee/session", employeeAuth.auth, employeeAuth.session);
 router.get("/employee/welcome", employeeAuth.auth, employeeAuth.welcome);

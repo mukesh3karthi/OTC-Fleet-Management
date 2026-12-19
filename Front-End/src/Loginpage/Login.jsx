@@ -292,6 +292,11 @@ const Login = () => {
                 </div>
                 {passwordError && <p id="password-error" className="field-error">{passwordError}</p>}
               </div>
+              {!generalError && location.state?.adminPasswordChanged === true && (
+                <p role="status" style={{ color: "#087b76", fontSize: "13px", lineHeight: 1.5 }}>
+                  Password changed successfully. Sign in with your new password.
+                </p>
+              )}
               {generalError && <div className="login-error-message" role="alert">{generalError}</div>}
               <button type="submit" className="login-button" disabled={loading}>{loading ? <><span className="login-spinner" aria-hidden="true" />Logging in...</> : <>Sign In <FaArrowRight aria-hidden="true" /></>}</button>
             </form>

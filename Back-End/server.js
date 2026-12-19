@@ -27,6 +27,7 @@ console.log("IC Accounts configuration:", {
 
 const icAccountsRoutes = require("./routes/icaccounts/icAccountsRoutes");
 const authRoutes = require("./routes/authRoutes");
+const { guardChangedAdminSessions } = require("./controllers/adminCredentials");
 const employeeRoutes = require("./routes/administration/employeeRoutes");
 const roleRoutes = require("./routes/administration/roleRoutes");
 const employeePermissionRoutes = require("./routes/administration/employeePermissionRoutes");
@@ -159,6 +160,8 @@ if (!IS_PRODUCTION || process.env.ENABLE_PUBLIC_UPLOADS === "true") {
 // API ROUTES
 // ======================================================
 
+// Only reject revoked main-administrator bearer tokens; existing route guards remain.
+app.use("/api", guardChangedAdminSessions);
 app.use("/api/auth", authRoutes);
 app.use("/api/administration/employees", employeeRoutes);
 app.use("/api/human-resources/employees", require("./routes/humanResourcesEmployeeRoutes"));
