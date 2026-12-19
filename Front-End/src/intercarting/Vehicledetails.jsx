@@ -491,9 +491,6 @@ const Vehicledetails = () => {
     !employee || canEmployeeAction(employee, "intercarting.vehicleDetails", "delete");
   const canReleaseVehicle =
     !employee || canEmployeeAction(employee, "intercarting.vehicleDetails", "release");
-  const canViewDailyLogs =
-    !employee ||
-    canEmployeeAction(employee, "intercarting.dailyLogs", "view");
   const canViewIssueReports =
     !employee ||
     canEmployeeAction(employee, "intercarting.maintenanceReports", "view") ||
@@ -518,10 +515,11 @@ const Vehicledetails = () => {
   const [showInOutPage, setShowInOutPage] = useState(false);
   const [reportMode, setReportMode] = useState("");
   const openReport = (mode) => {
+    if (!["inout", "issues", "absent"].includes(mode)) return;
     if (
       employee &&
-      ((mode === "issues" && !canViewIssueReports) ||
-        (mode === "inout" && !canViewDailyLogs))
+      ((mode !== "inout" && !canViewIssueReports) ||
+        (mode === "inout" && !canViewInOutReports))
     )
       return;
     setShowInOutPage(mode === "inout");
@@ -909,10 +907,10 @@ const Vehicledetails = () => {
     [vehicles, releasedThisMonth, currentMonthLabel],
   );
 
-  if (reportMode) {
+  if (reportMode && canViewIssueReports) {
     return <MaintenanceAbsentReport key={reportMode} onBack={() => setReportMode("")} />;
   }
-  if (showInOutPage) {
+  if (showInOutPage && canViewInOutReports) {
     return (
       <InOutReport
         vehicles={vehicles}
@@ -977,7 +975,7 @@ const Vehicledetails = () => {
 
             <span>Add Intercarting Vehicle</span>
           </button>}
-          <label className="inout-open-btn vehicle-report-dropdown">
+          {(canViewInOutReports || canViewIssueReports) && <label className="inout-open-btn vehicle-report-dropdown">
             <LogOut size={17} />
             <select aria-label="Open vehicle report" value="" onChange={e => openReport(e.target.value)}>
               <option value="" disabled hidden>Reports</option>
@@ -985,7 +983,7 @@ const Vehicledetails = () => {
               {canViewIssueReports && <option value={canViewMaintenanceReports ? "issues" : "absent"}>Maintenance &amp; Absent</option>}
             </select>
             <ChevronDown size={14} />
-          </label>
+          </label>}
         </div>
       </header>
 

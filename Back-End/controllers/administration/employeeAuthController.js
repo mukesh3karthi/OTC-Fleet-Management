@@ -173,10 +173,20 @@ async function resolveEmployeeAccess(employee, credential, directConfig, session
       /* Invalid legacy records fail closed. */
     }
   }
+  // Both entry points include issue report views. Only Movement Entry
+  // automatically includes In & Out. Do not modify stored permissions.
+  const canViewMovementEntry = permissions.includes("intercarting.movementEntry.view");
+  const canViewIntercartingDashboard = permissions.includes("intercarting.dashboard.view");
+  const intercartingReportViews = [
+    ...(canViewMovementEntry || canViewIntercartingDashboard
+      ? ["intercarting.maintenanceReports.view", "intercarting.absentReports.view"]
+      : []),
+    ...(canViewMovementEntry ? ["intercarting.inOutReports.view"] : []),
+  ];
   const effectivePermissions =
     credential.accountStatus === "Active" &&
     credential.mustChangePassword === false
-      ? permissions
+      ? [...new Set([...permissions, ...intercartingReportViews])].sort()
       : [];
   return {
     directConfig: config,

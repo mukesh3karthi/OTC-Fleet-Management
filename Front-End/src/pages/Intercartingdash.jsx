@@ -364,7 +364,7 @@ const Intercartingdash = () => {
   const employee = useContext(EmployeeAccessContext);
   const navigate = useNavigate();
   const openReport = (mode) => {
-    if (["inout", "issues", "absent"].includes(mode)) {
+    if (["issues", "absent"].includes(mode)) {
       navigate(
         `/intercartingdash/reports/${mode}`,
       );
@@ -765,7 +765,7 @@ const Intercartingdash = () => {
           </div>
 
           <div className="ic-site-header-actions">
-            {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/inout") || canEmployeeAccessPath(employee, "/intercartingdash/reports/issues") || canEmployeeAccessPath(employee, "/intercartingdash/reports/absent")) && <div className="ic-dashboard-report-bar">
+            {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/issues") || canEmployeeAccessPath(employee, "/intercartingdash/reports/absent")) && <div className="ic-dashboard-report-bar">
               <label className="ic-dashboard-report-button">
                 <LogOut size={17} aria-hidden="true" />
                 <select
@@ -776,7 +776,6 @@ const Intercartingdash = () => {
                   <option value="" disabled hidden>
                     Reports
                   </option>
-                  {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/inout")) && <option value="inout">In &amp; Out</option>}
                   {(!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/issues") || canEmployeeAccessPath(employee, "/intercartingdash/reports/absent")) && <option value={!employee || canEmployeeAccessPath(employee, "/intercartingdash/reports/issues") ? "issues" : "absent"}>Maintenance &amp; Absent</option>}
                 </select>
                 <ChevronDown size={14} aria-hidden="true" />
