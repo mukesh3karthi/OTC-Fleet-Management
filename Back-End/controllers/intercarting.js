@@ -1,10 +1,9 @@
 const Vehicle = require("../models/Intercarting");
+const { containingPeriod, readKm, applyKmUpdate } = require("../utils/intercartingKm");
 const CustomerBilling = require("../models/icaccounts/ICCustomerBilling");
 const {
   defaultBillingMonthBasis,
-  billingPeriodKey,
   calculateIntercartingLogPeriod,
-  SUZLON_LOG_CYCLE_EFFECTIVE_DATE,
 } = require("../utils/billingPeriod");
 const VALID_VEHICLE_STATUSES = [
   "Active",
@@ -135,45 +134,8 @@ const mapToObject = (value) => {
   return {};
 };
 
-const kmObject = (value) =>
-  value instanceof Map ? Object.fromEntries(value) : { ...(value || {}) };
-const validReading = (value) =>
-  value !== "" &&
-  value != null &&
-  Number.isFinite(Number(value)) &&
-  Number(value) > 0;
-const validOpening = (value) =>
-  value !== "" &&
-  value != null &&
-  Number.isFinite(Number(value)) &&
-  Number(value) >= 0;
-const getClosingKmBefore = (vehicle, cutoff, lower = "") => {
-  const logs = kmObject(vehicle.dailyClosingKmLogs);
-  const last = String(vehicle.dailyLogDate || "").slice(0, 10);
-  if (last && !validOpening(logs[last]) && validOpening(vehicle.closingKm))
-    logs[last] = vehicle.closingKm;
-  const date = Object.keys(logs)
-    .filter(
-      (key) =>
-        /^\d{4}-\d{2}-\d{2}$/.test(key) &&
-        key < cutoff &&
-        key >= lower &&
-        validOpening(logs[key]),
-    )
-    .sort()
-    .pop();
-  return date ? Number(logs[date]) : "";
-};
 const normalizeCustomerName = (value) =>
   String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
-const calculateMonthlyKm = (closingKm, openingKm) => {
-  const valid = value =>
-    (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) &&
-    Number.isFinite(Number(value)) && Number(value) >= 0;
-  if (!valid(closingKm) || !valid(openingKm)) return "";
-  const distance = Number(closingKm) - Number(openingKm);
-  return distance >= 0 ? distance : "";
-};
 const getBillingConfig = (customerName, rulesByCustomer) => {
   const rule = rulesByCustomer.get(normalizeCustomerName(customerName));
   return {
@@ -184,107 +146,42 @@ const getBillingConfig = (customerName, rulesByCustomer) => {
   };
 };
 const getBillingPeriod = (vehicle, date, rulesByCustomer) =>
-  calculateIntercartingLogPeriod(
+  containingPeriod(
     vehicle.customerName,
     date,
     getBillingConfig(vehicle.customerName, rulesByCustomer),
+    calculateIntercartingLogPeriod,
   );
 const addBillingPeriod = (vehicle, rulesByCustomer, date) => {
-  const billingPeriodConfig = getBillingConfig(
-    vehicle.customerName,
-    rulesByCustomer,
-  );
+  const billingPeriodConfig = getBillingConfig(vehicle.customerName, rulesByCustomer);
   const result = vehicle.toObject();
-  // toObject() leaves native Maps, which JSON would serialize as {}.
-  result.dailyLoadIdleLogs = mapToObject(vehicle.dailyLoadIdleLogs);
-  for (const field of ["dailyStartingKmLogs", "dailyClosingKmLogs", "dailyKmLogs",
-    "dailyVehicleStatusLogs", "monthlyOpenKmLogs", "billingPeriodOpenKmLogs"])
+  // Preserve exact date-specific operational maps and normalize Mongoose Maps.
+  for (const field of ["dailyLoadIdleLogs", "dailyStartingKmLogs", "dailyClosingKmLogs", "dailyKmLogs",
+    "dailyVehicleStatusLogs", "dailyAttendanceLogs", "dailyAbsentRemarksLogs", "dailyMaintenanceRemarksLogs",
+    "monthlyOpenKmLogs", "billingPeriodOpenKmLogs"])
     result[field] = mapToObject(vehicle[field]);
-  if (isValidDateKey(date)) {
-    const billingPeriod = calculateIntercartingLogPeriod(
-      vehicle.customerName,
-      date,
-      billingPeriodConfig,
-    );
-    if (normalizeCustomerName(vehicle.customerName) === "suzlon") {
-      const opening = getBillingPeriodOpening(
-        vehicle,
-        billingPeriod,
-        mapToObject(vehicle.billingPeriodOpenKmLogs),
-        date < SUZLON_LOG_CYCLE_EFFECTIVE_DATE,
-      );
-      result.monthOpenKm = opening;
+  const periodFor = (day) => getBillingPeriod(vehicle, day, rulesByCustomer);
+  const selected = isValidDateKey(date) ? date : String(vehicle.dailyLogDate || "").slice(0, 10);
+  if (isValidDateKey(selected)) {
+    Object.assign(result, readKm(vehicle, selected, periodFor));
+    if (isValidDateKey(date)) {
+      result.billingPeriod = periodFor(date);
+      if (result.dailyVehicleStatusLogs[date]) result.vehicleStatus = result.dailyVehicleStatusLogs[date];
+      result.loadIdle = toTrimmedString(result.dailyLoadIdleLogs[date]);
     }
-    const periodOpening = mapToObject(vehicle.billingPeriodOpenKmLogs)[billingPeriodKey(billingPeriod)];
-    let monthlyOpening = validOpening(periodOpening) ? periodOpening : getBillingPeriodOpening(
-      vehicle, billingPeriod, mapToObject(vehicle.billingPeriodOpenKmLogs),
-      normalizeCustomerName(vehicle.customerName) === "suzlon" && date < SUZLON_LOG_CYCLE_EFFECTIVE_DATE,
-    );
-    // Calendar history is eligible only for its matching complete calendar month.
-    const month = billingPeriod.billingFrom.slice(0, 7);
-    const lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
-    if (!validOpening(periodOpening) &&
-        billingPeriod.billingFrom === `${month}-01` && billingPeriod.billingTo === `${month}-${lastDay}`) {
-      const legacy = mapToObject(vehicle.monthlyOpenKmLogs);
-      if (validOpening(legacy[month])) monthlyOpening = legacy[month];
-      else if (!Object.keys(legacy).length && !Object.keys(mapToObject(vehicle.billingPeriodOpenKmLogs)).length &&
-          String(vehicle.dailyLogDate || "").slice(0, 7) === month && validOpening(vehicle.monthOpenKm))
-        monthlyOpening = vehicle.monthOpenKm;
-    }
-    const closingLogs = mapToObject(vehicle.dailyClosingKmLogs);
-    const starting = getStarting(vehicle, date, monthlyOpening);
-    const today = validOpening(result.dailyKmLogs[date]) ? Number(result.dailyKmLogs[date]) : 0;
-    const selectedClosing = validOpening(closingLogs[date]) ? closingLogs[date]
-      : String(vehicle.dailyLogDate || "").slice(0, 10) === date && validOpening(vehicle.closingKm) ? vehicle.closingKm
-      : starting === "" ? "" : Number(starting) + today;
-    result.startingKm = starting;
-    result.closingKm = selectedClosing === "" ? "" : Number(selectedClosing);
-    result.todayKm = today;
-    if (result.dailyVehicleStatusLogs[date]) result.vehicleStatus = result.dailyVehicleStatusLogs[date];
-    result.monthlyKm = calculateMonthlyKm(selectedClosing, monthlyOpening);
-    result.billingPeriod = billingPeriod;
-    result.loadIdle = toTrimmedString(mapToObject(vehicle.dailyLoadIdleLogs)[date]);
-  } else result.monthlyKm = calculateMonthlyKm(vehicle.closingKm, vehicle.monthOpenKm);
-  return {
-    ...result,
-    billingPeriodConfig,
-  };
-};
-const getBillingPeriodOpening = (
-  vehicle,
-  period,
-  openings,
-  useLegacyCalendarOpening = false,
-) => {
-  const key = billingPeriodKey(period);
-  if (useLegacyCalendarOpening) {
-    const month = period.billingFrom.slice(0, 7);
-    const monthlyOpenKmLogs = mapToObject(vehicle.monthlyOpenKmLogs);
-    if (validOpening(monthlyOpenKmLogs[month]))
-      return Number(monthlyOpenKmLogs[month]);
-
-    const legacyDate = String(vehicle.dailyLogDate || "").slice(0, 10);
-    if (
-      legacyDate.slice(0, 7) === month &&
-      legacyDate < SUZLON_LOG_CYCLE_EFFECTIVE_DATE &&
-      validOpening(vehicle.monthOpenKm)
-    )
-      return Number(vehicle.monthOpenKm);
   }
-  if (validOpening(openings[key])) return Number(openings[key]);
-  return getClosingKmBefore(vehicle, period.billingFrom);
-};
-const getStarting = (vehicle, date, opening) => {
-  const saved = mapToObject(vehicle.dailyStartingKmLogs)[date];
-  if (validOpening(saved)) return Number(saved);
-  const previous = getClosingKmBefore(vehicle, date);
-  return previous !== "" ? previous : opening;
+  // Internal classification/anchor maps are not additional employee data.
+  delete result.dailyKmRecordedLogs;
+  delete result.billingPeriodManualOpeningLogs;
+  return { ...result, billingPeriodConfig };
 };
 
 const isValidNumericId = (value) => Number.isInteger(value) && value > 0;
 
 const isValidDateKey = (value) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? ""));
+  /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? "")) &&
+  Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString().slice(0, 10) === value;
 
 
 /* =========================================
@@ -883,16 +780,6 @@ const bulkUpdateDailyLog = async (req, res) => {
         continue;
       }
 
-      const dailyKmLogs = mapToObject(existingVehicle.dailyKmLogs);
-
-      const dailyStartingKmLogs = mapToObject(
-        existingVehicle.dailyStartingKmLogs,
-      );
-
-      const dailyClosingKmLogs = mapToObject(
-        existingVehicle.dailyClosingKmLogs,
-      );
-
       const dailyLoadIdleLogs = mapToObject(existingVehicle.dailyLoadIdleLogs);
 
       const dailyVehicleStatusLogs = mapToObject(
@@ -915,72 +802,17 @@ const bulkUpdateDailyLog = async (req, res) => {
         existingVehicle.dailyDieselConsumptionLogs,
       );
 
-      const monthlyOpenKmLogs = mapToObject(existingVehicle.monthlyOpenKmLogs);
-      const billingPeriodOpenKmLogs = mapToObject(
-        existingVehicle.billingPeriodOpenKmLogs,
-      );
-      const billingPeriod = getBillingPeriod(
-        existingVehicle,
-        selectedDate,
-        rulesByCustomer,
-      );
-      const billingPeriodKeyValue = billingPeriodKey(billingPeriod);
-
-      const legacyDate = String(existingVehicle.dailyLogDate || "").slice(
-        0,
-        10,
-      );
+      const legacyDate = String(existingVehicle.dailyLogDate || "").slice(0, 10);
       if (legacyDate && !dailyVehicleStatusLogs[legacyDate])
         dailyVehicleStatusLogs[legacyDate] = existingVehicle.vehicleStatus;
-      const legacyMonth = legacyDate.slice(0, 7);
-      if (
-        legacyMonth &&
-        (normalizeCustomerName(existingVehicle.customerName) !== "suzlon" ||
-          legacyDate < SUZLON_LOG_CYCLE_EFFECTIVE_DATE) &&
-        !validOpening(monthlyOpenKmLogs[legacyMonth]) &&
-        validReading(existingVehicle.monthOpenKm)
-      ) {
-        monthlyOpenKmLogs[legacyMonth] = Number(existingVehicle.monthOpenKm);
-      }
-      if (
-        validOpening(row.monthOpenKm) &&
-        (row.monthOpenKmCorrection === true ||
-          !validOpening(billingPeriodOpenKmLogs[billingPeriodKeyValue]))
-      ) {
-        billingPeriodOpenKmLogs[billingPeriodKeyValue] = Number(
-          row.monthOpenKm,
-        );
-      }
-      const opening = getBillingPeriodOpening(
-        existingVehicle,
-        billingPeriod,
-        billingPeriodOpenKmLogs,
-        normalizeCustomerName(existingVehicle.customerName) === "suzlon" &&
-          selectedDate < SUZLON_LOG_CYCLE_EFFECTIVE_DATE,
-      );
-      if (opening !== "")
-        billingPeriodOpenKmLogs[billingPeriodKeyValue] = opening;
-      const todayKm = toFiniteNumber(row.todayKm, 0);
-      const automaticStart = getStarting(
-        existingVehicle,
-        selectedDate,
-        opening,
-      );
-      const needsOperationalOpening =
-        normalizeCustomerName(existingVehicle.customerName) === "suzlon" &&
-        selectedDate >= SUZLON_LOG_CYCLE_EFFECTIVE_DATE;
-      if (
-        todayKm < 0 ||
-        (automaticStart === "" && (todayKm > 0 || needsOperationalOpening))
-      ) {
-        skippedRows.push({
-          id: vehicleId,
-          reason: "Enter a valid opening KM and non-negative Today KM.",
-        });
+      let kmUpdate;
+      try {
+        kmUpdate = applyKmUpdate(existingVehicle, row, selectedDate,
+          (day) => getBillingPeriod(existingVehicle, day, rulesByCustomer));
+      } catch (error) {
+        skippedRows.push({ id: vehicleId, reason: error.message });
         continue;
       }
-      const startingKm = automaticStart === "" ? 0 : automaticStart;
-      const closingKm = startingKm + todayKm;
 
       const diesel = toFiniteNumber(row.diesel, 0);
 
@@ -1000,11 +832,6 @@ const bulkUpdateDailyLog = async (req, res) => {
       dailyMaintenanceRemarksLogs[selectedDate] =
         status === "Maintenance" ? toTrimmedString(row.maintenanceRemarks) : "";
 
-      dailyKmLogs[selectedDate] = todayKm;
-
-      dailyStartingKmLogs[selectedDate] = startingKm;
-
-      dailyClosingKmLogs[selectedDate] = closingKm;
 
       dailyLoadIdleLogs[selectedDate] = loadIdle;
 
@@ -1024,16 +851,8 @@ const bulkUpdateDailyLog = async (req, res) => {
 
       dailyDieselConsumptionLogs[selectedDate] = dieselConsumption;
 
-      const monthlyKm = calculateMonthlyKm(closingKm, opening);
-
       const updateData = {
-        startingKm,
-        closingKm,
-        todayKm,
-        monthlyKm: monthlyKm === "" ? null : monthlyKm,
-
-        monthOpenKm: billingPeriodOpenKmLogs[billingPeriodKeyValue] ?? "",
-
+        ...kmUpdate,
         loadIdle,
         attendance,
         vehicleStatus,
@@ -1042,9 +861,6 @@ const bulkUpdateDailyLog = async (req, res) => {
         diesel,
         dieselConsumption,
 
-        dailyKmLogs,
-        dailyStartingKmLogs,
-        dailyClosingKmLogs,
         dailyLoadIdleLogs,
         dailyVehicleStatusLogs,
         dailyAttendanceLogs,
@@ -1052,19 +868,11 @@ const bulkUpdateDailyLog = async (req, res) => {
         dailyMaintenanceRemarksLogs,
         dailyDieselLogs,
         dailyDieselConsumptionLogs,
-        monthlyOpenKmLogs,
-        billingPeriodOpenKmLogs,
-
         dailyLogDate: selectedDate,
       };
 
       if (legacyDate && selectedDate < legacyDate) {
         for (const field of [
-          "startingKm",
-          "closingKm",
-          "todayKm",
-          "monthlyKm",
-          "monthOpenKm",
           "loadIdle",
           "attendance",
           "vehicleStatus",

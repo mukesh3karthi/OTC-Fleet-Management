@@ -60,6 +60,10 @@ const vehicleSchema = new mongoose.Schema(
         .split(" ")
         .map((k) => [k, { type: Map, of: Number, default: {} }]),
     ),
+    // Distinguish confirmed zero KM from unrecorded/legacy default zero KM.
+    dailyKmRecordedLogs: { type: Map, of: Boolean, default: {} },
+    // A separately entered or corrected baseline anchors a new segment.
+    billingPeriodManualOpeningLogs: { type: Map, of: Boolean, default: {} },
     ...Object.fromEntries(
       "dailyLoadIdleLogs dailyVehicleStatusLogs dailyAttendanceLogs dailyAbsentRemarksLogs dailyMaintenanceRemarksLogs"
         .split(" ")

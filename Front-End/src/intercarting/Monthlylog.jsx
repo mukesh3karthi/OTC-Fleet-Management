@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 import "./monthlylog.css";
-import { getSavedOpeningKm } from "./openingKm";
+import { confirmedKmLogs as normalizeDailyKmLogs, periodOpening, validKm } from "./intercartingKm";
 import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
 
 const API_BASE_URL = (
@@ -161,26 +161,6 @@ const hasMeaningfulRowEntry = (row) =>
     row.outTime !== "08:00",
   );
 
-const normalizeDailyKmLogs = (vehicle) => {
-  const rawLogs = vehicle?.dailyKmLogs;
-
-  if (rawLogs instanceof Map) {
-    return Object.fromEntries(rawLogs);
-  }
-
-  if (rawLogs && typeof rawLogs === "object" && !Array.isArray(rawLogs)) {
-    return { ...rawLogs };
-  }
-
-  if (vehicle?.dailyLogDate) {
-    return {
-      [String(vehicle.dailyLogDate).slice(0, 10)]: Number(vehicle.todayKm || 0),
-    };
-  }
-
-  return {};
-};
-
 const normalizeDailyLoadIdleLogs = (vehicle) => {
   const rawLogs = vehicle?.dailyLoadIdleLogs;
 
@@ -203,49 +183,12 @@ const normalizeDailyLoadIdleLogs = (vehicle) => {
   return {};
 };
 
-const normalizeBillingPeriodOpenKmLogs = (vehicle) => {
-  const rawLogs = vehicle?.billingPeriodOpenKmLogs;
-  if (rawLogs instanceof Map) return Object.fromEntries(rawLogs);
-  if (rawLogs && typeof rawLogs === "object" && !Array.isArray(rawLogs))
-    return { ...rawLogs };
-  return {};
-};
-const billingPeriodKey = (period) =>
-  `${period.billingFrom}_${period.billingTo}`;
-const getClosingKmBefore = (vehicle, cutoff, includeLegacyScalar = false) => {
-  const logs =
-    vehicle?.dailyClosingKmLogs instanceof Map
-      ? Object.fromEntries(vehicle.dailyClosingKmLogs)
-      : { ...(vehicle?.dailyClosingKmLogs || {}) };
-  const legacyDate = String(vehicle?.dailyLogDate || "").slice(0, 10);
-  if (
-    includeLegacyScalar &&
-    legacyDate &&
-    !Object.prototype.hasOwnProperty.call(logs, legacyDate) &&
-    legacyDate < cutoff &&
-    Number.isFinite(Number(vehicle?.closingKm)) &&
-    Number(vehicle.closingKm) > 0
-  )
-    logs[legacyDate] = Number(vehicle.closingKm);
-  const date = Object.keys(logs)
-    .filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key) && key < cutoff)
-    .sort()
-    .pop();
-  return date ? Number(logs[date]) : "";
-};
-
 const getDailyKmForDate = (vehicle, dateValue) => {
-  const logs = normalizeDailyKmLogs(vehicle);
   const dateKey = String(dateValue || "").slice(0, 10);
-  const value = logs[dateKey];
-
-  if (value === undefined || value === null) {
-    return "0";
-  }
-
-  const numericValue = Number(value);
-
-  return Number.isFinite(numericValue) ? String(numericValue) : "0";
+  if ((vehicle.vehicleInDate && dateKey < String(vehicle.vehicleInDate).slice(0,10)) ||
+      (vehicle.vehicleOutDate && dateKey > String(vehicle.vehicleOutDate).slice(0,10))) return "";
+  const value = normalizeDailyKmLogs(vehicle)[dateKey];
+  return validKm(value) ? String(Number(value)) : "";
 };
 
 const getLoadIdleForDate = (vehicle, dateValue) => {
@@ -410,32 +353,8 @@ const Monthlylog = () => {
     }
 
     const billingPeriod = selectedVehicle.billingPeriod;
-    const billingPeriodOpenKmLogs =
-      normalizeBillingPeriodOpenKmLogs(selectedVehicle);
-    const periodKey = billingPeriodKey(billingPeriod);
-    const isSuzlon =
-      String(selectedVehicle.customerName || "").trim().toLowerCase() ===
-      "suzlon";
-    const isSuzlonOperationalCycle =
-      isSuzlon && billingPeriod.billingFrom >= "2026-12-16";
-    const savedOpening = getSavedOpeningKm(selectedVehicle, billingPeriod);
-    const previousClosingKm = getClosingKmBefore(
-      selectedVehicle,
-      billingPeriod.billingFrom,
-      isSuzlonOperationalCycle,
-    );
-
     setSiteName(selectedVehicle.siteName || "");
-
-    setOpenKm(
-      (savedOpening !== "" ? savedOpening : billingPeriodOpenKmLogs[periodKey]) ??
-        (previousClosingKm !== ""
-          ? previousClosingKm
-          : isSuzlonOperationalCycle
-            ? ""
-            : selectedVehicle.closingKm) ??
-        "",
-    );
+    setOpenKm(periodOpening(selectedVehicle, billingPeriod));
 
     setRows(
       createRows(startDate, endDate).map((row) => ({
