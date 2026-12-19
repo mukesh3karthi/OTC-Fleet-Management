@@ -29,22 +29,17 @@ const login = async (req, res, next) => {
         .status(400)
         .json({ success: false, message: "Please enter password." });
 
-    const validUsername = process.env.ADMIN_USERNAME;
     const jwtSecret = process.env.JWT_SECRET;
 
-    if (!validUsername || !jwtSecret) {
-      console.error("Admin authentication environment variables are missing.");
-      return res
-        .status(503)
-        .json({
-          success: false,
-          message:
-            "Authentication service is not configured. Contact the administrator.",
-        });
+    let credential;
+    try {
+      credential = await readCredential(username, true);
+    } catch {
+      return serviceUnavailable(res);
     }
 
-    // Keep the existing employee sign-in path separate.
-    if (username !== validUsername) {
+    // Non-admin accounts keep the exact employee authentication path.
+    if (!credential) {
       const employeeAuth = require("./administration/employeeAuthController");
       return employeeAuth.security(req, res, () =>
         employeeAuth.login(req, res, (error) =>
@@ -53,29 +48,29 @@ const login = async (req, res, next) => {
       );
     }
 
+    if (!jwtSecret) return serviceUnavailable(res);
     res.set("Cache-Control", "no-store, private");
     const invalid = () => res.status(401).json({
       success: false, message: "Invalid username or password.",
     });
     if (typeof req.body?.password !== "string" || password.length > 1024)
       return invalid();
-    const clearAttempt = reserveAttempt(req, res, "login", validUsername);
+    const clearAttempt = reserveAttempt(req, res, "login", credential.username);
     if (!clearAttempt) return;
 
-    let credential;
     try {
-      credential = await readCredential(validUsername, true);
       if (!await matchesPassword(password, credential)) return invalid();
     } catch {
       return serviceUnavailable(res);
     }
 
+    const validUsername = credential.username;
     clearAttempt();
     const token = jwt.sign(
       {
         username: validUsername,
         role: "admin",
-        ...(credential ? { adminCredentialVersion: credential.version } : {}),
+        adminCredentialVersion: credential.version,
       },
       jwtSecret,
       { expiresIn: "1d" },

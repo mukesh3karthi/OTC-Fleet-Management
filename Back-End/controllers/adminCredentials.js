@@ -36,64 +36,98 @@ function key(username) {
   return "main-admin:" + username;
 }
 
+function validUsername(username) {
+  return typeof username === "string" &&
+    /^[A-Za-z][A-Za-z0-9._-]{2,39}$/.test(username) &&
+    !/^(OTL-RSV|OTC-RS)/i.test(username);
+}
+
 async function readCredential(username, includeHash = false) {
+  if (!validUsername(username)) return null;
   const record = await collection().findOne(
     { _id: key(username) },
-    { projection: { version: 1, passwordChangedAt: 1, ...(includeHash ? { passwordHash: 1 } : {}) } },
+    { projection: {
+      username: 1, role: 1, accountStatus: 1, version: 1, passwordChangedAt: 1,
+      ...(includeHash ? { passwordHash: 1 } : {}),
+    } },
   );
-  if (record && (!versionPattern.test(record.version || "") ||
-    (includeHash && !hashPattern.test(record.passwordHash || ""))))
-    throw new Error("Invalid administrator credential record.");
+  if (!record) return null;
+  if (
+    record.username !== username || record.role !== "admin" ||
+    !["Active", "Disabled"].includes(record.accountStatus) ||
+    !versionPattern.test(record.version || "") ||
+    (includeHash && !hashPattern.test(record.passwordHash || ""))
+  ) throw new Error("Administrator credential is not provisioned or invalid.");
   return record;
 }
 
 function credentialMatchesSession(payload, record) {
-  // Preserve already-issued admin tokens only until the first in-app password change.
-  return record
-    ? payload.adminCredentialVersion === record.version
-    : payload.adminCredentialVersion === undefined;
+  return Boolean(record && record.accountStatus === "Active" &&
+    payload.role === "admin" && payload.username === record.username &&
+    payload.adminCredentialVersion === record.version);
 }
 
 async function matchesPassword(password, record) {
-  if (record) {
-    const parts = hashPattern.exec(record.passwordHash);
-    if (!parts) throw new Error("Invalid administrator password hash.");
-    const derived = await scrypt(password, parts[1], 64, hashOptions);
-    return crypto.timingSafeEqual(derived, Buffer.from(parts[2], "hex"));
-  }
-  // The existing backend environment password is used ONLY before migration.
-  const initialPassword = process.env.ADMIN_PASSWORD;
-  if (!initialPassword) throw new Error("Initial administrator password is not configured.");
-  const digest = (value) => crypto.createHash("sha256").update(value).digest();
-  return crypto.timingSafeEqual(digest(password), digest(initialPassword));
+  if (!record || record.accountStatus !== "Active") return false;
+  const parts = hashPattern.exec(record.passwordHash);
+  if (!parts) throw new Error("Invalid administrator password hash.");
+  const derived = await scrypt(password, parts[1], 64, hashOptions);
+  return crypto.timingSafeEqual(derived, Buffer.from(parts[2], "hex"));
 }
 
-async function replacePassword(username, previous, newPassword) {
+async function passwordFields(newPassword) {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = await scrypt(newPassword, salt, 64, hashOptions);
-  const fields = {
+  return {
     passwordHash: "scrypt$32768$8$3$" + salt + "$" + derived.toString("hex"),
     version: crypto.randomBytes(16).toString("hex"),
     passwordChangedAt: new Date(),
   };
+}
+
+async function replacePassword(username, previous, newPassword) {
+  // Update the existing account atomically. Never create an account from an HTTP request.
+  if (!previous) return false;
+  const result = await collection().updateOne(
+    { _id: key(username), username, role: "admin", accountStatus: "Active", version: previous.version },
+    { $set: await passwordFields(newPassword) },
+    { writeConcern: { w: "majority" } },
+  );
+  return result.modifiedCount === 1;
+}
+
+// Offline provisioning only: call from the setup script, never an API route.
+async function provisionAdmin(username, password) {
+  if (!validUsername(username)) throw new Error("Use a valid non-employee administrator username.");
+  if (typeof password !== "string" || password.length < 12 || password.length > 128 || !password.trim())
+    throw new Error("Use a password of 12–128 characters.");
   const store = collection();
-  if (previous) {
-    // Compare-and-swap guards against concurrent changes.
+  const existing = await store.findOne({ _id: key(username) });
+  if (existing?.username || existing?.role || existing?.accountStatus)
+    throw new Error("Administrator account already provisioned. Use My Profile to change its password.");
+  // Preserve the existing key from the prior Admin Profile release; no collection is deleted.
+  const fields = {
+    username,
+    role: "admin",
+    accountStatus: "Active",
+    ...await passwordFields(password),
+  };
+  if (existing) {
+    if (!versionPattern.test(existing.version || "") || !hashPattern.test(existing.passwordHash || ""))
+      throw new Error("Existing legacy administrator record is invalid. Stop and review it.");
     const result = await store.updateOne(
-      { _id: key(username), version: previous.version },
+      { _id: key(username), version: existing.version, username: { $exists: false },
+        role: { $exists: false }, accountStatus: { $exists: false } },
       { $set: fields },
       { writeConcern: { w: "majority" } },
     );
-    return result.modifiedCount === 1;
+    if (result.modifiedCount !== 1) throw new Error("Administrator record changed. Retry after reviewing it.");
+  } else {
+    // The unique _id index prevents duplicate provisioning for the same username.
+    await store.insertOne({ _id: key(username), ...fields, createdAt: new Date() },
+      { writeConcern: { w: "majority" } });
   }
-  try {
-    // MongoDB's built-in unique _id index protects the initial migration.
-    await store.insertOne({ _id: key(username), ...fields }, { writeConcern: { w: "majority" } });
-    return true;
-  } catch (error) {
-    if (error.code === 11000) return false;
-    throw error;
-  }
+  return { username, role: "admin", accountStatus: "Active" };
 }
 
 // Applies only to administrator password operations; other login flows are unchanged.
@@ -119,13 +153,13 @@ function reserveAttempt(req, res, operation, username) {
 
 function adminPayload(req, allowLegacyRole = false) {
   const token = /^Bearer\s+(\S+)$/i.exec(req.get("authorization") || "")?.[1];
-  if (!token || !process.env.JWT_SECRET || !process.env.ADMIN_USERNAME) return null;
+  if (!token || !process.env.JWT_SECRET) return null;
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
     if (
       !payload || typeof payload !== "object" ||
       !Number.isFinite(payload.exp) ||
-      payload.username !== process.env.ADMIN_USERNAME ||
+      !validUsername(payload.username) ||
       (payload.role !== "admin" && !(allowLegacyRole && !payload.role)) ||
       payload.aud || payload.iss
     ) return null;
@@ -144,6 +178,8 @@ async function guardChangedAdminSessions(req, res, next) {
   if (!payload) return next();
   try {
     const record = await readCredential(payload.username);
+    // Preserve unrelated legacy module tokens without a role; known old admin tokens are revoked.
+    if (!payload.role && !record) return next();
     if (!credentialMatchesSession(payload, record)) return expired(res);
     return next();
   } catch {
@@ -202,6 +238,6 @@ async function changeAdminPassword(req, res) {
 }
 
 module.exports = {
-  readCredential, matchesPassword, reserveAttempt, serviceUnavailable,
+  readCredential, matchesPassword, credentialMatchesSession, reserveAttempt, serviceUnavailable, provisionAdmin,
   guardChangedAdminSessions, getAdminProfile, changeAdminPassword,
 };

@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const employeeAuth = require("../controllers/administration/employeeAuthController");
+const { readCredential, credentialMatchesSession } = require("../controllers/adminCredentials");
 
 const employeeCookie =
   process.env.NODE_ENV === "production"
@@ -324,14 +325,12 @@ module.exports = async function tripAccess(req, res, next) {
     // 2. ADMINISTRATOR ACCESS
     // =====================================================
 
-    const configuredAdmin = process.env.ADMIN_USERNAME;
-
+    // Main admin identity and credential version come from the database.
     const isAdmin =
-      Boolean(configuredAdmin) &&
-      payload.username === configuredAdmin &&
-      (payload.role === "admin" || !payload.role) &&
+      payload.role === "admin" &&
       !payload.aud &&
-      !payload.iss;
+      !payload.iss &&
+      credentialMatchesSession(payload, await readCredential(payload.username));
 
     if (isAdmin) {
       req.user = {
