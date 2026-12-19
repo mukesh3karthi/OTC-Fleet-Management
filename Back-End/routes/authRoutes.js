@@ -1,7 +1,7 @@
 "use strict";
 
 const express = require("express");
-const { login, loginTracking, verifyAdminSession, getAdministrationAccess } = require("../controllers/authController");
+const { login, verifyAdminSession, getAdministrationAccess } = require("../controllers/authController");
 const { getAdminProfile, changeAdminPassword } = require("../controllers/adminCredentials");
 const tripAccess = require("../middleware/tripAccess");
 const employeeAuth = require("../controllers/administration/employeeAuthController");
@@ -23,7 +23,7 @@ router.use("/employee/access-management", require("./administration/employeeAdmi
 router.use("/employee/human-resources", require("./administration/employeeHumanResourcesRoutes"));
 router.use("/employee/key-account", require("./administration/employeeKeyAccountRoutes"));
 router.use("/employee", employeeAuth.error);
-router.post("/tracking/login", loginTracking);
+
 router.get("/verify", verifyAdminSession);
 router.get("/administration-access", tripAccess, getAdministrationAccess);
 

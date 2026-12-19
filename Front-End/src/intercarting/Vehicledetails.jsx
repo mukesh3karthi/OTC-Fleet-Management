@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import axios from "axios";
 
@@ -26,22 +26,9 @@ import Addvehicles from "./Addvehicles";
 
 import "./vehicledetails.css";
 import { EmployeeAccessContext, canEmployeeAction } from "../administration/administrationAccess";
-import { allowedIssueTypes, loadIssueReports, filterIssueRows, issueReportHeaders as headers, issueReportValues as values, issueReportCsv } from "./issueReport";
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000"
-).replace(/\/+$/, "");
-
-const API_URL = `${API_BASE_URL}/api/intercarting`;
-
-const API_OPTIONS = {
-  timeout: 60000,
-  withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-    "X-Employee-Module": "intercarting.vehicleDetails",
-  },
-};
+import InOutReport from "./InOutReport";
+import MaintenanceAbsentReport from "./MaintenanceAbsentReport";
+import { API_URL, API_OPTIONS, getVehicleStatus } from "./intercartingVehicleShared";
 
 const RECORDS_PER_PAGE = 20;
 
@@ -81,39 +68,6 @@ const getVehicleId = (vehicle) => {
   const numericId = Number(rawId);
 
   return Number.isInteger(numericId) && numericId > 0 ? numericId : null;
-};
-
-const getVehicleStatus = (vehicle) => {
-  const storedStatus = String(vehicle?.status || "")
-    .trim()
-    .toLowerCase();
-
-  if (
-    storedStatus === "maintenance" ||
-    storedStatus === "under maintenance" ||
-    storedStatus === "undermaintenance"
-  ) {
-    return "Maintenance";
-  }
-  if (
-    ["under induction", "underinduction", "induction"].includes(storedStatus)
-  ) {
-    return "Under Induction";
-  }
-  if (
-    storedStatus === "inactive" ||
-    storedStatus === "released" ||
-    storedStatus === "off duty" ||
-    storedStatus === "off-duty"
-  ) {
-    return "Released";
-  }
-
-  if (storedStatus === "active") {
-    return "Active";
-  }
-
-  return vehicle?.activeStatus === false ? "Released" : "Active";
 };
 
 const VehicleModal = ({ children, onClose, disabled }) => {
@@ -527,59 +481,6 @@ const Vehicletable = ({
   );
 };
 
-const localDateKey = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-};
-
-export const VehicleDailyReport = ({ onBack }) => {
-  const employee = useContext(EmployeeAccessContext);
-  const viewTypes = allowedIssueTypes(employee).map(item => item.type);
-  const canExport = allowedIssueTypes(employee, "export").length > 0;
-  const requestId = useRef(0);
-  const [rows, setRows] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [type, setType] = useState("");
-  const [status, setStatus] = useState("");
-  const [site, setSite] = useState("");
-  const [query, setQuery] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const refresh = async () => {
-    const currentRequest = ++requestId.current;
-    setBusy(true); setError(""); setRows([]);
-    try {
-      const issues = await loadIssueReports(employee, item => axios.get(`${API_URL}/issues?report=${item.report}`, {
-        ...API_OPTIONS,
-        headers: {
-          ...API_OPTIONS.headers,
-          "X-Employee-Module": item.module,
-        },
-      }));
-      if (currentRequest === requestId.current) setRows(issues);
-    }
-    catch (e) { if (currentRequest === requestId.current) setError(e.response?.data?.message || "Unable to load report."); }
-    finally { if (currentRequest === requestId.current) setBusy(false); }
-  };
-  useEffect(() => { refresh(); return () => { requestId.current++; }; }, [employee]);
-  const visibleRows = rows.filter(row => viewTypes.includes(row.type));
-  const filtered = filterIssueRows(visibleRows, { type, status, site, from, to, query });
-  const download = () => {
-    if (!canExport) return;
-    const blob = new Blob([issueReportCsv(filtered, employee)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "Intercarting-Issue-Report.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-  return <main className="vehicle-page inout-page vehicle-daily-report issue-register">
-    <div className="vehicle-breadcrumb">Fleet Management / Intercarting / Maintenance &amp; Absent Reports</div>
-    <header className="vehicle-header inout-page-header"><div className="vehicle-title-section"><button className="vehicle-back-button" onClick={onBack}><ArrowLeft size={20} /></button><div><h1>Maintenance &amp; Absent Report</h1><p className="vehicle-header-subtitle">Intercarting vehicle issue register</p></div></div><div className="vehicle-header-actions"><button className="inout-refresh-btn" onClick={refresh} disabled={busy}>Refresh</button>{canExport && <button className="register-btn" onClick={download}>Download CSV</button>}</div></header>
-    <div className="issue-filters"><label>From<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label><label>To<input type="date" value={to} onChange={e => setTo(e.target.value)} /></label><label>Site<select value={site} onChange={e => setSite(e.target.value)}><option value="">All sites</option>{[...new Set(visibleRows.map(r => r.site).filter(Boolean))].sort().map(s => <option key={s}>{s}</option>)}</select></label><label>Issue<select value={type} onChange={e => setType(e.target.value)}><option value="">All types</option>{viewTypes.map(issueType => <option key={issueType}>{issueType}</option>)}</select></label><label>Status<select value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option>Open</option><option>Closed</option></select></label><label>Search<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Vehicle, transporter, remarks" /></label></div>
-    {error && <div className="vehicle-page-error">{error}</div>}
-    <div className="issue-sheet"><table><thead><tr><th colSpan={10} className="issue-sheet-title">Intercarting Vehicle Breakdown &amp; Absent Reports</th></tr><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{busy ? <tr><td colSpan={10}>Loading...</td></tr> : !filtered.length ? <tr><td colSpan={10}>No records found</td></tr> : filtered.map((r, i) => <tr key={`${r.vehicleId}-${r.key}`}>{values(r, i).map((v, k) => <td key={k} className={k === 7 ? (r.status === "Closed" ? "issue-closed" : "issue-open") : ""}>{v ?? "-"}</td>)}</tr>)}</tbody></table></div><div className="issue-footer">Showing {filtered.length} of {visibleRows.length} records</div>
-
-  </main>;
-};
-
 const Vehicledetails = () => {
   const employee = useContext(EmployeeAccessContext);
   const canAddVehicle =
@@ -599,10 +500,6 @@ const Vehicledetails = () => {
     canEmployeeAction(employee, "intercarting.absentReports", "view");
   const canViewInOutReports = !employee || canEmployeeAction(employee, "intercarting.inOutReports", "view");
   const canViewMaintenanceReports = !employee || canEmployeeAction(employee, "intercarting.maintenanceReports", "view");
-  const canExportIssueReports =
-    !employee ||
-    canEmployeeAction(employee, "intercarting.maintenanceReports", "export") ||
-    canEmployeeAction(employee, "intercarting.absentReports", "export");
   const navigate = useNavigate();
 
   const [vehicles, setVehicles] = useState([]);
@@ -627,11 +524,9 @@ const Vehicledetails = () => {
         (mode === "inout" && !canViewDailyLogs))
     )
       return;
-    setInOutSearch("");
     setShowInOutPage(mode === "inout");
     setReportMode(mode === "inout" ? "" : mode);
   };
-  const [inOutSearch, setInOutSearch] = useState("");
 
   const [loading, setLoading] = useState(false);
 
@@ -953,53 +848,6 @@ const Vehicledetails = () => {
     year: "numeric",
   });
 
-  const formatInOutDate = (value) => {
-    if (!value) return "-";
-    const normalized = String(value).slice(0, 10);
-    const parsed = new Date(`${normalized}T00:00:00`);
-    if (Number.isNaN(parsed.getTime())) return String(value);
-    return parsed.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  };
-
-  // Include every inventory record here, including released vehicles.
-  // The existing vehicleOutDate / releasedAt fields supply the release date.
-  const inOutSiteGroups = useMemo(() => {
-    const query = inOutSearch.trim().toLowerCase();
-    const matchingVehicles = vehicles.filter((vehicle) => {
-      const values = [
-        vehicle.siteName,
-        vehicle.vehicleNumber,
-        vehicle.transportProvider,
-        vehicle.vendorName,
-        vehicle.vehicleType,
-        vehicle.vehicleInDate,
-        vehicle.vehicleOutDate,
-        vehicle.releasedAt,
-      ];
-      return (
-        !query ||
-        values.some((value) =>
-          String(value ?? "").toLowerCase().includes(query),
-        )
-      );
-    });
-
-    const grouped = new Map();
-    matchingVehicles.forEach((vehicle) => {
-      const site = String(vehicle.siteName || "Unassigned Site").trim();
-      if (!grouped.has(site)) grouped.set(site, []);
-      grouped.get(site).push(vehicle);
-    });
-
-    return Array.from(grouped.entries()).sort(([a], [b]) =>
-      a.localeCompare(b),
-    );
-  }, [vehicles, inOutSearch]);
-
   useEffect(() => {
     setCurrentPage(1);
   }, [search, status]);
@@ -1062,145 +910,20 @@ const Vehicledetails = () => {
   );
 
   if (reportMode) {
-    return <VehicleDailyReport key={reportMode} onBack={() => setReportMode("")} />;
+    return <MaintenanceAbsentReport key={reportMode} onBack={() => setReportMode("")} />;
   }
   if (showInOutPage) {
     return (
-      <main className="vehicle-page inout-page">
-        <div className="vehicle-breadcrumb">
-          Fleet Management <span>/</span> Intercarting <span>/</span> In &amp; Out
-        </div>
-
-        <header className="vehicle-header inout-page-header">
-          <div className="vehicle-title-section">
-            <button
-              type="button"
-              className="vehicle-back-button"
-              onClick={() => setShowInOutPage(false)}
-              aria-label="Back to inventory"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <div>
-              <h1>Vehicle In &amp; Out Register</h1>
-              <p className="vehicle-header-subtitle">
-                Site-wise vehicle arrival and release details.
-              </p>
-            </div>
-          </div>
-
-          <div className="vehicle-header-actions">
-            <select className="daily-report-select" aria-label="Report type" value="inout" onChange={e => openReport(e.target.value)}>{canViewInOutReports && <option value="inout">In &amp; Out</option>}{canViewIssueReports && <option value={canViewMaintenanceReports ? "issues" : "absent"}>Maintenance &amp; Absent</option>}</select>
-            <label className="vehicle-search-box">
-              <Search size={18} />
-              <input
-                type="search"
-                placeholder="Search site, vehicle or provider..."
-                value={inOutSearch}
-                onChange={(event) => setInOutSearch(event.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              className="inout-refresh-btn"
-              onClick={fetchVehicles}
-              disabled={loading}
-            >
-              <span>{loading ? "Refreshing..." : "Refresh"}</span>
-            </button>
-          </div>
-        </header>
-
-        {pageError && (
-          <div className="vehicle-page-error" role="alert">
-            <span>{pageError}</span>
-            <button type="button" onClick={() => setPageError("")}>×</button>
-          </div>
-        )}
-
-        <section className="inout-summary-row">
-          <div className="inout-summary-card">
-            <span>Total Vehicles</span>
-            <strong>{vehicles.length}</strong>
-          </div>
-          <div className="inout-summary-card">
-            <span>Released Vehicles</span>
-            <strong>
-              {vehicles.filter((vehicle) => getVehicleStatus(vehicle) === "Released").length}
-            </strong>
-          </div>
-          <div className="inout-summary-card">
-            <span>Currently On Site</span>
-            <strong>
-              {vehicles.filter((vehicle) => getVehicleStatus(vehicle) !== "Released").length}
-            </strong>
-          </div>
-        </section>
-
-        {loading ? (
-          <div className="inout-empty-state">Loading vehicle records...</div>
-        ) : inOutSiteGroups.length > 0 ? (
-          <div className="inout-site-list">
-            {inOutSiteGroups.map(([siteName, siteVehicles]) => (
-              <section className="inout-site-card" key={siteName}>
-                <h2>{siteName}</h2>
-                <div className="table-wrapper inout-table-wrapper">
-                  <table className="inout-table">
-                    <thead>
-                      <tr>
-                        <th>S.NO</th>
-                        <th>Vehicle no</th>
-                        <th>Logistics Service provider</th>
-                        <th>Type of vehicle</th>
-                        <th>Veh reached Date</th>
-                        <th>Release Date</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {siteVehicles.map((vehicle, index) => {
-                        const releaseDate =
-                          vehicle.vehicleOutDate || vehicle.releasedAt || "";
-                        const released = getVehicleStatus(vehicle) === "Released";
-                        return (
-                          <tr
-                            key={
-                              vehicle._id ??
-                              vehicle.id ??
-                              vehicle.vehicleId ??
-                              `${siteName}-${vehicle.vehicleNumber}-${index}`
-                            }
-                          >
-                            <td>{index + 1}</td>
-                            <td className="inout-vehicle-number">
-                              {vehicle.vehicleNumber || "-"}
-                            </td>
-                            <td>
-                              {vehicle.transportProvider || vehicle.vendorName || "-"}
-                            </td>
-                            <td>{vehicle.vehicleType || "-"}</td>
-                            <td>{formatInOutDate(vehicle.vehicleInDate)}</td>
-                            <td>
-                              {released || releaseDate
-                                ? formatInOutDate(releaseDate)
-                                : "-"}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            ))}
-          </div>
-        ) : (
-          <div className="inout-empty-state">
-            {inOutSearch
-              ? "No vehicle records match your search."
-              : "No vehicle records available."}
-          </div>
-        )}
-      </main>
+      <InOutReport
+        vehicles={vehicles}
+        loading={loading}
+        pageError={pageError}
+        onRefresh={fetchVehicles}
+        onDismissError={() => setPageError("")}
+        onBack={() => setShowInOutPage(false)}
+        backLabel="Back to inventory"
+        openReport={openReport}
+      />
     );
   }
 
@@ -1493,246 +1216,6 @@ const Vehicledetails = () => {
 
 export default Vehicledetails;
 
-export const IntercartingReports = () => {
-  const navigate = useNavigate();
-  const { reportType: mode } = useParams();
-  const employee = useContext(EmployeeAccessContext);
-  const [vehicles, setVehicles] = useState([]);
-  const [inOutSearch, setInOutSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState("");
-  const onBack = () => navigate("/intercartingdash");
-  const openReport = (nextMode) => {
-    if (["inout", "issues", "absent"].includes(nextMode)) {
-      setInOutSearch("");
-      navigate(`/intercartingdash/reports/${nextMode}`);
-    }
-  };
-  const fetchVehicles = async () => {
-    try {
-      setLoading(true);
-      setPageError("");
-
-      const response = await axios.get(API_URL, { ...API_OPTIONS, headers: { "X-Employee-Module": "intercarting.inOutReports" } });
-
-      const vehicleList = Array.isArray(response.data?.vehicles)
-        ? response.data.vehicles
-        : Array.isArray(response.data?.data)
-          ? response.data.data
-          : Array.isArray(response.data)
-            ? response.data
-            : [];
-
-      setVehicles(vehicleList);
-    } catch (error) {
-      console.error(
-        "Fetch vehicles error:",
-        error.response?.data || error.message,
-      );
-
-      setVehicles([]);
-
-      setPageError(
-        error.response?.data?.message ||
-        error.message ||
-        "Unable to load vehicles.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (mode === "inout") fetchVehicles();
-  }, [mode]);
-  const formatInOutDate = (value) => {
-    if (!value) return "-";
-    const normalized = String(value).slice(0, 10);
-    const parsed = new Date(`${normalized}T00:00:00`);
-    if (Number.isNaN(parsed.getTime())) return String(value);
-    return parsed.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  };
-
-  // Include every inventory record here, including released vehicles.
-  // The existing vehicleOutDate / releasedAt fields supply the release date.
-  const inOutSiteGroups = useMemo(() => {
-    const query = inOutSearch.trim().toLowerCase();
-    const matchingVehicles = vehicles.filter((vehicle) => {
-      const values = [
-        vehicle.siteName,
-        vehicle.vehicleNumber,
-        vehicle.transportProvider,
-        vehicle.vendorName,
-        vehicle.vehicleType,
-        vehicle.vehicleInDate,
-        vehicle.vehicleOutDate,
-        vehicle.releasedAt,
-      ];
-      return (
-        !query ||
-        values.some((value) =>
-          String(value ?? "").toLowerCase().includes(query),
-        )
-      );
-    });
-
-    const grouped = new Map();
-    matchingVehicles.forEach((vehicle) => {
-      const site = String(vehicle.siteName || "Unassigned Site").trim();
-      if (!grouped.has(site)) grouped.set(site, []);
-      grouped.get(site).push(vehicle);
-    });
-
-    return Array.from(grouped.entries()).sort(([a], [b]) =>
-      a.localeCompare(b),
-    );
-  }, [vehicles, inOutSearch]);
-
-  if (mode === "issues" || mode === "absent") {
-    return <VehicleDailyReport key={mode} onBack={onBack} />;
-  }
-  if (mode === "inout") {
-    return (
-      <main className="vehicle-page inout-page">
-        <div className="vehicle-breadcrumb">
-          Fleet Management <span>/</span> Intercarting <span>/</span> In &amp; Out
-        </div>
-
-        <header className="vehicle-header inout-page-header">
-          <div className="vehicle-title-section">
-            <button
-              type="button"
-              className="vehicle-back-button"
-              onClick={onBack}
-              aria-label="Back to dashboard"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <div>
-              <h1>Vehicle In &amp; Out Register</h1>
-              <p className="vehicle-header-subtitle">
-                Site-wise vehicle arrival and release details.
-              </p>
-            </div>
-          </div>
-
-          <div className="vehicle-header-actions">
-            <select className="daily-report-select" aria-label="Report type" value="inout" onChange={e => openReport(e.target.value)}>{!employee || canEmployeeAction(employee, "intercarting.inOutReports", "view") ? <option value="inout">In &amp; Out</option> : null}{(!employee || canEmployeeAction(employee, "intercarting.maintenanceReports", "view") || canEmployeeAction(employee, "intercarting.absentReports", "view")) && <option value={!employee || canEmployeeAction(employee, "intercarting.maintenanceReports", "view") ? "issues" : "absent"}>Maintenance &amp; Absent</option>}</select>
-            <label className="vehicle-search-box">
-              <Search size={18} />
-              <input
-                type="search"
-                placeholder="Search site, vehicle or provider..."
-                value={inOutSearch}
-                onChange={(event) => setInOutSearch(event.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              className="inout-refresh-btn"
-              onClick={fetchVehicles}
-              disabled={loading}
-            >
-              <span>{loading ? "Refreshing..." : "Refresh"}</span>
-            </button>
-          </div>
-        </header>
-
-        {pageError && (
-          <div className="vehicle-page-error" role="alert">
-            <span>{pageError}</span>
-            <button type="button" onClick={() => setPageError("")}>×</button>
-          </div>
-        )}
-
-        <section className="inout-summary-row">
-          <div className="inout-summary-card">
-            <span>Total Vehicles</span>
-            <strong>{vehicles.length}</strong>
-          </div>
-          <div className="inout-summary-card">
-            <span>Released Vehicles</span>
-            <strong>
-              {vehicles.filter((vehicle) => getVehicleStatus(vehicle) === "Released").length}
-            </strong>
-          </div>
-          <div className="inout-summary-card">
-            <span>Currently On Site</span>
-            <strong>
-              {vehicles.filter((vehicle) => getVehicleStatus(vehicle) !== "Released").length}
-            </strong>
-          </div>
-        </section>
-
-        {loading ? (
-          <div className="inout-empty-state">Loading vehicle records...</div>
-        ) : inOutSiteGroups.length > 0 ? (
-          <div className="inout-site-list">
-            {inOutSiteGroups.map(([siteName, siteVehicles]) => (
-              <section className="inout-site-card" key={siteName}>
-                <h2>{siteName}</h2>
-                <div className="table-wrapper inout-table-wrapper">
-                  <table className="inout-table">
-                    <thead>
-                      <tr>
-                        <th>S.NO</th>
-                        <th>Vehicle no</th>
-                        <th>Logistics Service provider</th>
-                        <th>Type of vehicle</th>
-                        <th>Veh reached Date</th>
-                        <th>Release Date</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {siteVehicles.map((vehicle, index) => {
-                        const releaseDate =
-                          vehicle.vehicleOutDate || vehicle.releasedAt || "";
-                        const released = getVehicleStatus(vehicle) === "Released";
-                        return (
-                          <tr
-                            key={
-                              vehicle._id ??
-                              vehicle.id ??
-                              vehicle.vehicleId ??
-                              `${siteName}-${vehicle.vehicleNumber}-${index}`
-                            }
-                          >
-                            <td>{index + 1}</td>
-                            <td className="inout-vehicle-number">
-                              {vehicle.vehicleNumber || "-"}
-                            </td>
-                            <td>
-                              {vehicle.transportProvider || vehicle.vendorName || "-"}
-                            </td>
-                            <td>{vehicle.vehicleType || "-"}</td>
-                            <td>{formatInOutDate(vehicle.vehicleInDate)}</td>
-                            <td>
-                              {released || releaseDate
-                                ? formatInOutDate(releaseDate)
-                                : "-"}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            ))}
-          </div>
-        ) : (
-          <div className="inout-empty-state">
-            {inOutSearch
-              ? "No vehicle records match your search."
-              : "No vehicle records available."}
-          </div>
-        )}
-      </main>
-    );
-  }
-  return <Navigate to="/intercartingdash" replace />;
-};
+// Backward-compatible exports for existing routes/imports.
+export { default as VehicleDailyReport } from "./MaintenanceAbsentReport";
+export { default as IntercartingReports } from "./IntercartingReports";

@@ -5,10 +5,10 @@ import { LockKeyhole } from "lucide-react";
 import Navbar from "../component/Navbar";
 import ICAccountsSidebar from "./ICAccountsSidebar";
 import { EmployeeAccessContext, EmployeeSessionContext, canEmployee, canEmployeeAction } from "../administration/administrationAccess";
-import { getAccountsData, peekAccountsData, isAccountsRequestCanceled, isICAccountsSessionExpired, useAccountsResource } from "./icAccountsApi";
+import { icAccountsApi, clearAccountsRequests, getAccountsData, peekAccountsData, isAccountsRequestCanceled, isICAccountsSessionExpired, useAccountsResource } from "./icAccountsApi";
 import { vendorTotals } from "./icAccountsData";
 import "./icaccounts.css";
-import ICAccountsSkeleton, { ICButtonBusy, ICState } from "./ICAccountsSkeleton";
+import ICAccountsSkeleton, { ICButtonBusy, ICState, WorkspaceLoader } from "./ICAccountsSkeleton";
 const ICDashboard = lazy(() => import("./ICDashboard"));
 const MonthlyEntry = lazy(() => import("./MonthlyEntry"));
 const Payments = lazy(() => import("./Payments"));
@@ -19,7 +19,33 @@ const MonthWiseHistory = lazy(() => import("./MonthWiseHistory"));
 const BackupNotes = lazy(() => import("./BackupNotes"));
 export default function ICAccounts() {
  const employee = useContext(EmployeeAccessContext);
- return <ICAccountsContent key={employee ? JSON.stringify([employee.id, employee.effectivePermissions]) : "module-session"} />;
+ return employee
+  ? <ICAccountsContent key={JSON.stringify([employee.id, employee.effectivePermissions])} />
+  : <AdminAccountsEntry />;
+}
+// Verify the central admin session before mounting financial data screens.
+// This is not an additional login; the existing Main Login JWT is reused.
+function AdminAccountsEntry() {
+ const [ready, setReady] = useState(false);
+ const [error, setError] = useState("");
+ const [attempt, setAttempt] = useState(0);
+ useEffect(() => {
+  let active = true;
+  setReady(false);
+  setError("");
+  clearAccountsRequests();
+  const controller = new AbortController();
+  icAccountsApi.get("/auth/session", { signal: controller.signal }).then(({data}) => {
+   if (!data.success || data.user?.role !== "admin") throw new Error("Unable to verify administrator access.");
+   if (active) setReady(true);
+  }).catch(e => {
+   if (active && !isAccountsRequestCanceled(e) && e.response?.status !== 401)
+    setError(e.response?.data?.message || "Unable to verify your session. Please retry.");
+  });
+  return () => { active = false; controller.abort(); clearAccountsRequests(); };
+ }, [attempt]);
+ if (!ready) return <WorkspaceLoader fullPage message="Verifying your session..." error={error} retry={() => setAttempt(n => n + 1)} />;
+ return <ICAccountsContent />;
 }
 function ICAccountsContent() {
  const employee = useContext(EmployeeAccessContext);

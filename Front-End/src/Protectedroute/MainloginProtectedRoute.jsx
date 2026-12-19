@@ -3,7 +3,21 @@ import { Navigate, useLocation } from "react-router-dom";
 const IDLE_TIMEOUT = 10 * 60 * 10000;
 const SESSION_TOKEN_KEY = "mainSessionToken";
 const LAST_ACTIVITY_KEY = "mainLastActivity";
+// Remove only retired module flags and tokens. Never erase employee permissions or user data.
+export function clearLegacyModuleSessions() {
+  [
+    "intercartingLoggedIn", "intercartingUsername",
+    "ownVehicleLoggedIn", "ownVehicleUsername",
+    "assetsLoggedIn", "assetsUsername",
+    "trafficLoggedIn", "trafficUsername", "trafficToken",
+    "approvalLoggedIn", "approvalUser", "approvalUsername", "approvalToken",
+    "trackingLoggedIn", "trackingUsername", "trackingAuthToken", "trackingMainToken",
+    "icAccountsSessionVerified",
+  ].forEach(key => sessionStorage.removeItem(key));
+}
+
 export const markMainLoginSuccessful = (token) => {
+  clearLegacyModuleSessions();
   sessionStorage.setItem(SESSION_TOKEN_KEY, token);
   sessionStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
 };
@@ -26,6 +40,8 @@ const Mainloginprotected = ({ children }) => {
   useEffect(() => {
     let timer;
     let expired = false;
+    clearLegacyModuleSessions();
+    const mountedToken = localStorage.getItem("token");
     let lastRecorded = Number(sessionStorage.getItem(LAST_ACTIVITY_KEY));
     const expireSession = () => {
       if (expired) return;
@@ -33,6 +49,11 @@ const Mainloginprotected = ({ children }) => {
       window.clearTimeout(timer);
       sessionStorage.removeItem(SESSION_TOKEN_KEY);
       sessionStorage.removeItem(LAST_ACTIVITY_KEY);
+      if (localStorage.getItem("token") === mountedToken) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("username");
+      }
+      clearLegacyModuleSessions();
       setIsAuthenticated(false);
     };
     const checkSession = () => {
@@ -75,6 +96,7 @@ const Mainloginprotected = ({ children }) => {
       });
     });
     document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("main-session-expired", expireSession);
     window.addEventListener("focus", checkSession);
     window.addEventListener("pageshow", checkSession);
     checkSession();
@@ -84,6 +106,7 @@ const Mainloginprotected = ({ children }) => {
         window.removeEventListener(event, recordActivity, true);
       });
       document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("main-session-expired", expireSession);
       window.removeEventListener("focus", checkSession);
       window.removeEventListener("pageshow", checkSession);
     };

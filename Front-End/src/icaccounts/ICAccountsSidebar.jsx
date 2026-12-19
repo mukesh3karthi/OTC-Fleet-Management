@@ -14,5 +14,5 @@ export default function ICAccountsSidebar({ setCollapsed }) {
  const navigate = useNavigate();
  return <aside className="ica-sidebar"><nav aria-label="IC Accounts"><p>ACCOUNTS</p>
  {menu.filter(([,path]) => !employee || canEmployeeAccessPath(employee, `/intercartingdash/ic-accounts${path ? `/${path}` : ""}`)).map(([label,path,Icon]) => <NavLink key={label} title={label} aria-label={label} onClick={() => { if(window.innerWidth <= 560) setCollapsed(true); }} to={`/intercartingdash/ic-accounts${path ? `/${path}` : ""}`} end className={({isActive}) => isActive ? "ica-link selected" : "ica-link"}><Icon size={18}/><span>{label}</span></NavLink>)}
- </nav><button type="button" className="ica-link ica-logout" onClick={() => employee ? navigate(canEmployeeAccessPath(employee, "/intercartingdash") ? "/intercartingdash" : "/employee/welcome") : window.dispatchEvent(new Event("ica-request-logout"))}><LogOut size={18}/><span>{employee ? "Back to employee portal" : "IC Accounts logout"}</span></button></aside>;
+ </nav><button type="button" className="ica-link ica-logout" onClick={() => employee ? navigate(canEmployeeAccessPath(employee, "/intercartingdash") ? "/intercartingdash" : "/employee/welcome") : navigate("/intercartingdash")}><LogOut size={18}/><span>{employee ? "Back to employee portal" : "Exit IC Accounts"}</span></button></aside>;
 }

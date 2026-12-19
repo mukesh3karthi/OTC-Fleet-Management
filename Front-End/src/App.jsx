@@ -16,14 +16,6 @@ import {
 
 import ProtectedRoute from "./Protectedroute/MainloginProtectedRoute";
 import { hasActiveMainSession } from "./Protectedroute/MainloginProtectedRoute";
-import Intercartingprotected from "./Protectedroute/IntercartingProtectedRoute";
-import Ownvehicleprotected from "./Protectedroute/OwnvehicleProtectedRoute";
-import Trackingprotected from "./Protectedroute/TrackingProtectedRoute";
-import AssetsProtectedRoute from "./Protectedroute/AssetsProtectedRoute";
-import IcAccountProtectedRoute from "./Protectedroute/IcAccountProtectedRoute";
-import KeyaccountProtectedRoute from "./Protectedroute/KeyaccountProtectedRoute";
-import TrafficProtectedRoute from "./Protectedroute/TrafficProtectedRoute";
-import ApprovalProtectedRoute from "./Protectedroute/ApprovalProtectedRoute";
 
 const AdminProfile = lazy(() => import("./administration/AdminProfile"));
 const EmployeeLogin = lazy(() => import("./administration/EmployeeLogin"));
@@ -98,7 +90,7 @@ function HumanResourcesIndex() {
 
 function AccountsEntry() {
   return hasActiveMainSession()
-    ? <ProtectedRoute><IcAccountProtectedRoute><ICAccounts /></IcAccountProtectedRoute></ProtectedRoute>
+    ? <ProtectedRoute><ICAccounts /></ProtectedRoute>
     : <EmployeeSession standalone><ICAccounts /></EmployeeSession>;
 }
 
@@ -135,7 +127,7 @@ function App() {
             <Route path="/employee/profile" element={<EmployeeSession />} />
             <Route
               path="/employee/welcome"
-              element={<Navigate to="/employee/profile" replace />}
+              element={<EmployeeSession />}
             />
             <Route
               path="/employee/change-password"
@@ -165,9 +157,7 @@ function App() {
               <Route
                 index
                 element={
-                  <AssetsProtectedRoute>
-                    <Assets />
-                  </AssetsProtectedRoute>
+                  <Assets />
                 }
               />
             </Route>
@@ -189,9 +179,7 @@ function App() {
               <Route
                 index
                 element={
-                  <Trackingprotected>
-                    <Tripdetails />
-                  </Trackingprotected>
+                  <Tripdetails />
                 }
               />
             </Route>
@@ -254,9 +242,7 @@ function App() {
               <Route
                 index
                 element={
-                  <Trackingprotected>
-                    <Tripdetails />
-                  </Trackingprotected>
+                  <Tripdetails />
                 }
               />
             </Route>
@@ -271,9 +257,7 @@ function App() {
               <Route
                 index
                 element={
-                  <Trackingprotected>
-                    <CraneVehicles />
-                  </Trackingprotected>
+                  <CraneVehicles />
                 }
               />
             </Route>
@@ -288,9 +272,7 @@ function App() {
               <Route
                 index
                 element={
-                  <Trackingprotected>
-                    <Tripdetails movementOnly />
-                  </Trackingprotected>
+                  <Tripdetails movementOnly />
                 }
               />
             </Route>
@@ -305,9 +287,7 @@ function App() {
               <Route
                 index
                 element={
-                  <Trackingprotected>
-                    <Trackinginput />
-                  </Trackingprotected>
+                  <Trackinginput />
                 }
               />
             </Route>
@@ -370,9 +350,7 @@ function App() {
               <Route
                 path="ownvehicledetails"
                 element={
-                  <Ownvehicleprotected>
-                    <Ownvehicledetails />
-                  </Ownvehicleprotected>
+                  <Ownvehicledetails />
                 }
               />
             </Route>
@@ -398,45 +376,35 @@ function App() {
               <Route
                 path="intercarting"
                 element={
-                  <Intercartingprotected>
-                    <Intercarting />
-                  </Intercartingprotected>
+                  <Intercarting />
                 }
               />
 
               <Route
                 path="intercarting/vehicle-details"
                 element={
-                  <Intercartingprotected>
-                    <Vehicledetails />
-                  </Intercartingprotected>
+                  <Vehicledetails />
                 }
               />
 
               <Route
                 path="intercarting/daily-logs"
                 element={
-                  <Intercartingprotected>
-                    <Dailylog />
-                  </Intercartingprotected>
+                  <Dailylog />
                 }
               />
 
               <Route
                 path="intercarting/monthly-logs"
                 element={
-                  <Intercartingprotected>
-                    <Monthlylog />
-                  </Intercartingprotected>
+                  <Monthlylog />
                 }
               />
 
               <Route
                 path="intercarting/intercarting-orders"
                 element={
-                  <Intercartingprotected>
-                    <Intercartingorder />
-                  </Intercartingprotected>
+                  <Intercartingorder />
                 }
               />
             </Route>
@@ -452,9 +420,7 @@ function App() {
               <Route
                 path="key-account"
                 element={
-                  <KeyaccountProtectedRoute>
-                    <Outlet />
-                  </KeyaccountProtectedRoute>
+                  <Outlet />
                 }
               >
                 {/* KEY ACCOUNT DASHBOARD */}
@@ -467,7 +433,7 @@ function App() {
               {/* TRAFFIC MANAGEMENT - SHARED PROTECTED ROUTE */}
               <Route
                 path="traffic-management"
-                element={<TrafficProtectedRoute />}
+                element={<Outlet />}
               >
                 <Route index element={<TrafficManagement />} />
                 <Route
@@ -480,9 +446,7 @@ function App() {
               <Route
                 path="approval-management"
                 element={
-                  <ApprovalProtectedRoute>
-                    <Approvalmanagement />
-                  </ApprovalProtectedRoute>
+                  <Approvalmanagement />
                 }
               />
             </Route>

@@ -21,12 +21,9 @@ import {
   FaChevronDown,
 } from "react-icons/fa";
 
-import Intercarttinglogin from "../Loginpage/Intercartinglogin";
-import Ownvehiclelogin from "../Loginpage/Ownvehiclelogin";
-import Trackinglogin from "../Loginpage/Trackinglogin";
-import AssetsLogin from "../Loginpage/Assetslogin";
 
 import "../css/sidebar.css";
+import { clearLegacyModuleSessions } from "../Protectedroute/MainloginProtectedRoute";
 import { AdministrationNavigation } from "../administration/Administration";
 import {
   canEmployeeAccessPath,
@@ -170,25 +167,9 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
     setShowLogoutConfirm,
   ] = useState(false);
 
-  const [
-    showIntercartingLogin,
-    setShowIntercartingLogin,
-  ] = useState(false);
 
-  const [
-    showOwnVehicleLogin,
-    setShowOwnVehicleLogin,
-  ] = useState(false);
 
-  const [
-    showTrackingLogin,
-    setShowTrackingLogin,
-  ] = useState(false);
 
-  const [
-    showAssetsLogin,
-    setShowAssetsLogin,
-  ] = useState(false);
 
   /* ==========================================
      MOBILE SIDEBAR
@@ -206,108 +187,6 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
       setCollapsed(true);
     }
   };
-
-  /* ==========================================
-     OPEN LOGIN FROM NAVIGATION STATE
-  ========================================== */
-
-  useEffect(() => {
-    if (employee) return;
-    const state = location.state || {};
-
-    if (state.openAssetsLogin) {
-      setShowAssetsLogin(true);
-
-      navigate(location.pathname, {
-        replace: true,
-        state: {},
-      });
-
-      return;
-    }
-
-    if (state.openOwnVehicleLogin) {
-      setShowOwnVehicleLogin(true);
-
-      navigate(location.pathname, {
-        replace: true,
-        state: {},
-      });
-
-      return;
-    }
-
-    if (state.openIntercartingLogin) {
-      setShowIntercartingLogin(true);
-
-      navigate(location.pathname, {
-        replace: true,
-        state: {},
-      });
-
-      return;
-    }
-
-    if (state.openTrackingLogin) {
-      setShowTrackingLogin(true);
-
-      navigate(location.pathname, {
-        replace: true,
-        state: {},
-      });
-    }
-  }, [
-    location.pathname,
-    location.state,
-    navigate,
-    employee,
-  ]);
-
-  /* ==========================================
-     RESET MODULE SESSION ON MAIN PAGE
-  ========================================== */
-
-  useEffect(() => {
-    if (
-      location.pathname ===
-      "/ownvehicledetaildash"
-    ) {
-      sessionStorage.removeItem(
-        "ownVehicleLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "ownVehicleUsername"
-      );
-    }
-
-    if (
-      location.pathname ===
-      "/intercartingdash"
-    ) {
-      sessionStorage.removeItem(
-        "intercartingLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "intercartingUsername"
-      );
-    }
-
-    if (
-      location.pathname ===
-      "/trip-dashboard"
-    ) {
-
-      sessionStorage.removeItem(
-        "trafficLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "trafficUsername"
-      );
-    }
-  }, [location.pathname]);
 
   /* ==========================================
      OPERATIONS MENU
@@ -517,165 +396,22 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
     );
   };
 
-  /* ==========================================
-     FLEET ASSETS LOGIN
-  ========================================== */
-
+  // Main administrator or employee authentication is already checked by App.
   const handleAssetsClick = (event) => {
     event.preventDefault();
-    if (employee) {
-      navigate("/assets");
-      closeMobileSidebar();
-      return;
-    }
-
-    sessionStorage.removeItem(
-      "assetsLoggedIn"
-    );
-
-    sessionStorage.removeItem(
-      "assetsUsername"
-    );
-
-    setShowAssetsLogin(true);
-
+    navigate("/assets");
     closeMobileSidebar();
   };
-
-  /* ==========================================
-     DATA ENTRY LOGIN HANDLERS
-     ORIGINAL MAIN TITLES PRESERVED
-  ========================================== */
 
   const handleDataEntry = (section) => {
-    if (employee) {
-      navigate(dataEntryPath(section, employee));
-      closeMobileSidebar();
-      return;
-    }
-    if (section === "Intercarting") {
-      sessionStorage.removeItem(
-        "intercartingLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "intercartingUsername"
-      );
-
-      setShowIntercartingLogin(true);
-      return;
-    }
-
-    if (section === "Own Vehicle") {
-      sessionStorage.removeItem(
-        "ownVehicleLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "ownVehicleUsername"
-      );
-
-      setShowOwnVehicleLogin(true);
-      return;
-    }
-
-    if (section === "Tracking") {
-      sessionStorage.removeItem(
-        "trackingLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "trackingUsername"
-      );
-
-      setShowTrackingLogin(true);
-    }
+    const path = dataEntryPath(section, employee);
+    if (path && allowedPath(path)) navigate(path);
+    closeMobileSidebar();
   };
 
-  /* ==========================================
-     ORDER MANAGEMENT NAVIGATION
-  ========================================== */
-
-  const handleTripsSubLinkClick = (
-    event,
-    subLink
-  ) => {
+  const handleTripsSubLinkClick = (event, subLink) => {
     event.preventDefault();
-
-    if (subLink.key === "kam") {
-      sessionStorage.removeItem(
-        "trafficLoggedIn"
-      );
-
-      sessionStorage.removeItem(
-        "trafficUsername"
-      );
-
-      navigate(subLink.path);
-      closeMobileSidebar();
-      return;
-    }
-
-    if (subLink.key === "traffic") {
-
-      navigate(subLink.path);
-      closeMobileSidebar();
-      return;
-    }
-
-    if (subLink.key === "approval") {
-      navigate(subLink.path);
-      closeMobileSidebar();
-      return;
-    }
-
-    navigate(subLink.path);
-    closeMobileSidebar();
-  };
-
-  /* ==========================================
-     LOGIN SUCCESS NAVIGATION
-  ========================================== */
-
-  const handleIntercartingLoginSuccess = () => {
-    setShowIntercartingLogin(false);
-
-    navigate(
-      "/intercartingdash/intercarting",
-      { replace: true }
-    );
-
-    closeMobileSidebar();
-  };
-
-  const handleOwnVehicleLoginSuccess = () => {
-    setShowOwnVehicleLogin(false);
-
-    navigate(
-      "/ownvehicledetaildash/ownvehicledetails",
-      { replace: true }
-    );
-
-    closeMobileSidebar();
-  };
-
-  const handleTrackingLoginSuccess = () => {
-    setShowTrackingLogin(false);
-
-    navigate("/trip-details", {
-      replace: true,
-    });
-
-    closeMobileSidebar();
-  };
-
-  const handleAssetsLoginSuccess = () => {
-    setShowAssetsLogin(false);
-
-    navigate("/assets", {
-      replace: true,
-    });
-
+    if (navigationPath(subLink.path)) navigate(subLink.path);
     closeMobileSidebar();
   };
 
@@ -698,27 +434,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
     localStorage.removeItem("token");
     localStorage.removeItem("username");
 
-    const sessionKeys = [
-      "intercartingLoggedIn",
-      "intercartingUsername",
-      "ownVehicleLoggedIn",
-      "ownVehicleUsername",
-      "trackingLoggedIn",
-      "trackingUsername",
-      "assetsLoggedIn",
-      "assetsUsername",
-      "trafficLoggedIn",
-      "trafficUsername",
-    ];
-
-    sessionKeys.forEach((key) => {
-      sessionStorage.removeItem(key);
-    });
-
-    setShowIntercartingLogin(false);
-    setShowOwnVehicleLogin(false);
-    setShowTrackingLogin(false);
-    setShowAssetsLogin(false);
+    clearLegacyModuleSessions();
 
     if (
       typeof setCollapsed === "function"
@@ -750,7 +466,6 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
 
     if (item.title === "Intercarting") {
       return (
-        showIntercartingLogin ||
         currentPath ===
           "/intercartingdash/intercarting" ||
         currentPath.startsWith(
@@ -761,7 +476,6 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
 
     if (item.title === "Own Vehicle") {
       return (
-        showOwnVehicleLogin ||
         currentPath ===
           "/ownvehicledetaildash/ownvehicledetails" ||
         currentPath.startsWith(
@@ -772,7 +486,6 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
 
     if (item.title === "Tracking") {
       return (
-        showTrackingLogin ||
         currentPath === "/trip-details" ||
         currentPath.startsWith(
           "/trip-details/"
@@ -899,11 +612,7 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
                   to={subLink.path}
                   className={({ isActive }) =>
                     `sidebar-submenu-link ${
-                      isActive ||
-                      (
-                        subLink.key === "assets" &&
-                        showAssetsLogin
-                      )
+                      isActive
                         ? "active"
                         : ""
                     }`
@@ -1038,53 +747,6 @@ const Sidebar = ({ collapsed, setCollapsed, employee, onEmployeeLogout }) => {
         onConfirm={handleLogout}
       />
 
-      {/* INTERCARTING LOGIN */}
-
-      <Intercarttinglogin
-        open={showIntercartingLogin}
-        onClose={() =>
-          setShowIntercartingLogin(false)
-        }
-        onLogin={
-          handleIntercartingLoginSuccess
-        }
-      />
-
-      {/* OWN VEHICLE LOGIN */}
-
-      <Ownvehiclelogin
-        open={showOwnVehicleLogin}
-        onClose={() =>
-          setShowOwnVehicleLogin(false)
-        }
-        onLogin={
-          handleOwnVehicleLoginSuccess
-        }
-      />
-
-      {/* TRACKING LOGIN */}
-
-      <Trackinglogin
-        open={showTrackingLogin}
-        onClose={() =>
-          setShowTrackingLogin(false)
-        }
-        onLoginSuccess={
-          handleTrackingLoginSuccess
-        }
-      />
-
-      {/* FLEET ASSETS LOGIN */}
-
-      <AssetsLogin
-        open={showAssetsLogin}
-        onClose={() =>
-          setShowAssetsLogin(false)
-        }
-        onLoginSuccess={
-          handleAssetsLoginSuccess
-        }
-      />
     </>
   );
 };

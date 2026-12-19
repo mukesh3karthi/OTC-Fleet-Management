@@ -1,6 +1,6 @@
-import { markMainLoginSuccessful } from "../Protectedroute/MainloginProtectedRoute";
-import { seedEmployeeLogin } from "../administration/employeeSessionApi";
-import React, { useState } from "react";
+import { clearLegacyModuleSessions, markMainLoginSuccessful } from "../Protectedroute/MainloginProtectedRoute";
+import { EmployeeSessionContext } from "../administration/administrationAccess";
+import React, { useContext, useState } from "react";
 import axios from "axios";
 import { FaUser, FaLock, FaEye, FaEyeSlash, FaArrowRight, FaUsers, FaThLarge, FaChartLine } from "react-icons/fa";
 import {
@@ -40,6 +40,7 @@ const Login = () => {
   ] = useState("");
   const [loading, setLoading] =
     useState(false);
+  const { completeLogin } = useContext(EmployeeSessionContext);
   const navigate = useNavigate();
   const location = useLocation();
   /* =========================================
@@ -148,12 +149,13 @@ const Login = () => {
          GET TOKEN
       ===================================== */
       if (response.data?.authentication === "employee") {
-        seedEmployeeLogin(response.data);
+        clearLegacyModuleSessions();
         localStorage.removeItem("token");
         localStorage.removeItem("username");
         sessionStorage.removeItem("mainSessionToken");
         sessionStorage.removeItem("mainLastActivity");
-        navigate(response.data.employee?.mustChangePassword ? "/employee/change-password" : "/employee/welcome", { replace: true });
+        const landingPath = completeLogin(response.data);
+        navigate(landingPath, { replace: true });
         return;
       }
       const token =

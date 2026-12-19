@@ -1,4 +1,4 @@
-﻿import {
+import {
   Suspense,
   useCallback,
   useContext,
@@ -14,6 +14,7 @@ import {
   EmployeeAccessContext,
   EmployeeSessionContext,
   canViewEmployeeOrders,
+  canEmployee,
   canEmployeeAccessPath,
   canEmployeeNavigatePath,
 } from "./administrationAccess";
@@ -23,7 +24,7 @@ import {
   setVerifiedEmployee,
   takeEmployeeLogin,
 } from "./employeeSessionApi";
-import { hasActiveMainSession } from "../Protectedroute/MainloginProtectedRoute";
+import { clearLegacyModuleSessions, hasActiveMainSession } from "../Protectedroute/MainloginProtectedRoute";
 import { AdministrationPageHeader } from "./Administration";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import {
@@ -33,6 +34,15 @@ import {
 import "../css/dashboard.css";
 import "./employee.css";
 import EmployeeAccessDenied from "./EmployeeAccessDenied";
+
+// Choose a landing page using the existing permissions, never a role-name guess.
+function employeeLandingPath(employee) {
+  if (employee?.mustChangePassword)
+    return "/employee/profile#change-password";
+  if (canEmployeeAccessPath(employee, "/dashboard")) return "/dashboard";
+  if (canEmployeeAccessPath(employee, "/employee-connect")) return "/employee-connect";
+  return "/employee/profile";
+}
 
 // One provider survives internal navigation; the backend still verifies EVERY API.
 export function EmployeeProvider({ children }) {
@@ -52,9 +62,11 @@ export function EmployeeProvider({ children }) {
     lastVerified = useRef(0),
     lastActivity = useRef(0);
   const current = useRef(null);
+  const loginHandoff = useRef(false);
   const clear = useCallback(() => {
     serial.current++;
     current.current = null;
+    loginHandoff.current = false;
     setData(null);
     clearEmployeeRequests();
   }, []);
@@ -73,10 +85,20 @@ export function EmployeeProvider({ children }) {
       setVerifiedEmployee(value.employee);
       setData(value);
       setError("");
-      if (value.employee.mustChangePassword)
-        navigate("/employee/change-password", { replace: true });
     },
-    [navigate],
+    [],
+  );
+  // Accept the verified login response before mounting any employee page.
+  // This is in-memory only: a hard reload still verifies the server session.
+  const completeLogin = useCallback(
+    (value) => {
+      clear();
+      accept(value);
+      loginHandoff.current = true;
+      lastActivity.current = Date.now();
+      return employeeLandingPath(value.employee);
+    },
+    [accept, clear],
   );
   const fail = useCallback(
     (failure) => {
@@ -114,10 +136,13 @@ export function EmployeeProvider({ children }) {
   );
   useEffect(() => {
     let disposed = false;
-    const requestSerial = serial;
+    const requestSerial = serial.current;
     Promise.resolve().then(() => {
-      if (disposed) return;
+      // Ignore work scheduled before a new login or logout.
+      if (disposed || requestSerial !== serial.current) return;
       if (active) {
+        const handedOff = loginHandoff.current;
+        loginHandoff.current = false;
         const login = takeEmployeeLogin();
         if (login) {
           try {
@@ -126,8 +151,9 @@ export function EmployeeProvider({ children }) {
           } catch (failure) {
             fail(failure);
           }
-        } else refresh(true);
-      } else {
+        } else refresh(!handedOff);
+      } else if (!loginHandoff.current) {
+        // The previous login screen must not erase a just-accepted session.
         clear();
         lastVerified.current = 0;
         lastActivity.current = 0;
@@ -135,7 +161,7 @@ export function EmployeeProvider({ children }) {
     });
     return () => {
       disposed = true;
-      requestSerial.current++;
+      serial.current++;
     };
   }, [active, refresh, clear, accept, fail]);
   useEffect(() => {
@@ -156,7 +182,7 @@ export function EmployeeProvider({ children }) {
     };
     const passwordRequired = () => {
       clear();
-      navigate("/employee/change-password", { replace: true });
+      navigate("/employee/profile#change-password", { replace: true });
       refresh(true);
     };
     const permissionsDenied = () => {
@@ -204,7 +230,7 @@ export function EmployeeProvider({ children }) {
   const logout = useCallback(async () => {
     await employeeSessionRequest("/logout", {});
     clear();
-    ["trackingLoggedIn", "trackingUsername", "trackingAuthToken", "trackingMainToken"].forEach(key => sessionStorage.removeItem(key));
+    clearLegacyModuleSessions();
     navigate("/", { replace: true });
   }, [clear, navigate]);
   const employee = active ? data?.employee || null : null;
@@ -215,7 +241,7 @@ export function EmployeeProvider({ children }) {
   });
   return (
     <EmployeeSessionContext.Provider
-      value={{ employee, error, refresh, logout, clear }}
+      value={{ employee, error, refresh, logout, clear, completeLogin }}
     >
       <EmployeeAccessContext.Provider value={employee}>
         {children}
@@ -340,7 +366,12 @@ export default function EmployeeSession({ children, standalone = false }) {
     );
   if (employee.mustChangePassword && !changing)
     return <Navigate to="/employee/profile#change-password" replace />;
-  const denied = (
+  if (pathname === "/employee/welcome")
+    return <Navigate to={employeeLandingPath(employee)} replace />;
+  // Preserve the old Key Account lifecycle authorization when removing its duplicate route guard.
+  const lifecycleDenied = /^\/trip-dashboard\/key-account\/orders(?:\/|$)/i.test(pathname) &&
+    (!canViewEmployeeOrders(employee) || !canEmployee(employee, "orderManagement.lifecycle.view"));
+  const denied = lifecycleDenied || (
     operational &&
     !(
       (ordersPath && canViewEmployeeOrders(employee)) ||

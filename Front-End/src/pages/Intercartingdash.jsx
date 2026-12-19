@@ -400,13 +400,6 @@ const Intercartingdash = () => {
     return () => clearInterval(interval);
   }, []);
 
-  /* =====================================================
-     INTERCARTING SESSION
-  ====================================================== */
-
-  useEffect(() => {
-    sessionStorage.removeItem("intercartingLoggedIn");
-  }, []);
 
   /* =====================================================
      FETCH VEHICLES

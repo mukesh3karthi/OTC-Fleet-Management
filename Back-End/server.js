@@ -11,20 +11,6 @@ dotenv.config({
   path: path.resolve(__dirname, ".env"),
 });
 
-console.log("IC Accounts configuration:", {
-  usernameValid: !!process.env.IC_ACCOUNTS_USERNAME,
-
-  hashValid: /^[a-f0-9]{32}:[a-f0-9]{128}$/.test(
-    process.env.IC_ACCOUNTS_PASSWORD_HASH || ""
-  ),
-
-  secretValid:
-    (process.env.IC_ACCOUNTS_JWT_SECRET || "").length >= 32,
-
-  independentSecret:
-    process.env.IC_ACCOUNTS_JWT_SECRET !== process.env.JWT_SECRET,
-});
-
 const icAccountsRoutes = require("./routes/icaccounts/icAccountsRoutes");
 const authRoutes = require("./routes/authRoutes");
 const { guardChangedAdminSessions } = require("./controllers/adminCredentials");

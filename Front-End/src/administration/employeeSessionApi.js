@@ -95,11 +95,7 @@ export async function employeeFetch(url, options = {}) {
 
   const response = await promise;
 
-  if (
-    scope !== identityEpoch &&
-    !url.endsWith("/session") &&
-    !url.endsWith("/activity")
-  )
+  if (scope !== identityEpoch)
     throw new DOMException("Employee session changed.", "AbortError");
 
   options.signal?.throwIfAborted();
@@ -112,6 +108,9 @@ export async function employeeFetch(url, options = {}) {
       .clone()
       .json()
       .catch(() => ({}));
+
+    if (scope !== identityEpoch)
+      throw new DOMException("Employee session changed.", "AbortError");
 
     if (
       error.code === "PASSWORD_CHANGE_REQUIRED" &&
@@ -131,7 +130,21 @@ export async function employeeFetch(url, options = {}) {
 // Administrator and localhost requests remain unchanged.
 
 export function employeeModuleFetch(module, url, options = {}) {
-  if (!identity) return fetch(url, options);
+  if (!identity) {
+    // Ignore stale secondary login tokens for our own trip-order API only.
+    if (hasActiveMainSession()) {
+      const parsed = new URL(url, window.location.origin);
+      const configured = new URL(import.meta.env.VITE_API_URL || "http://localhost:5000", window.location.origin);
+      const isTripAPI = (parsed.origin === window.location.origin || parsed.origin === configured.origin) &&
+        (parsed.pathname === "/api/triporders" || parsed.pathname.startsWith("/api/triporders/"));
+      if (isTripAPI) {
+        const headers = new Headers(options.headers);
+        headers.set("Authorization", `Bearer ${localStorage.getItem("token")}`);
+        return fetch(url, { ...options, headers });
+      }
+    }
+    return fetch(url, options);
+  }
 
   let requestUrl = url;
 

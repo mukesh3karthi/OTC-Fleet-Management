@@ -1,75 +1,52 @@
-﻿import axios from "axios";
+import axios from "axios";
+import { hasActiveMainSession } from "../Protectedroute/MainloginProtectedRoute";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getVerifiedEmployee, employeeApiBase } from "../administration/employeeSessionApi";
+const adminAccountsBase = import.meta.env.PROD ? "/api/ic-accounts" : (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "") + "/api/ic-accounts";
 export const icAccountsApi = axios.create({
-  baseURL: import.meta.env.PROD ? "/api/ic-accounts" : (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "") + "/api/ic-accounts",
+  baseURL: adminAccountsBase,
   withCredentials: true, timeout: 15000,
   headers: { "X-IC-Accounts": "1", "Content-Type": "application/json" },
 });
-let authGeneration = 0;
+// Cache and in-flight responses belong to one verified login identity.
 const accountIdentity = () => {
   const employee = getVerifiedEmployee();
-  return employee ? JSON.stringify([employee.id, employee.effectivePermissions]) : "module-session";
+  if (employee) return JSON.stringify(["employee", employee.id, employee.effectivePermissions]);
+  return hasActiveMainSession() ? "admin:" + localStorage.getItem("token") : null;
 };
 let cacheIdentity = accountIdentity();
+let expiredIdentity = null;
 function syncAccountIdentity() {
   const current = accountIdentity();
-  if (current !== cacheIdentity) { clearAccountsRequests(); cacheIdentity = current; }
-}
-let sessionExpired = false;
-let sessionVerified = false;
-const SESSION_MARKER = "icAccountsSessionVerified";
-// Only a normal reload may restore this document's verified Accounts session.
-if (performance.getEntriesByType("navigation")[0]?.type !== "reload") {
-  sessionStorage.removeItem(SESSION_MARKER);
-}
-let leavingRequest = null;
-export function endICAccountsSession() {
-  clearICAccountsSession();
-  if (!leavingRequest) {
-    leavingRequest = fetch(icAccountsApi.defaults.baseURL + "/auth/logout", {
-      method: "POST", credentials: "include", keepalive: true,
-      headers: { "X-IC-Accounts": "1", "Content-Type": "application/json" },
-      body: "{}",
-    }).then(response => {
-      if (!response.ok && response.status !== 401) throw new Error("Unable to end Accounts session.");
-    }).finally(() => { leavingRequest = null; });
+  if (current !== cacheIdentity) {
+    clearAccountsRequests();
+    cacheIdentity = current;
+    expiredIdentity = null;
   }
-  return leavingRequest;
+  return current;
 }
-export const isICAccountsSessionExpired = () => !getVerifiedEmployee() && sessionExpired;
-export const hadICAccountsSession = () => sessionStorage.getItem(SESSION_MARKER) === "true";
-export function clearICAccountsSession() {
-  sessionVerified = false;
-  authGeneration++;
-  sessionExpired = true;
-  sessionStorage.removeItem(SESSION_MARKER);
-  clearAccountsRequests();
-}
-export function markICAccountsAuthenticated() {
-  // Effect replay may verify the same cookie again while data is loading.
-  // Only a real authentication transition should invalidate its requests.
-  if (sessionVerified && !sessionExpired) return;
-  sessionVerified = true;
-  authGeneration++;
-  sessionExpired = false;
-  sessionStorage.setItem(SESSION_MARKER, "true");
-  clearAccountsRequests();
-}
-export function expireICAccountsSession() {
-  if (sessionExpired) return;
-  clearICAccountsSession();
-  window.dispatchEvent(new Event("ica-session-expired"));
-}
+export const isICAccountsSessionExpired = () => {
+  const identity = syncAccountIdentity();
+  return !identity || identity === expiredIdentity;
+};
+
 icAccountsApi.interceptors.request.use(config => {
+  if (typeof config.url !== "string" || !/^\/(?![/\\])/.test(config.url) || config.url.includes("\\"))
+    throw new axios.CanceledError("Invalid Accounts API endpoint");
+  const identity = syncAccountIdentity();
+  if (!identity || identity === expiredIdentity)
+    throw new axios.CanceledError("Your login session is no longer active");
+  config.icaIdentity = identity;
   if (getVerifiedEmployee()) {
     config.baseURL = employeeApiBase + "/ic-accounts";
     config.icaEmployee = true;
-    config.icaEmployeeIdentity = accountIdentity();
-    return config;
+    config.headers.delete("Authorization");
+  } else {
+    // Main JWT is the ONLY credential accepted by the administrator Accounts API.
+    config.baseURL = adminAccountsBase;
+    config.headers.set("Authorization", `Bearer ${localStorage.getItem("token")}`);
+    config.withCredentials = false;
   }
-  config.icaAuthGeneration = authGeneration;
-  if (sessionExpired && !config.url?.startsWith("/auth/")) throw new axios.CanceledError("IC Accounts session is no longer active");
   return config;
 });
 const pendingRequests = new Map();
@@ -78,15 +55,16 @@ const listeners = new Set();
 let epoch = 0;
 const TTL = 60000;
 export const isAccountsRequestCanceled = error => axios.isCancel(error) || error?.code === "ERR_CANCELED";
-export const peekAccountsData = url => { syncAccountIdentity(); return cachedResponses.get(url)?.response; };
+export const peekAccountsData = url => { const identity = syncAccountIdentity(); return identity && identity !== expiredIdentity ? cachedResponses.get(url)?.response : undefined; };
 export function getAccountsData(url, { force = false } = {}) {
-  syncAccountIdentity();
+  const identity = syncAccountIdentity();
+  if (!identity || identity === expiredIdentity) return Promise.reject(new axios.CanceledError("Your login session is no longer active"));
   if (pendingRequests.has(url)) return pendingRequests.get(url);
   const cached = cachedResponses.get(url);
   if (!force && cached && Date.now() - cached.at < TTL) return Promise.resolve(cached.response);
   const started = epoch;
   const request = icAccountsApi.get(url).then(response => {
-    if (started === epoch) cachedResponses.set(url, { response, at: Date.now() });
+    if (started === epoch && response.config.icaIdentity === accountIdentity()) cachedResponses.set(url, { response, at: Date.now() });
     return response;
   }).finally(() => { if (pendingRequests.get(url) === request) pendingRequests.delete(url); });
   pendingRequests.set(url, request);
@@ -132,9 +110,8 @@ export function useAccountsResource(url, { enabled = true } = {}) {
   return { data, error: refreshing && data === null ? "" : error, refreshing: refreshing && data !== null, loading: enabled && data === null && (!error || refreshing), retry, setData };
 }
 icAccountsApi.interceptors.response.use(response => {
-  if (response.config?.icaEmployeeIdentity && response.config.icaEmployeeIdentity !== accountIdentity())
-    throw new axios.CanceledError("Employee account access changed");
-  if (response.config?.icaAuthGeneration !== undefined && response.config.icaAuthGeneration !== authGeneration) throw new axios.CanceledError("Discarded response from an earlier IC Accounts session");
+  if (response.config?.icaIdentity !== accountIdentity())
+    throw new axios.CanceledError("Discarded response from an earlier login session");
   const method = response.config?.method?.toLowerCase();
   const url = response.config?.url || "";
   if (method && method !== "get" && !url.startsWith("/auth/")) {
@@ -150,13 +127,19 @@ icAccountsApi.interceptors.response.use(response => {
   return response;
 }, e => {
   const config = e.config || {};
+  const identity = accountIdentity();
+  // A delayed error from an old request must not sign out a new user.
+  if (!config.icaIdentity || config.icaIdentity !== identity) return Promise.reject(e);
   if (config.icaEmployee) {
     if (e.response?.status === 401) window.dispatchEvent(new Event("employee-session-expired"));
-    if (e.response?.status === 403) window.dispatchEvent(new Event("employee-permissions-denied"));
-    return Promise.reject(e);
+    if (e.response?.status === 403) {
+      window.dispatchEvent(new Event(e.response?.data?.code === "PASSWORD_CHANGE_REQUIRED"
+        ? "employee-password-required" : "employee-permissions-denied"));
+    }
+  } else if (e.response?.status === 401) {
+    expiredIdentity = identity;
+    clearAccountsRequests();
+    window.dispatchEvent(new Event("main-session-expired"));
   }
-  const stale = config.icaAuthGeneration !== undefined && config.icaAuthGeneration !== authGeneration;
-  const url = config.url || "";
-  if (!stale && e.response?.status === 401 && !["/auth/login", "/auth/logout"].includes(url) && !config.icaSessionProbe) expireICAccountsSession();
   return Promise.reject(e);
 });

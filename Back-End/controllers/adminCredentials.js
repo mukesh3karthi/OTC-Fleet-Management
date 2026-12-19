@@ -160,7 +160,7 @@ function adminPayload(req, allowLegacyRole = false) {
       !payload || typeof payload !== "object" ||
       !Number.isFinite(payload.exp) ||
       !validUsername(payload.username) ||
-      (payload.role !== "admin" && !(allowLegacyRole && !payload.role)) ||
+      (payload.role !== "admin" && !(allowLegacyRole && (!payload.role || payload.role === "tracking"))) ||
       payload.aud || payload.iss
     ) return null;
     return payload;
@@ -172,10 +172,12 @@ function adminPayload(req, allowLegacyRole = false) {
 // Enforce revocation across the existing API without replacing its authorization logic.
 // Non-admin bearer tokens and employee cookie sessions retain their own middleware.
 async function guardChangedAdminSessions(req, res, next) {
-  if (/^\/auth\/(?:login|tracking\/login)\/?$/i.test(req.path) ||
+  if (/^\/auth\/login\/?$/i.test(req.path) ||
       /^\/auth\/employee(?:\/|$)/i.test(req.path)) return next();
   const payload = adminPayload(req, true);
   if (!payload) return next();
+  // Explicitly retire previously issued shared Tracking tokens.
+  if (payload.role === "tracking") return expired(res);
   try {
     const record = await readCredential(payload.username);
     // Preserve unrelated legacy module tokens without a role; known old admin tokens are revoked.
