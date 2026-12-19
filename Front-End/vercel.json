@@ -5,6 +5,10 @@
       "destination": "https://otc-fleet-management.onrender.com/api/auth/login"
     },
     {
+      "source": "/api/auth/admin/:path*",
+      "destination": "https://otc-fleet-management.onrender.com/api/auth/admin/:path*"
+    },
+    {
       "source": "/api/auth/employee/:path*",
       "destination": "https://otc-fleet-management.onrender.com/api/auth/employee/:path*"
     },
