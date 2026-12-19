@@ -3,6 +3,10 @@ const mongoose = require("mongoose");
 const TripOrder = require("../models/Triporder");
 const cleanString = (value) =>
   value === null || value === undefined ? "" : String(value).trim();
+const getAuthenticatedActor = (req) =>
+  cleanString(req.employeeIdentity?.employeeName) ||
+  cleanString(req.user?.username) ||
+  cleanString(req.user?.name);
 // Crane orders share a document-based requirement with no allocation quantity cap.
 const isCraneAllocationOrder = (trip, requirement) => {
   const normalize = (value) =>
@@ -912,7 +916,7 @@ const saveOrderFinalization = async (req, res) => {
     );
 
     const updatedBy =
-      req.employeeIdentity?.employeeName ||
+      getAuthenticatedActor(req) ||
       cleanString(req.body.updatedBy) ||
       "Key Account";
 
@@ -983,7 +987,7 @@ const saveOrderFinalization = async (req, res) => {
       trip.markModified("orderApproval");
     }
 
-    recordAmountChanges(trip, amountBefore, updatedBy, "Order Finalization");
+    recordAmountChanges(trip, amountBefore, getAuthenticatedActor(req) || updatedBy, "Order Finalization");
 
     await trip.save();
 
@@ -1015,7 +1019,7 @@ const savePoDocument = async (req, res) => {
     }
     const trip = result.trip;
     const updatedBy =
-      req.employeeIdentity?.employeeName ||
+      getAuthenticatedActor(req) ||
       cleanString(req.body?.updatedBy) ||
       cleanString(req.body?.uploadedBy) ||
       "Key Account";
@@ -1104,7 +1108,7 @@ const savePoDocument = async (req, res) => {
       req.file?.originalname ||
       "PO Document";
     trip.poDocument.uploadedBy =
-      req.employeeIdentity?.employeeName ||
+      getAuthenticatedActor(req) ||
       cleanString(req.body.uploadedBy) ||
       "Key Account";
     if (req.file) {
@@ -1245,7 +1249,7 @@ const approveOrder = async (req, res) => {
       );
     }
     const status = cleanString(req.body.status);
-    const approvedBy = cleanString(req.body.approvedBy);
+    const approvedBy = getAuthenticatedActor(req);
     const remarks = cleanString(req.body.remarks);
     const rejectionReason = cleanString(req.body.rejectionReason);
     if (!["Approved", "Rejected"].includes(status)) {
@@ -1316,8 +1320,8 @@ const addTrafficQuotation = async (req, res) => {
     const transporter = isCrane
       ? "Multiple"
       : cleanString(req.body.transporter);
-    const quotedBy = cleanString(req.body.quotedBy);
-    const allocatedBy = cleanString(req.body.allocatedBy) || quotedBy;
+    const quotedBy = getAuthenticatedActor(req);
+    const allocatedBy = quotedBy;
     const remarks = cleanString(req.body.remarks);
     const amount = Number(req.body.amount);
     const quantity = isCrane ? "Multiple" : Number(req.body.quantity ?? 1);
@@ -1818,7 +1822,7 @@ const allocateVehicle = async (req, res) => {
       ewayBill: { number: cleanString(req.body.ewayBill?.number) },
 
       allocatedAt: new Date(),
-      allocatedBy: manualAllocatedBy,
+      allocatedBy: getAuthenticatedActor(req) || manualAllocatedBy,
       allocatedByManual: manualAllocatedBy,
       allocatedSource: "Tracking",
       vehicleStatus: "Active",
@@ -2045,7 +2049,7 @@ const requestTransportReplacement = async (req, res) => {
     const selectedAllocationIds = req.body.selectedAllocationIds || [];
     const reason = cleanString(req.body.reason);
     const remarks = cleanString(req.body.remarks);
-    const requestedBy = cleanString(req.body.requestedBy) || "Traffic Team";
+    const requestedBy = getAuthenticatedActor(req);
     if (!requirementId || !currentConfirmationId || !currentQuotationId) {
       return sendError(
         res,
@@ -2571,10 +2575,7 @@ const allocateTrafficVehicle = async (req, res) => {
       ewayBill: { number: cleanString(req.body.ewayBill?.number) },
 
       allocatedAt: new Date(),
-      allocatedBy:
-        cleanString(
-          req.user?.username || req.user?.name || req.body.allocatedBy,
-        ) || "Traffic Team",
+      allocatedBy: getAuthenticatedActor(req),
       allocatedSource: "Traffic",
       vehicleStatus: "Active",
       replacementCount: 0,
@@ -2699,7 +2700,9 @@ const replaceAllocatedVehicle = async (req, res, replacementSource) => {
     if (!reason) {
       return sendError(res, 400, "Replacement reason is required.");
     }
-    const manualReplacedBy = cleanString(req.body.replacedBy);
+    const manualReplacedBy = replacementSource === "Traffic"
+      ? getAuthenticatedActor(req)
+      : cleanString(req.body.replacedBy);
     if (replacementSource === "Tracking" && !manualReplacedBy) {
       return sendError(res, 400, "Replaced By person name is required.");
     }
@@ -2728,7 +2731,7 @@ const replaceAllocatedVehicle = async (req, res, replacementSource) => {
       newDriver,
       reason,
       remarks: cleanString(req.body.remarks),
-      replacedBy: manualReplacedBy || `${replacementSource} Team`,
+      replacedBy: getAuthenticatedActor(req) || manualReplacedBy || `${replacementSource} Team`,
       replacedAt: new Date(),
     };
     const now = replacement.replacedAt;
@@ -2835,7 +2838,7 @@ const updateAllocatedVehicle = async (req, res) => {
     if (!lastUpdatedBy) {
       return sendError(res, 400, "Last Updated By person name is required.");
     }
-    vehicle.lastUpdatedBy = lastUpdatedBy;
+    vehicle.lastUpdatedBy = getAuthenticatedActor(req) || lastUpdatedBy;
     vehicle.lastUpdatedAt = new Date();
     /* =====================================================
        VEHICLE NUMBER
@@ -3449,7 +3452,7 @@ const addDailyTracking = async (req, res) => {
       speed: Math.max(0, toNumber(req.body.speed, 0)),
       status: cleanString(req.body.status) || "Idle",
       remarks: cleanString(req.body.remarks),
-      updatedBy: cleanString(req.body.updatedBy),
+      updatedBy: getAuthenticatedActor(req) || cleanString(req.body.updatedBy),
       updatedAt: new Date(),
     };
     vehicle.dailyTracking.push(tracking);
@@ -3604,6 +3607,7 @@ const placeOrder = async (req, res) => {
        4. PLACED BY
     ===================================================== */
     const placedBy =
+      getAuthenticatedActor(req) ||
       cleanString(req.body?.orderPlaced?.placedBy) ||
       cleanString(req.body?.placedBy) ||
       "Key Account";
@@ -3691,7 +3695,7 @@ const recordLifecycleChanges = (trip, previous, section, fields, updatedBy) => {
   return records.length;
 };
 const requireLifecycleName = (req, res) => {
-  const updatedBy = cleanString(
+  const updatedBy = getAuthenticatedActor(req) || cleanString(
     req.user?.name ||
       req.user?.username ||
       req.user?.email ||
@@ -4075,8 +4079,8 @@ const saveCraneJourney = async (req, res) => {
     if (!validDate) return sendError(res, 400, "Enter a valid trip date.");
     const origin = cleanString(req.body.origin);
     const destination = cleanString(req.body.destination);
-    const updatedBy = cleanString(req.body.updatedBy);
-    if (!origin || !destination || !updatedBy)
+    const updatedBy = getAuthenticatedActor(req) || cleanString(req.body.updatedBy);
+    if (!origin || !destination || !cleanString(req.body.updatedBy))
       return sendError(res, 400, "From, To and Updated By are required.");
     const status = cleanString(req.body.status) || "Planned";
     if (
@@ -4901,7 +4905,7 @@ const addInvoicePayment = async (req, res) => {
           "Payment exceeds this invoice's outstanding balance.",
         );
       const receivedBy =
-        cleanString(req.user?.username || req.user?.name) || "Key Account";
+        getAuthenticatedActor(req) || "Key Account";
       invoice.payments.push({ amount, paymentDate, remarks, receivedBy });
       invoice.updatedBy = receivedBy;
       invoice.updatedAt = new Date();
@@ -5023,7 +5027,7 @@ const saveInvoicePayment = async (req, res) => {
           fileData: file.buffer,
         };
       invoice.updatedBy =
-        cleanString(req.user?.username || req.user?.name) || "Key Account";
+        getAuthenticatedActor(req) || "Key Account";
       invoice.updatedAt = new Date();
       updateInvoiceRecordSummary(invoice);
       updatePaymentSummary(trip);
@@ -5143,6 +5147,7 @@ const saveEnquiryAmounts = async (req, res) => {
     trip.enquiryApproval = {
       status: "Sent",
       totalAmount: totalCents / 100,
+      updatedBy: getAuthenticatedActor(req),
       updatedAt: new Date(),
     };
     trip.markModified("vehicleRequirements");
@@ -5431,8 +5436,8 @@ const createProjectVehicleAllocationRequest = async (req, res) => {
     // Project Movement: create one independent request record per vehicle.
     // This gives every vehicle its own request ID, vendor quotation and approval.
     const requestedBy =
+      getAuthenticatedActor(req) ||
       cleanString(req.body.requestedBy) ||
-      cleanString(req.user?.username) ||
       "Key Account";
     const batchId = cleanString(req.body.batchId) || makeId("PB");
     const requestedAt = new Date();
@@ -5562,10 +5567,7 @@ const submitProjectVehicleAllocationQuotation = async (req, res) => {
           "This request is no longer waiting for Traffic.",
         );
 
-      const quotedBy =
-        cleanString(submission.quotedBy) ||
-        cleanString(req.user?.username) ||
-        "Traffic Team";
+      const quotedBy = getAuthenticatedActor(req);
       const incoming = Array.isArray(submission.vendorQuotations)
         ? submission.vendorQuotations
         : [
@@ -5607,7 +5609,7 @@ const submitProjectVehicleAllocationQuotation = async (req, res) => {
           quotationId: makeId("PVQ"),
           vendorName,
           vendorAmount,
-          allocatedBy: cleanString(item.allocatedBy),
+          allocatedBy: quotedBy,
           trafficRemarks: cleanString(item.trafficRemarks),
           quotedBy,
           quotedAt: new Date(),

@@ -304,6 +304,61 @@ const getObjectFromResponse = (payload) => {
   return payload;
 };
 const safeArray = (value) => (Array.isArray(value) ? value : []);
+
+const nameList = (values) => [...new Set(
+  values.map(value => String(value ?? "").trim()).filter(Boolean)
+)].join(", ");
+const NameLine = ({ label, values }) => {
+  const names = nameList(values);
+  return names ? <small style={{display: "block", marginTop: 2, fontSize: 11, lineHeight: 1.25, whiteSpace: "normal", overflowWrap: "anywhere"}}>{label}: <strong>{names}</strong></small> : null;
+};
+const transportNames = (order) => {
+  const quotations = order?.trafficQuotations || [];
+  const confirmations = order?.vehicleConfirmations || [];
+  const requests = order?.projectVehicleAllocationRequests || [];
+  const projectQuotes = requests.flatMap(request => {
+    const vendors = request.vendorQuotations || [];
+    return vendors.length ? vendors : request.vendorName ? [request] : [];
+  });
+  return {
+    allocated: [...quotations, ...projectQuotes].map(quote => quote.allocatedBy || quote.quotedBy),
+    vehicleAllocated: (order?.allocatedVehicles || []).filter(row => row.allocatedSource === "Traffic").map(row => row.allocatedBy),
+    approved: [
+      ...confirmations.filter(row => row.status === "Approved").map(row => row.confirmedBy),
+      ...requests.filter(row => row.status === "Approved").map(row => row.managementConfirmedBy),
+    ],
+    rejected: [
+      ...confirmations.filter(row => row.status === "Rejected").map(row => row.confirmedBy),
+      ...requests.filter(row => row.status !== "Approved" && row.rejectionReason).map(row => row.managementConfirmedBy),
+    ],
+  };
+};
+const TransportNameLines = ({ order }) => {
+  const names = transportNames(order);
+  const items = [
+    ["Allocated by", names.allocated],
+    ["Vehicle allocated by", names.vehicleAllocated],
+    ["Approved by", names.approved],
+    ["Rejected by", names.rejected],
+  ].map(([label, values]) => [label, nameList(values)]).filter(([, value]) => value);
+  if (!items.length) return null;
+  return (
+    <div aria-label="Recorded employee names" style={{
+      display: "flex", flexWrap: "wrap", alignItems: "center",
+      gap: "4px 16px", padding: "7px 10px", margin: "0 0 8px",
+      border: "1px solid #d7e7e8", borderRadius: 7, background: "#f5faf9",
+      color: "#234858", fontSize: 11, lineHeight: 1.4, boxSizing: "border-box",
+      minWidth: 0, maxWidth: "100%", flexShrink: 0,
+    }}>
+      {items.map(([label, value]) => (
+        <span key={label} style={{ minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }}>
+          {label}: <span style={{ fontWeight: 700, color: "#153b4b" }}>{value}</span>
+        </span>
+      ))}
+    </div>
+  );
+};
+
 const normalizeStatus = (value) => String(value || "Pending").trim();
 const getStatusClass = (status) => {
   const normalized = normalizeStatus(status).toLowerCase();
@@ -995,7 +1050,7 @@ const Approvalmanagement = () => {
     if (!order?._id || orderUpdatingId) {
       return;
     }
-    const approvedBy = "Approval Management";
+    const approvedBy = getVerifiedEmployee()?.employeeName || "Approval Management";
     const remarks = (
       modalRemark !== null ? modalRemark : orderRemarks[order._id] || ""
     ).trim();
@@ -2378,7 +2433,9 @@ const Approvalmanagement = () => {
                     <footer className="ae-footer">
                       <div><small>Total Approval Amount</small>
                         <strong>{formatAmount(total)}</strong>
-                        <small>Auto-calculated from all vehicle amounts</small>
+                        <small>{sent ? (
+                          <>Amount given by: <span style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{order.enquiryApproval?.updatedBy || "Not recorded"}</span></>
+                        ) : "Auto-calculated from all vehicle amounts"}</small>
                       </div>
                       {mdApproved ? (
                         <span className="ae-amount-locked" role="status">
@@ -2686,13 +2743,15 @@ const Approvalmanagement = () => {
                               <td rowSpan={quotes.length}>{formatDate(request.customerRequiredDate)}</td>
                               </>}
                               <td className={isSelected ? "approval-project-quote-selected" : ""}><strong>{vendor.vendorName || "—"}</strong><small>{vendor.remarks || vendor.trafficRemarks || ""}</small></td>
-                              <td className={isSelected ? "approval-project-quote-selected" : ""}>{vendor.allocatedBy || (vendor.vendorName ? "Not recorded" : "—")}</td>
+                              <td className={isSelected ? "approval-project-quote-selected" : ""}>{vendor.allocatedBy || vendor.quotedBy || (vendor.vendorName ? "Not recorded" : "—")}</td>
                               <td className={isSelected ? "approval-project-quote-selected" : ""}><strong className="approval-project-customer-amount">{formatMargin(customerAmount)}</strong></td>
                               <td className={isSelected ? "approval-project-quote-selected" : ""}><strong>{vendor.vendorAmount == null ? "—" : formatAmount(vendor.vendorAmount)}</strong>{vendorQuotations.length > 0 && <small>{vendorStatus}</small>}</td>
                               <td className={isSelected ? "approval-project-quote-selected" : ""}><strong className={`approval-project-margin ${margin > 0 ? "is-positive" : margin < 0 ? "is-negative" : ""}`}>{formatMargin(margin)}</strong></td>
                               <td className={isSelected ? "approval-project-quote-selected" : ""}><span>{pendingRequest && vendor.quotationId ? <input type="checkbox" aria-label={`Select ${vendor.vendorName || "vendor"}`} name={`project-vendor-${rowKey}`} value={vendor.quotationId || ""} checked={isSelected} onChange={() => setProjectVendorSelections((previous) => ({ ...previous, [rowKey]: previous[rowKey] === vendor.quotationId ? "" : vendor.quotationId }))} disabled={Boolean(projectAllocationUpdatingKey) || !vendor.quotationId} /> : isSelected ? <span className="approval-project-selected-check" role="img" aria-label="Selected vendor" title="Selected vendor">✓</span> : "—"}</span></td>
                               {index === 0 && <>
                               <td rowSpan={quotes.length}><span className={`approval-project-allocation-status ${getStatusClass(request.status)}`}>{request.status || "Pending"}</span>
+                              {request.status === "Approved" && <NameLine label="Approved by" values={[request.managementConfirmedBy]} />}
+                              {request.status !== "Approved" && request.rejectionReason && <NameLine label="Rejected by" values={[request.managementConfirmedBy]} />}
                               {request.rejectionReason && <p className="approval-project-allocation-rejection">Rejection: {request.rejectionReason}</p>}
                               {request.managementRemarks && <p className="approval-project-allocation-rejection">Management remarks: {request.managementRemarks}</p>}
                               </td>
@@ -2942,6 +3001,7 @@ const Approvalmanagement = () => {
                               </button>
                             </div>
                             <div className={`approval-quotation-modal-body${isProjectMovementOrder(order) ? " approval-project-batch-modal-body" : ""}`} >
+                              <TransportNameLines order={order} />
                               {isProjectMovementOrder(order) ? renderProjectAllocation(order) : <>
                               <div className="approval-quotation-vehicle-list">
                                 {requirements.map((requirement, index) => {
@@ -3213,7 +3273,7 @@ const Approvalmanagement = () => {
                                                   })()}</td>
                                                   <td>
                                                     <span className="approval-qv-allocator">
-                                                      {quotation.quotedBy ||
+                                                      {quotation.allocatedBy || quotation.quotedBy ||
                                                         "—"}
                                                     </span>
                                                   </td>
@@ -3240,6 +3300,9 @@ const Approvalmanagement = () => {
                                                           ? "Selected"
                                                           : "Pending"}
                                                     </span>
+                                                    {getConfirmationsForRequirement(order, requirement.requirementId)
+                                                      .filter(item => item.quotationId === quotation.quotationId && ["Approved", "Rejected"].includes(item.status))
+                                                      .map(item => <NameLine key={item.confirmationId || item.status} label={item.status === "Rejected" ? "Rejected by" : "Confirmed by"} values={[item.confirmedBy]} />)}
                                                   </td>
                                                 </tr>
                                               );
@@ -3285,7 +3348,7 @@ const Approvalmanagement = () => {
                                           <div>
                                             <span>Allocated By</span>
                                             <strong>
-                                              {approvedQuotation?.quotedBy ||
+                                              {approvedQuotation?.allocatedBy || approvedQuotation?.quotedBy ||
                                                 "—"}
                                             </strong>
                                           </div>
@@ -3296,6 +3359,7 @@ const Approvalmanagement = () => {
                                                 approvedConfirmation.confirmedAt,
                                               )}
                                             </strong>
+                                            <NameLine label="Confirmed by" values={approvedConfirmations.map(item => item.confirmedBy)} />
                                           </div>
                                         </div>
                                       )}
@@ -3306,6 +3370,7 @@ const Approvalmanagement = () => {
                                             <strong>
                                               Last quotation rejected
                                             </strong>
+                                            <NameLine label="Rejected by" values={[latestConfirmation.confirmedBy]} />
                                             <span>
                                               {latestConfirmation.rejectionReason ||
                                                 latestConfirmation.remarks ||
@@ -3789,7 +3854,7 @@ const Approvalmanagement = () => {
                             </div>
                             <div>
                               <dt>Requested by</dt>
-                              <dd>{request.requestedBy || "Traffic Team"}</dd>
+                              <dd>{request.requestedBy || "Not recorded"}</dd>
                             </div>
                             <div>
                               <dt>Amount difference</dt>
@@ -3843,8 +3908,8 @@ const Approvalmanagement = () => {
                             {!isPending && (
                               <>
                                 <div>
-                                  <dt>Reviewed by</dt>
-                                  <dd>{request.reviewedBy || "Management"}</dd>
+                                  <dt>{request.status === "Rejected" ? "Rejected by" : request.status === "Approved" ? "Approved by" : "Reviewed by"}</dt>
+                                  <dd>{request.reviewedBy || "Not recorded"}</dd>
                                 </div>
                                 <div>
                                   <dt>Reviewed on</dt>
@@ -4176,10 +4241,9 @@ const Approvalmanagement = () => {
                           {status}
                         </span>
                         <div>
-                          <span>Decision By</span>
-                          <strong>
-                            {order.orderApproval?.approvedBy ||
-                              "Approval Management"}
+                          <span>{status === "Rejected" ? "Rejected By" : status === "Approved" ? "Approved By" : "Decision By"}</span>
+                          <strong style={{ overflowWrap: "anywhere" }}>
+                            {order.orderApproval?.approvedBy || "Not recorded"}
                           </strong>
                         </div>
                         <div>

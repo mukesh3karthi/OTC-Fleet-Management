@@ -37,6 +37,17 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/$/, "");
 const TRIP_API_URL = `${API_BASE_URL}/api/triporders`;
+const currentTrafficActor = () => String(getVerifiedEmployee()?.employeeName ||
+  localStorage.getItem("username") || "Administrator").trim();
+
+const nameList = (values) => [...new Set(
+  values.map(value => String(value ?? "").trim()).filter(Boolean)
+)].join(", ");
+const NameLine = ({ label, values }) => {
+  const names = nameList(values);
+  return names ? <small style={{display: "block", marginTop: 3, whiteSpace: "normal", overflowWrap: "anywhere"}}>{label}: <strong>{names}</strong></small> : null;
+};
+
 const fetch = (url, options) =>
   employeeModuleFetch("trafficManagement", url, options);
 /* =========================================================
@@ -720,9 +731,7 @@ const Traffic = () => {
               transportReplacementForm.selectedAllocationIds,
             reason: String(transportReplacementForm.reason || "").trim(),
             remarks: String(transportReplacementForm.remarks || "").trim(),
-            requestedBy: String(
-              transportReplacementForm.requestedBy || "Traffic Team",
-            ).trim(),
+            requestedBy: currentTrafficActor(),
           }),
         },
       );
@@ -815,7 +824,9 @@ const Traffic = () => {
     const submissions = pendingRequests.map((request) => {
       const form = projectVendorForms[request.requestId] || {};
       const vendorQuotations = Array.isArray(form.vendorQuotations)
-        ? form.vendorQuotations.filter(hasVendorInput)
+        ? form.vendorQuotations.filter(hasVendorInput).map(vendor => ({
+            ...vendor, allocatedBy: currentTrafficActor(),
+          }))
         : [];
       return { request, vendorQuotations };
     }).filter(({ vendorQuotations }) => vendorQuotations.length > 0);
@@ -857,7 +868,7 @@ const Traffic = () => {
               allocatedBy: String(vendor.allocatedBy || "").trim(),
               trafficRemarks: String(vendor.remarks || "").trim(),
             })),
-            quotedBy: "Traffic Team",
+            quotedBy: currentTrafficActor(),
           })) }),
         },
       );
@@ -915,7 +926,7 @@ const Traffic = () => {
         quantity: isCraneMovement(order)
           ? "Multiple"
           : Math.max(1, Number(quotation.quantity) || 1),
-        allocatedBy: quotation.quotedBy || "",
+        allocatedBy: quotation.allocatedBy || quotation.quotedBy || "",
         isNew: false,
       }));
       const requiredQuantity = Math.max(
@@ -1381,7 +1392,7 @@ const Traffic = () => {
           : String(quotation.transporter || "").trim();
         const amount = Number(quotation.amount);
         const quantity = isCraneMovement(selectedOrder) ? "Multiple" : 1;
-        const allocatedBy = String(quotation.allocatedBy || "").trim();
+        const allocatedBy = currentTrafficActor();
         /*
          * Completely blank temporary rows
          * can be ignored.
@@ -2151,13 +2162,13 @@ const Traffic = () => {
                                       <div className={vendorClass(vendor)} key={vendor.quotationId || `${request.requestId}-allocated-${vendorIndex}`}>
                                         {editable(vendorIndex) ? (
                                           <input
-                                            value={vendor.allocatedBy || vendor.allocatedByName || ""}
-                                            onChange={(event) => updateProjectVendorForm(request.requestId, draftIndex(vendorIndex), "allocatedBy", event.target.value)}
+                                            value={currentTrafficActor()}
+                                            readOnly
                                             placeholder="Allocated by"
                                             aria-label={`Vendor ${vendorIndex + 1} allocated by`}
                                           />
                                         ) : (
-                                          <strong>{vendor.allocatedBy || vendor.allocatedByName || "Not recorded"}</strong>
+                                          <strong>{vendor.allocatedBy || vendor.allocatedByName || vendor.quotedBy || "Not recorded"}</strong>
                                         )}
                                       </div>
                                     ))}
@@ -2231,6 +2242,8 @@ const Traffic = () => {
                                       {request.status === "Pending Management" ? "Pending Management" : request.status || "Submitted"}
                                     </span>
                                   )}
+                                  {request.status === "Approved" && <NameLine label="Approved by" values={[request.managementConfirmedBy]} />}
+                                  {request.status !== "Approved" && request.rejectionReason && <NameLine label="Rejected by" values={[request.managementConfirmedBy]} />}
                                   {canAppend && (
                                     <button type="button" className="traffic-project-row-add" disabled={saving} onClick={() => addProjectVendorForm(request.requestId)}>
                                       <Plus size={14} /> Add Vendor
@@ -2353,7 +2366,7 @@ const Traffic = () => {
                                   <td>{material}</td>
                                   <td><strong>{quotation?.transporter || vendor?.vendorName || "—"}</strong></td>
                                   <td className="project-transport-amount">{formatAmount(quotation?.amount ?? vendor?.vendorAmount)}</td>
-                                  <td><span className={pending ? "traffic-status waiting" : "project-transport-approved"}>{pending ? "Replacement Pending" : "Approved"}</span></td>
+                                  <td><span className={pending ? "traffic-status waiting" : "project-transport-approved"}>{pending ? "Replacement Pending" : "Approved"}</span><NameLine label="Allocated by" values={[quotation?.allocatedBy || quotation?.quotedBy || vendor?.allocatedBy || vendor?.quotedBy]} /><NameLine label="Approved by" values={[confirmation?.confirmedBy || request.managementConfirmedBy]} /></td>
                                   <td><button type="button" className="traffic-project-change-btn" disabled={saving || !!pending || !requirement || !confirmation || !quotation} onClick={() => openTransportReplacement(requirement, confirmation, quotation)}><RefreshCw size={13} /> Change Transport</button></td>
                                 </tr>
                               );
@@ -2650,6 +2663,7 @@ const Traffic = () => {
                                           quote.quotedBy ||
                                           "—"}
                                       </strong>
+                                      <NameLine label="Approved by" values={[approved.confirmedBy]} />
                                     </div>
                                     <span
                                       className={`tv-state ${pending ? "pending" : ""}`}
@@ -2882,26 +2896,16 @@ const Traffic = () => {
                                               <td>
                                                 {isExisting ? (
                                                   <strong className="traffic-allocator-name">
-                                                    {quotation.quotedBy ||
-                                                      quotation.allocatedBy ||
+                                                    {quotation.allocatedBy ||
+                                                      quotation.quotedBy ||
                                                       "—"}
                                                   </strong>
                                                 ) : (
                                                   <input
                                                     type="text"
                                                     className="traffic-allocator-input"
-                                                    value={
-                                                      quotation.allocatedBy ||
-                                                      ""
-                                                    }
-                                                    onChange={(event) =>
-                                                      handleQuotationChange(
-                                                        requirementIndex,
-                                                        quotationIndex,
-                                                        "allocatedBy",
-                                                        event.target.value,
-                                                      )
-                                                    }
+                                                    value={currentTrafficActor()}
+                                                    readOnly
                                                     placeholder="Enter allocator name"
                                                     disabled={saving}
                                                   />
@@ -2928,6 +2932,9 @@ const Traffic = () => {
                                                     Pending
                                                   </span>
                                                 )}
+                                                {isExisting && getVehicleConfirmations(selectedOrder)
+                                                  .filter(item => item.quotationId === quotation.quotationId && ["Approved", "Rejected"].includes(item.status))
+                                                  .map(item => <NameLine key={item.confirmationId || item.status} label={item.status === "Rejected" ? "Rejected by" : "Approved by"} values={[item.confirmedBy]} />)}
                                               </td>
                                               {/* DELETE */}
                                               {!isApproved && (
@@ -3473,14 +3480,9 @@ const Traffic = () => {
                     <label>
                       <span>Requested by</span>
                       <input
-                        value={transportReplacementForm.requestedBy}
+                        value={currentTrafficActor()}
                         disabled={saving}
-                        onChange={(event) =>
-                          handleTransportReplacementChange(
-                            "requestedBy",
-                            event.target.value,
-                          )
-                        }
+                        readOnly
                         placeholder="Your name"
                       />
                     </label>

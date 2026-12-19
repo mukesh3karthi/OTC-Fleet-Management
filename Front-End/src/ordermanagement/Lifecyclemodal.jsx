@@ -153,6 +153,127 @@ const CraneDocumentActions = ({ order }) => {
   );
 };
 const safeArray = (value) => (Array.isArray(value) ? value : []);
+// Display recorded action owners, not the identity of the person viewing the order.
+const lifecycleActorNames = (values) => [...new Set(
+  values.map(value => String(value ?? "").trim()).filter(Boolean)
+)].join(", ");
+
+const getLifecycleActorDetails = (order, stepKey) => {
+  const enquiry = order?.enquiryApproval || {};
+  const finalization = order?.orderFinalization || {};
+  const approval = order?.orderApproval || {};
+  const status = value => String(value || "").trim().toLowerCase();
+  const projectRequests = safeArray(order?.projectVehicleAllocationRequests);
+  const quotations = safeArray(order?.trafficQuotations);
+  const confirmations = safeArray(order?.vehicleConfirmations);
+  const replacements = safeArray(order?.transportReplacementRequests);
+  const vehicles = safeArray(order?.allocatedVehicles);
+  const vendorQuotes = projectRequests.flatMap(request =>
+    safeArray(request?.vendorQuotations).length
+      ? safeArray(request.vendorQuotations)
+      : request?.vendorName ? [request] : []
+  );
+  const trackingUpdates = () => vehicles.flatMap(vehicle => [
+    vehicle.lastUpdatedBy,
+    ...safeArray(vehicle.dailyTracking).map(log => log.updatedBy),
+    ...safeArray(vehicle.craneTrips).flatMap(journey => [
+      journey.updatedBy,
+      ...safeArray(journey.history).map(log => log.updatedBy),
+    ]),
+  ]);
+  const invoice = order?.invoicePayment || {};
+  const invoiceRecords = safeArray(invoice.invoices);
+  const paymentRecords = invoiceRecords.length
+    ? invoiceRecords.flatMap(item => safeArray(item.payments))
+    : safeArray(invoice.payments);
+  const rows = [];
+  const add = (label, values, showMissing = false) => {
+    const names = lifecycleActorNames(values);
+    if (names || showMissing) rows.push({ label, names: names || "Not recorded" });
+  };
+  const isDecision = item => ["approved", "rejected"].includes(status(item.status));
+  switch (stepKey) {
+    case "enquiry-details":
+      add("Enquiry created by", [order?.createdByEmployeeName || order?.createdByAdminUsername], Boolean(order?.tripId));
+      add("Amount given by", [enquiry.updatedBy], status(enquiry.status) === "sent");
+      break;
+    case "order-finalization":
+      add("Enquiry amount given by", [enquiry.updatedBy], status(enquiry.status) === "sent");
+      add("Final rate updated by", [finalization.updatedBy], Boolean(finalization.updatedAt));
+      if (isDecision(approval)) {
+        add(status(approval.status) === "rejected" ? "Order rejected by" : "Order approved by", [approval.approvedBy], true);
+      }
+      break;
+    case "po-document": {
+      const documents = [order?.poDocument, ...safeArray(order?.additionalPoDocuments)]
+        .filter(item => item && (item.poNumber || item.fileName || status(item.status) === "completed"));
+      add("PO recorded by", documents.map(item => item.uploadedBy), documents.length > 0);
+      break;
+    }
+    case "vehicle-allocation-request":
+      add("Allocation requested by", projectRequests.map(item => item.requestedBy), projectRequests.length > 0);
+      break;
+    case "vendor-finalization":
+    case "order-placed": {
+      add("Transport allocated by", [...quotations, ...vendorQuotes].map(item => item.allocatedBy || item.quotedBy), quotations.length + vendorQuotes.length > 0);
+      const approved = [...confirmations, ...projectRequests].filter(item => status(item.status) === "approved");
+      const rejected = [...confirmations, ...projectRequests].filter(item => status(item.status) === "rejected");
+      add("Transport approved by", approved.map(item => item.confirmedBy || item.managementConfirmedBy), approved.length > 0);
+      add("Transport rejected by", rejected.map(item => item.confirmedBy || item.managementConfirmedBy), rejected.length > 0);
+      add("Replacement requested by", replacements.map(item => item.requestedBy), replacements.length > 0);
+      ["approved", "rejected"].forEach(decision => {
+        const reviewed = replacements.filter(item => status(item.status) === decision);
+        add(decision === "approved" ? "Replacement approved by" : "Replacement rejected by", reviewed.map(item => item.reviewedBy), reviewed.length > 0);
+      });
+      if (stepKey === "order-placed")
+        add("Order placed by", [order?.orderPlaced?.placedBy], status(order?.orderPlaced?.status) === "completed");
+      break;
+    }
+    case "tracking":
+      add("Vehicle allocated by", vehicles.map(item => item.allocatedBy), vehicles.length > 0);
+      add("Tracking updated by", trackingUpdates());
+      add("Vehicle replaced by", vehicles.map(item => item.replacedBy));
+      break;
+    case "invoice-payment":
+      if (canKeyAccount("invoices.view"))
+        add("Invoice / payment last updated by", invoiceRecords.length ? invoiceRecords.map(item => item.updatedBy) : [invoice.updatedBy], Boolean(invoice.invoiceNumber || invoiceRecords.length));
+      if (canKeyAccount("payments.view"))
+        add("Payment recorded by", paymentRecords.map(item => item.receivedBy), paymentRecords.length > 0);
+      break;
+    case "trip-complete":
+      // Completion is derived by the existing workflow, not a separate employee action.
+      add("Order placed by", [order?.orderPlaced?.placedBy], status(order?.orderPlaced?.status) === "completed");
+      if (canViewLifecycleStep("tracking")) add("Tracking updated by", trackingUpdates());
+      if (canViewLifecycleStep("invoice-payment") && canKeyAccount("payments.view"))
+        add("Payment recorded by", paymentRecords.map(item => item.receivedBy), paymentRecords.length > 0);
+      break;
+    default:
+      break;
+  }
+  return rows;
+};
+
+
+const LifecycleActorDetails = ({ order, stepKey }) => {
+  const details = getLifecycleActorDetails(order, stepKey);
+  if (!details.length) return null;
+  return (
+    <div className="kam-lifecycle-actor-details" aria-label="Recorded employee names">
+      {details.map(({ label, names }) => (
+        <div key={label} className="kam-lifecycle-actor-item">
+          <span>{label}: </span>
+          <strong>{names}</strong>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const LifecycleAllocationName = ({ value }) => value ? (
+  <small className="kam-lifecycle-allocator-name">Allocated by: {value}</small>
+) : null;
+
+
 // Line Movement uses the existing vehicle workflow.
 const isLineMovement = (trip) =>
   ["linemovement"].includes(
@@ -695,6 +816,7 @@ const ProjectPlacedTransport = ({ order }) => {
                                 row.request.vendorName ||
                                 "—"}
                             </strong>
+                            <LifecycleAllocationName value={row.quotation?.allocatedBy || row.vendor?.allocatedBy || row.quotation?.quotedBy || row.vendor?.quotedBy || row.request.quotedBy} />
                           </td>
                           <td>
                             {formatAmount(
@@ -1195,6 +1317,7 @@ const ProjectConfirmedTransporters = ({ order }) => {
                                     "—"
                                   : "—"}
                               </strong>
+                              {row.approved && <LifecycleAllocationName value={row.quotation?.allocatedBy || row.vendor?.allocatedBy || row.quotation?.quotedBy || row.vendor?.quotedBy || row.request.quotedBy} />}
                             </td>
                             <td>
                               <strong className="kam-vendor-current-amount">
@@ -1936,7 +2059,7 @@ const ReadOnlyField = ({
   const hasValue = value !== "" && value !== null && value !== undefined;
   return (
     <div
-      className={`kam-client-trip-field${["customer", "contactPerson", "contactNumber", "email"].includes(fieldKey) ? " kam-customer-size-field" : ""}`}
+      className={`kam-client-trip-field${["customer", "contactPerson", "contactNumber", "email", "totalVehicles", "enquiryDate"].includes(fieldKey) ? " kam-customer-size-field" : ""}`}
     >
       <span>{label}</span>
       {editing && fieldKey ? (
@@ -1955,7 +2078,7 @@ const ReadOnlyField = ({
           onChange={(event) => onEdit(fieldKey, event.target.value)}
         />
       ) : (
-        <strong>{hasValue ? `${value}${suffix}` : "—"}</strong>
+        <strong title={hasValue ? `${value}${suffix}` : "—"}>{hasValue ? `${value}${suffix}` : "—"}</strong>
       )}
     </div>
   );
@@ -4858,10 +4981,13 @@ const Lifecyclemodal = ({
               NOT SHOWN IN ENQUIRY
           ================================================= */}
           {activeStepIndex > 0 && (
-            <CommonStepDetails
-              order={order}
-              totalRequiredVehicles={totalRequiredVehicles}
-            />
+            <>
+              <CommonStepDetails
+                order={order}
+                totalRequiredVehicles={totalRequiredVehicles}
+              />
+              <LifecycleActorDetails order={order} stepKey={lifecycle[activeStepIndex]?.key} />
+            </>
           )}
           {/* =================================================
               ENQUIRY
@@ -5096,6 +5222,7 @@ const Lifecyclemodal = ({
                     )}
                   </div>
                 )}
+                <LifecycleActorDetails order={order} stepKey="enquiry-details" />
                 {(order.remark || editOpen) && (
                   <div className="kam-professional-remark">
                     <div
@@ -6366,6 +6493,11 @@ const Lifecyclemodal = ({
                                 </td>
                                 <td>
                                   <strong>{currentTransporter}</strong>
+                                  <LifecycleAllocationName value={
+                                    latestReplacement && ["approved", "completed", "replaced"].includes(latestReplacementStatus)
+                                      ? latestReplacement.requestedBy
+                                      : quotation?.allocatedBy || quotation?.quotedBy
+                                  } />
                                 </td>
                                 <td>
                                   <strong className="kam-vendor-current-amount">
@@ -7561,6 +7693,7 @@ const Lifecyclemodal = ({
                               </td>
                               <td>
                                 <strong>{quotation?.transporter || "—"}</strong>
+                                <LifecycleAllocationName value={quotation?.allocatedBy || quotation?.quotedBy} />
                               </td>
                               <td>{formatAmount(quotation?.amount)}</td>
                               <td>{confirmation?.confirmedBy || "—"}</td>

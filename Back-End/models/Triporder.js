@@ -2057,6 +2057,7 @@ const tripOrderSchema = new Schema(
     enquiryApproval: {
       status: { type: String, enum: ["Pending", "Sent"], default: "Pending" },
       totalAmount: { type: Number, default: 0, min: 0 },
+      updatedBy: { type: String, trim: true, default: "" },
       updatedAt: { type: Date, default: null },
     },
 

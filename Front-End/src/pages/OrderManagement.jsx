@@ -62,20 +62,26 @@ const getArray = (...values) =>
    KAM HELPERS
 ========================================================= */
 
+// Prefer the immutable creator identity recorded on the order. Do not infer
+// ownership from the currently signed-in user or the separately assigned KAM.
 const getOrderCreatorKey = (trip) => {
   const creator = trip?.createdBy;
+  const adminUsername = normalize(trip?.createdByAdminUsername);
+  if (adminUsername) return `admin:${adminUsername}`;
+
+  const employeeCode = normalize(getFirstValue(
+    trip?.createdByEmployeeCode, creator?.employeeCode,
+  ));
+  if (employeeCode) return `employee:${employeeCode}`;
 
   if (creator && typeof creator === "object") {
     const id = getFirstValue(creator._id, creator.id);
-
     if (id) return `id:${String(id)}`;
 
     const username = normalize(creator.username);
-
     if (username) return `username:${username}`;
 
-    const name = normalize(creator.name);
-
+    const name = normalize(getFirstValue(creator.employeeName, creator.name));
     if (name) return `name:${name}`;
   }
 
@@ -83,23 +89,31 @@ const getOrderCreatorKey = (trip) => {
     return `id:${creator.trim()}`;
   }
 
+  const recordedEmployee = normalize(trip?.createdByEmployeeName);
+  if (recordedEmployee) return `name:${recordedEmployee}`;
+
   return "unassigned";
 };
 
 const getOrderCreatorName = (trip) => {
   const creator = trip?.createdBy;
+  const recordedName = String(getFirstValue(
+    trip?.createdByEmployeeName, trip?.createdByAdminUsername,
+  )).trim();
+  if (recordedName) return recordedName;
 
   if (creator && typeof creator === "object") {
-    const name = String(getFirstValue(creator.employeeName, creator.name, creator.username, creator.employeeCode)).trim();
-
+    const name = String(getFirstValue(
+      creator.employeeName, creator.name, creator.username, creator.employeeCode,
+    )).trim();
     if (name) return name;
   }
 
-  const key = getOrderCreatorKey(trip);
+  const employeeCode = String(getFirstValue(trip?.createdByEmployeeCode)).trim();
+  if (employeeCode) return `Employee (${employeeCode})`;
 
-  if (key === "unassigned") {
-    return "Unassigned / Deleted User";
-  }
+  const key = getOrderCreatorKey(trip);
+  if (key === "unassigned") return "Unassigned / Deleted User";
 
   return `KAM (${key.replace(/^id:/, "")})`;
 };
@@ -258,11 +272,31 @@ const getProjectOperationalStage = (order) => {
   return "Vehicle Allocation Request";
 };
 
+const isRequiredPoPending = (trip) => {
+  const movement = normalize(getFirstValue(trip?.movementType, trip?.movement)).replace(/[\s_-]+/g, "");
+  if (movement === "projectmovement") return false;
+  if (normalize(trip?.orderApproval?.status) !== "approved") return false;
+  // Intercarting already has its existing placed-order exception in Lifecycle.
+  if (isIntercartingOrder(trip) && normalize(trip?.orderPlaced?.status) === "completed")
+    return false;
+  if (!Object.prototype.hasOwnProperty.call(trip || {}, "poDocument"))
+    return false;
+
+  const po = trip?.poDocument || {};
+  return !(
+    String(po.poNumber || "").trim() &&
+    po.poValidityPeriod &&
+    String(po.billingGstin || "").trim() &&
+    (po.fileName || po.fileUrl || po.documentUrl)
+  );
+};
+
 const getStage = (trip) => {
   const projectStage = getProjectOperationalStage(trip);
   if (projectStage) return projectStage;
   if (isTransportCompleted(trip))
     return isInvoiceFullyPaid(trip) ? "Trip Complete" : "Invoice & Payment";
+  if (isRequiredPoPending(trip)) return "PO Document";
   const raw = getRawStage(trip);
   return ["trip complete", "trip completed", "completed"].includes(normalize(raw))
     ? "Tracking" : raw;
